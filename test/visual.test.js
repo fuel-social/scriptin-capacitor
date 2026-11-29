@@ -184,6 +184,25 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
     await page.evaluate(t => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); }, keep);
     await page.waitForTimeout(300);
   }
+  // a browser's own text replacement (Safari: insertReplacementText) cannot add a second space at the line end either
+  {
+    const keep = await page.evaluate(() => document.getElementById('sm-editor').smCM.getValue());
+    const r = await page.evaluate(() => {
+      const cm = document.getElementById('sm-editor').smCM, out = [];
+      cm.setValue('Text.\n\n.s LKASDF \n\nMore.'); cm.focus();
+      cm.replaceRange('  ', { line: 2, ch: 9 }, { line: 2, ch: 10 }, '+input'); out.push(cm.getLine(2));
+      cm.setValue('Text.\n\n.s LKASDF \n\nMore.');
+      cm.replaceRange('. ', { line: 2, ch: 9 }, { line: 2, ch: 10 }, '+input'); out.push(cm.getLine(2));
+      cm.setValue('Text.\n\nAnna geht\n\nMore.');
+      cm.replaceRange('   ', { line: 2, ch: 9 }, { line: 2, ch: 9 }, 'paste'); out.push(cm.getLine(2));
+      return out;
+    });
+    ok(r[0] === '.s LKASDF ', 'replacement of the last space by two: one space stays', JSON.stringify(r[0]));
+    ok(r[1] === '.s LKASDF. ', 'replacement by ". " (period after a double space) goes in', JSON.stringify(r[1]));
+    ok(r[2] === 'Anna geht ', 'three spaces pasted at the line end: one goes in', JSON.stringify(r[2]));
+    await page.evaluate(t => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); }, keep);
+    await page.waitForTimeout(300);
+  }
   // a shot block always reaches beyond the cursor at the end of its line, also after a space (".s |", ".s TEST |")
   {
     const keep = await page.evaluate(() => document.getElementById('sm-editor').smCM.getValue());

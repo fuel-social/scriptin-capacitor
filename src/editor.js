@@ -3297,6 +3297,19 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         if (!whole && (fence(a) || fence(b))) ch.cancel();
       }
     });
+    // One space at the end of a line, whatever puts it there: typing, pasting, a browser's own text replacement (Safari
+    // on a Mac sends a second space as insertReplacementText, which no key handler sees). Spaces the change would add
+    // beyond one at the line's end are taken out of the change; a change left with nothing to do is dropped
+    cm.on('beforeChange', function(_cm, ch){
+      if (!ch.update || !/^(\+input|paste|\*compose|drag|\+delete)/.test(ch.origin || '') || ch.text.length !== 1) return;
+      var F = ch.from.line, before = line(F).slice(0, ch.from.ch), ins = ch.text[0];
+      if (!/\s$/.test(ins) || !isBlank(line(ch.to.line).slice(ch.to.ch))) return;
+      var cut = ins;
+      while (/\s$/.test(cut) && /\s\s$/.test(before + cut)) cut = cut.slice(0, -1);
+      if (cut === ins) return;
+      if (cut === '' && CodeMirror.cmpPos(ch.from, ch.to) === 0){ ch.cancel(); return; }
+      ch.update(ch.from, ch.to, [cut]);
+    });
     cm.on('beforeChange', function(_cm, ch){
       if (ch.origin === 'setValue' || ch.origin === 'undo' || ch.origin === 'redo' || ch.origin === '+reformat' || ch.origin === '+restore') return;
       // only deleting (new lines go through: a line break can split a paragraph, and empty lines at the end count)
