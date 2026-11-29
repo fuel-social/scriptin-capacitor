@@ -1362,6 +1362,14 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if ((ch.origin || '') === 'setValue') return;
       ch.cancel();
     });
+    // A second space at the end of a line is not taken (see the space rule in the beforeChange check below). It is
+    // swallowed here, at the key, so the browser never draws it in the page first: a space it had already drawn and
+    // CodeMirror then refused could stay on the screen (seen on a Mac), and the line looked as if it took two
+    host.addEventListener('keydown', function(e){
+      if (e.key !== ' ' || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || !cm.hasFocus() || cm.somethingSelected()) return;
+      var c = cm.getCursor(), s = line(c.line);
+      if (c.ch > 0 && /\s/.test(s.charAt(c.ch - 1)) && isBlank(s.slice(c.ch))){ e.preventDefault(); e.stopPropagation(); }
+    }, true);
     // The confirmation (or the error) goes away with any other key, when the cursor leaves the line or the text changes
     host.addEventListener('keydown', function(e){
       if (fuelSt !== 'confirm' && fuelSt !== 'error') return;

@@ -168,6 +168,22 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
     const fromRight = await at(-1), fromLeft = await at(1);
     ok(fromRight === fromLeft, 'cursor at the same place from the left and from the right', fromLeft + ' / ' + fromRight);
   }
+  // a second space at the end of a line is swallowed at the key: the browser never inserts it (no space drawn that the
+  // text does not hold); inside a line spaces still go in
+  {
+    const keep = await page.evaluate(() => document.getElementById('sm-editor').smCM.getValue());
+    for (const [t, ch, want] of [['.s TE ALSKDJ LK A', 17, '.s TE ALSKDJ LK A '], ['Anna geht', 9, 'Anna geht '], ['Anna geht', 4, 'Anna     geht']]){
+      await page.evaluate(([t, ch]) => { const cm = document.getElementById('sm-editor').smCM; cm.setValue('Text.\n\n' + t + '\n\nMore.'); cm.focus(); cm.setCursor({ line: 2, ch }); window.__prevented = 0;
+        document.getElementById('sm-editor').addEventListener('keydown', window.__kd = e => { if (e.key === ' ' && e.defaultPrevented) window.__prevented++; }, true); }, [t, ch]);
+      for (let i = 0; i < 4; i++){ await page.keyboard.press('Space'); await page.waitForTimeout(60); }
+      const r = await page.evaluate(() => { const cm = document.getElementById('sm-editor').smCM; document.getElementById('sm-editor').removeEventListener('keydown', window.__kd, true);
+        return { text: cm.getLine(2), dom: document.querySelectorAll('.cm-line')[2].textContent, prevented: window.__prevented }; });
+      ok(r.text === want && r.dom === want, 'spaces typed into ' + JSON.stringify(t) + ' at ' + ch, JSON.stringify(r));
+      ok(r.prevented === (want.endsWith(' ') ? 3 : 0), 'second space at the line end swallowed at the key: ' + JSON.stringify(t) + ' at ' + ch, JSON.stringify(r));
+    }
+    await page.evaluate(t => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); }, keep);
+    await page.waitForTimeout(300);
+  }
   // a shot block always reaches beyond the cursor at the end of its line, also after a space (".s |", ".s TEST |")
   {
     const keep = await page.evaluate(() => document.getElementById('sm-editor').smCM.getValue());
