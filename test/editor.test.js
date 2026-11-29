@@ -918,13 +918,25 @@ eq2('Enter after the / of /Test makes a new line', JSON.stringify(cm.getValue())
   const script = '.i HOUSE - DAY\n\nShe waits.\n\n/fuel MARA';
   cm.setValue(script); cm.setCursor({line:4, ch:10}); enter();
   const keys = /Mac|iPhone|iPad|iPod/i.test(w.navigator.platform || w.navigator.userAgent || '') ? 'Cmd+Option+9' : 'Ctrl+Shift+9';
-  eq2('first Enter: the confirmation below the line (no title, no name)', note(), 'Press Enter again to publish this scene on fuel.social, without a title or your name, and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. Press any other key to cancel. To add a title and your name, open the title page (' + keys + ').');
-  eq2('confirmation in German, title and name', cm.smFuelSay('both', {title:'Bottleneck', author:'Fabrizio'}, 'de'), 'Dr\u00fcck noch einmal Enter, um \u00abBottleneck\u00bb mit deinem Namen, Fabrizio, auf fuel.social zu ver\u00f6ffentlichen und mit deinen Freunden und Followern zu teilen. Danach k\u00f6nnen nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Dr\u00fcck eine andere Taste, um abzubrechen.');
-  eq2('confirmation in Italian, title only', cm.smFuelSay('title', {title:'Bottleneck', keys:'Ctrl+Shift+9'}, 'it'), 'Premi di nuovo Invio per pubblicare la scena \u00abBottleneck\u00bb su fuel.social, senza il tuo nome, e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potr\u00e0 vederla e non potrai pi\u00f9 modificarla. Premi un altro tasto per annullare. Per aggiungere il tuo nome, apri il frontespizio (Ctrl+Shift+9).');
+  eq2('first Enter: the confirmation below the line (no title, no name)', note(), 'Press Enter again to publish this scene on fuel.social, without a title or your name, and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. By pressing Enter again, you accept the Terms of Use and acknowledge the Privacy Policy. Press any other key to cancel. To add a title and your name, open the title page (' + keys + ').');
+  eq2('confirmation in German, title and name', cm.smFuelSay('both', {title:'Bottleneck', author:'Fabrizio'}, 'de'), 'Dr\u00fcck noch einmal Enter, um \u00abBottleneck\u00bb mit deinem Namen, Fabrizio, auf fuel.social zu ver\u00f6ffentlichen und mit deinen Freunden und Followern zu teilen. Danach k\u00f6nnen nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Dr\u00fccken von Enter akzeptierst du die Nutzungsbedingungen und nimmst die Datenschutzerkl\u00e4rung zur Kenntnis. Dr\u00fcck eine andere Taste, um abzubrechen.');
+  eq2('confirmation in Italian, title only', cm.smFuelSay('title', {title:'Bottleneck', keys:'Ctrl+Shift+9'}, 'it'), 'Premi di nuovo Invio per pubblicare la scena \u00abBottleneck\u00bb su fuel.social, senza il tuo nome, e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potr\u00e0 vederla e non potrai pi\u00f9 modificarla. Premendo di nuovo Invio accetti i Termini d\u2019uso e prendi atto della Privacy Policy. Premi un altro tasto per annullare. Per aggiungere il tuo nome, apri il frontespizio (Ctrl+Shift+9).');
   eq2('error when Bubble does not answer, EN', cm.smFuelSay('error', {}, 'en'), 'fuel.social couldn\u2019t be reached. Press Enter to try again.');
   eq2('error when Bubble does not answer, DE', cm.smFuelSay('error', {}, 'de'), 'fuel.social ist nicht erreichbar. Dr\u00fcck Enter, um es noch einmal zu versuchen.');
   eq2('error when Bubble does not answer, IT', cm.smFuelSay('error', {}, 'it'), 'fuel.social non \u00e8 raggiungibile. Premi Invio per riprovare.');
   eq2('fuel.social is slanted, as in About', [...w.document.querySelectorAll('.sm-fuel-note .sm-fuel-url')].map(e => e.textContent).join(','), 'fuel.social');
+  const links = () => [...w.document.querySelectorAll('.sm-fuel-note a.sm-fuel-link')];
+  eq2('Terms of Use and Privacy Policy are links', links().map(a => a.textContent + ' ' + a.getAttribute('href')).join(' | '), 'Terms of Use https://fuel.social/legal/terms-of-use?lang=en_us | Privacy Policy https://fuel.social/legal/privacy-policy?lang=en_us');
+  eq2('the links open in a new tab and take no Tab stop', links().map(a => a.target + ' ' + a.rel + ' ' + a.tabIndex).join(' | '), '_blank noopener noreferrer -1 | _blank noopener noreferrer -1');
+  {
+    const md = new w.MouseEvent('mousedown', {bubbles:true, cancelable:true});
+    links()[0].dispatchEvent(md);
+    eq2('a press on a link keeps the focus in the editor', md.defaultPrevented, true);
+    eq2('and leaves the confirmation in place', /^Press Enter again to publish/.test(note()), true);
+  }
+  eq2('legal pages in German and Italian', cm.smFuelLegalUrl('terms-of-use', 'de') + ' ' + cm.smFuelLegalUrl('privacy-policy', 'it'), 'https://fuel.social/legal/terms-of-use?lang=de_de https://fuel.social/legal/privacy-policy?lang=it_it');
+  eq2('the error has no links', cm.smFuelSay('error', {}, 'en').indexOf('Terms'), -1);
+  eq2('a title with link marks stays plain text', cm.smFuelSay('both', {title:'[[terms:x]] fuel.social', author:'A'}, 'en').indexOf('“[[terms:x]] fuel.social”') > 0, true);
   eq2('first Enter: nothing sent, text unchanged', sent.length + ' ' + (cm.getValue() === script), '0 true');
   cm.setCursor({line:2, ch:0}); eq2('moving off the line takes the confirmation away', note(), '');
   cm.setCursor({line:4, ch:10}); enter(); enter();

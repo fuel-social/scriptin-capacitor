@@ -759,24 +759,24 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // switch reloads the page), English without one. {title}, {author}, {keys} are filled in
   var FUEL_TEXT = {
     en:{
-      both:'Press Enter again to publish “{title}” with your name, {author}, on fuel.social and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. Press any other key to cancel.',
-      title:'Press Enter again to publish “{title}” on fuel.social, without your name, and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. Press any other key to cancel. To add your name, open the title page ({keys}).',
-      name:'Press Enter again to publish this scene with your name, {author}, but without a title, on fuel.social and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. Press any other key to cancel. To add a title, open the title page ({keys}).',
-      none:'Press Enter again to publish this scene on fuel.social, without a title or your name, and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. Press any other key to cancel. To add a title and your name, open the title page ({keys}).',
+      both:'Press Enter again to publish “{title}” with your name, {author}, on fuel.social and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. By pressing Enter again, you accept the [[terms:Terms of Use]] and acknowledge the [[privacy:Privacy Policy]]. Press any other key to cancel.',
+      title:'Press Enter again to publish “{title}” on fuel.social, without your name, and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. By pressing Enter again, you accept the [[terms:Terms of Use]] and acknowledge the [[privacy:Privacy Policy]]. Press any other key to cancel. To add your name, open the title page ({keys}).',
+      name:'Press Enter again to publish this scene with your name, {author}, but without a title, on fuel.social and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. By pressing Enter again, you accept the [[terms:Terms of Use]] and acknowledge the [[privacy:Privacy Policy]]. Press any other key to cancel. To add a title, open the title page ({keys}).',
+      none:'Press Enter again to publish this scene on fuel.social, without a title or your name, and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. By pressing Enter again, you accept the [[terms:Terms of Use]] and acknowledge the [[privacy:Privacy Policy]]. Press any other key to cancel. To add a title and your name, open the title page ({keys}).',
       error:'fuel.social couldn’t be reached. Press Enter to try again.'
     },
     de:{
-      both:'Drück noch einmal Enter, um «{title}» mit deinem Namen, {author}, auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Drück eine andere Taste, um abzubrechen.',
-      title:'Drück noch einmal Enter, um «{title}» ohne deinen Namen auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Drück eine andere Taste, um abzubrechen. Deinen Namen trägst du auf der Titelseite ein ({keys}).',
-      name:'Drück noch einmal Enter, um diese Szene mit deinem Namen, {author}, aber ohne Titel auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Drück eine andere Taste, um abzubrechen. Den Titel trägst du auf der Titelseite ein ({keys}).',
-      none:'Drück noch einmal Enter, um diese Szene ohne Titel und ohne deinen Namen auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Drück eine andere Taste, um abzubrechen. Titel und Namen trägst du auf der Titelseite ein ({keys}).',
+      both:'Drück noch einmal Enter, um «{title}» mit deinem Namen, {author}, auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen.',
+      title:'Drück noch einmal Enter, um «{title}» ohne deinen Namen auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen. Deinen Namen trägst du auf der Titelseite ein ({keys}).',
+      name:'Drück noch einmal Enter, um diese Szene mit deinem Namen, {author}, aber ohne Titel auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen. Den Titel trägst du auf der Titelseite ein ({keys}).',
+      none:'Drück noch einmal Enter, um diese Szene ohne Titel und ohne deinen Namen auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen. Titel und Namen trägst du auf der Titelseite ein ({keys}).',
       error:'fuel.social ist nicht erreichbar. Drück Enter, um es noch einmal zu versuchen.'
     },
     it:{
-      both:'Premi di nuovo Invio per pubblicare la scena «{title}» con il tuo nome, {author}, su fuel.social e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premi un altro tasto per annullare.',
-      title:'Premi di nuovo Invio per pubblicare la scena «{title}» su fuel.social, senza il tuo nome, e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premi un altro tasto per annullare. Per aggiungere il tuo nome, apri il frontespizio ({keys}).',
-      name:'Premi di nuovo Invio per pubblicare questa scena con il tuo nome, {author}, ma senza titolo, su fuel.social e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premi un altro tasto per annullare. Per aggiungere un titolo, apri il frontespizio ({keys}).',
-      none:'Premi di nuovo Invio per pubblicare questa scena su fuel.social, senza titolo e senza il tuo nome, e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premi un altro tasto per annullare. Per aggiungere titolo e nome, apri il frontespizio ({keys}).',
+      both:'Premi di nuovo Invio per pubblicare la scena «{title}» con il tuo nome, {author}, su fuel.social e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premendo di nuovo Invio accetti i [[terms:Termini d’uso]] e prendi atto della [[privacy:Privacy Policy]]. Premi un altro tasto per annullare.',
+      title:'Premi di nuovo Invio per pubblicare la scena «{title}» su fuel.social, senza il tuo nome, e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premendo di nuovo Invio accetti i [[terms:Termini d’uso]] e prendi atto della [[privacy:Privacy Policy]]. Premi un altro tasto per annullare. Per aggiungere il tuo nome, apri il frontespizio ({keys}).',
+      name:'Premi di nuovo Invio per pubblicare questa scena con il tuo nome, {author}, ma senza titolo, su fuel.social e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premendo di nuovo Invio accetti i [[terms:Termini d’uso]] e prendi atto della [[privacy:Privacy Policy]]. Premi un altro tasto per annullare. Per aggiungere un titolo, apri il frontespizio ({keys}).',
+      none:'Premi di nuovo Invio per pubblicare questa scena su fuel.social, senza titolo e senza il tuo nome, e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premendo di nuovo Invio accetti i [[terms:Termini d’uso]] e prendi atto della [[privacy:Privacy Policy]]. Premi un altro tasto per annullare. Per aggiungere titolo e nome, apri il frontespizio ({keys}).',
       error:'fuel.social non è raggiungibile. Premi Invio per riprovare.'
     }
   };
@@ -790,10 +790,26 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     var nav = window.navigator || {}, p = (nav.userAgentData && nav.userAgentData.platform) || nav.platform || nav.userAgent || '';
     return /Mac|iPhone|iPad|iPod/i.test(p);
   }
-  function fuelSay(key, vals, lang){
-    var T = FUEL_TEXT[lang || uiLang()] || FUEL_TEXT.en, t = T[key] || FUEL_TEXT.en[key];
-    return t.replace(/\{(title|author|keys)\}/g, function(_, k){ return vals && vals[k] !== undefined ? vals[k] : ''; });
+  // A /fuel text in pieces: plain text, fuel.social (slanted) and the links to the Terms of Use and the Privacy Policy
+  // ([[terms:words]], [[privacy:words]]). The template is cut up before {title}, {author} and {keys} are filled in, so
+  // a title never turns into a link or a slanted fuel.social
+  var FUEL_LEGAL = {terms:'terms-of-use', privacy:'privacy-policy'};
+  function fuelParts(key, vals, lang){
+    var T = FUEL_TEXT[lang || uiLang()] || FUEL_TEXT.en, t = T[key] || FUEL_TEXT.en[key], out = [], at = 0, m;
+    var RE = /fuel\.social|\[\[(terms|privacy):([^\]]+)\]\]|\{(title|author|keys)\}/g;
+    function text(s){ if (!s) return; if (out.length && out[out.length - 1].k === 'text') out[out.length - 1].s += s; else out.push({k:'text', s:s}); }
+    while ((m = RE.exec(t))){
+      text(t.slice(at, m.index)); at = RE.lastIndex;
+      if (m[1]) out.push({k:'link', s:m[2], doc:FUEL_LEGAL[m[1]]});
+      else if (m[3]) text(vals && vals[m[3]] !== undefined ? String(vals[m[3]]) : '');
+      else out.push({k:'url', s:'fuel.social'});
+    }
+    text(t.slice(at));
+    return out;
   }
+  function fuelSay(key, vals, lang){ return fuelParts(key, vals, lang).map(function(p){ return p.s; }).join(''); }
+  // The legal pages on fuel.social in the language of the interface (as the notice below the input on m_join)
+  function fuelLegalUrl(doc, lang){ return 'https://fuel.social/legal/' + doc + '?lang=' + (FUEL_LANG[lang || uiLang()] || 'en_us'); }
   // The script as Final Draft elements (src/fdx.js writes the file): sluglines with the script language's INT./EXT.
   // words, cues with their extension (empty ones get names as Reformat gives them), every parenthetical on its own,
   // act lines as New Act and End of Act, // notes as Note, shots and transitions; each line of an action paragraph is
@@ -1253,13 +1269,23 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // no gives it back. Without any answer the editor gives itself back after FUEL_WAIT_MS and says so below the line.
     // Bubble shows the progress, the QR code and its own error in a popup
     var locked = false, fuelSt = 'idle', fuelLn = -1, fuelTimer = null, fuelBox = null, fuelOwn = false;
-    function fuelNote(ln, text){
-      if (!fuelBox){ fuelBox = document.createElement('div'); fuelBox.className = 'sm-fuel-note'; }
-      // fuel.social slanted and never broken, as in About (<slanted class="url">)
+    // fuel.social slanted and never broken, as in About (<slanted class="url">); Terms of Use and Privacy Policy as
+    // underlined links that open in a new tab, as below the input on m_join. A link never takes the focus (no Tab stop,
+    // a press on it keeps the focus in the editor), so the next Enter still publishes and does not open the link again;
+    // the click itself neither moves the cursor nor takes the confirmation away (the block ignores the editor's events)
+    function fuelNote(ln, parts){
+      if (!fuelBox){
+        fuelBox = document.createElement('div'); fuelBox.className = 'sm-fuel-note'; fuelBox.contentEditable = 'false';
+        fuelBox.addEventListener('mousedown', function(e){ if (e.target && e.target.closest && e.target.closest('a')) e.preventDefault(); });
+      }
       fuelBox.textContent = '';
-      text.split('fuel.social').forEach(function(part, k){
-        if (k){ var u = document.createElement('span'); u.className = 'sm-fuel-url'; u.textContent = 'fuel.social'; fuelBox.appendChild(u); }
-        if (part) fuelBox.appendChild(document.createTextNode(part));
+      parts.forEach(function(p){
+        if (p.k === 'url'){ var u = document.createElement('span'); u.className = 'sm-fuel-url'; u.textContent = p.s; fuelBox.appendChild(u); }
+        else if (p.k === 'link'){
+          var a = document.createElement('a'); a.className = 'sm-fuel-link'; a.href = fuelLegalUrl(p.doc);
+          a.target = '_blank'; a.rel = 'noopener noreferrer'; a.tabIndex = -1; a.textContent = p.s; fuelBox.appendChild(a);
+        }
+        else fuelBox.appendChild(document.createTextNode(p.s));
       });
       cm.setBelow(ln, fuelBox);
     }
@@ -1269,7 +1295,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var keys = isMac() ? 'Cmd+Option+9' : 'Ctrl+Shift+9';
       var key = sc.title && sc.author ? 'both' : sc.title ? 'title' : sc.author ? 'name' : 'none';
       fuelSt = 'confirm'; fuelLn = ln;
-      fuelNote(ln, fuelSay(key, {title:sc.title, author:sc.author, keys:keys}));
+      fuelNote(ln, fuelParts(key, {title:sc.title, author:sc.author, keys:keys}));
     }
     function fuelEnter(ln){
       if (locked || fuelSt === 'sending') return;
@@ -1294,7 +1320,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       clearTimeout(fuelTimer);
       if (locked) return;
       cm.setOption('readOnly', false);
-      if (say && fuelLn >= 0 && fuelLn < cm.lineCount()){ fuelSt = 'error'; fuelNote(fuelLn, fuelSay('error')); }
+      if (say && fuelLn >= 0 && fuelLn < cm.lineCount()){ fuelSt = 'error'; fuelNote(fuelLn, fuelParts('error')); }
       else { fuelSt = 'idle'; cm.setBelow(-1, null); }
     }
     // Locked: the /fuel line is emptied, Cmd+Z cannot go back past it, the copy in this browser is gone (scriptin without
@@ -1323,6 +1349,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     cm.smLocked = function(){ return locked; };
     cm.smFuelScene = fuelScene;
     cm.smFuelSay = fuelSay;
+    cm.smFuelLegalUrl = fuelLegalUrl;
     cm.smKeptLink = keptLink;
     cm.smKeptCursor = keptCursor;
     // While publishing nothing changes the text (once locked, see the check at the end of init)
