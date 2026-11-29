@@ -4,7 +4,8 @@
 //   - bands of different kinds in the same row have the same top and bottom (no step), one piece per row (no hairline)
 //   - the text lies above every band (a band never covers a letter, a descender or an underscore)
 //   - the selection covers exactly the selected characters, shot blocks reach 16px beyond the text, transition blocks
-//     reach the frame, the cursor has the band's top and height and is hidden while something is selected
+//     reach the frame, the cursor ends where the bands end, starts a little above the capitals (never above the band) and
+//     is hidden while something is selected
 // Run with: npm run visual (part of npm test). The page uses a local monospace font: the rules hold for any font.
 const path = require('path');
 const { chromium } = require('playwright');
@@ -63,7 +64,7 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
     const hc = v.coordsAtPos(v.state.selection.main.head, 1), gapX = hc ? hc.left : null;
     const sel = cm.somethingSelected();
     const docTop = v.documentTop;
-    return { dpr, gap: B.gap, band: B.h, tail: 0, lh, bands, lines: lines.map(l => ({ top: l.top, bottom: l.bottom, left: l.left, right: l.right, cls: l.cls, text: l.text })), glyphs: glyphs.map(g => ({ ch: g.ch, left: g.left, right: g.right, top: g.top, bottom: g.bottom, onTop: g.onTop })), cursor: cr && { top: cr.top, height: cr.height, left: cr.left, width: cr.width }, gapX, sel, docTop };
+    return { dpr, gap: B.gap, band: B.h, cgap: (B.caret || B).gap, tail: 0, lh, bands, lines: lines.map(l => ({ top: l.top, bottom: l.bottom, left: l.left, right: l.right, cls: l.cls, text: l.text })), glyphs: glyphs.map(g => ({ ch: g.ch, left: g.left, right: g.right, top: g.top, bottom: g.bottom, onTop: g.onTop })), cursor: cr && { top: cr.top, height: cr.height, left: cr.left, width: cr.width }, gapX, sel, docTop };
   });
   function rules(m, label){
     const H = m.band + m.tail, grid = x => Math.abs(x * m.dpr - Math.round(x * m.dpr)) < 0.02;
@@ -90,8 +91,10 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
     // cursor
     if (m.sel) ok(!m.cursor, label + ': no cursor while selected');
     else if (m.cursor){
-      ok(Math.abs(m.cursor.height - H) < 0.51, label + ': cursor height', m.cursor.height + ' vs ' + H);
-      ok(rowTops.some(t => Math.abs(m.cursor.top - (t + m.gap)) < 0.51), label + ': cursor at a row top', '' + m.cursor.top);
+      ok(rowTops.some(t => Math.abs(m.cursor.top + m.cursor.height - (t + m.gap + H)) < 0.51), label + ': cursor ends where the bands end', '' + (m.cursor.top + m.cursor.height));
+      ok(rowTops.some(t => Math.abs(m.cursor.top - (t + m.cgap)) < 0.51), label + ': cursor starts at its own top', '' + m.cursor.top);
+      ok(m.cgap >= m.gap, label + ': cursor not above the band', m.cgap + ' vs ' + m.gap);
+      ok(m.cgap >= m.gap + H - m.lh - 0.01, label + ': cursor not in the band of the row above', m.cgap + ' vs ' + (m.gap + H - m.lh));
       ok(Math.abs(m.cursor.width - 2) < 0.01, label + ': cursor 2px wide', '' + m.cursor.width);
       ok(Math.abs(m.cursor.left + m.cursor.width / 2 - m.gapX) <= 0.5 / m.dpr + 0.01, label + ': cursor centred on the gap', (m.cursor.left + m.cursor.width / 2) + ' vs ' + m.gapX);
       ok(grid(m.cursor.left) && grid(m.cursor.top), label + ': cursor on device pixels');
@@ -232,7 +235,7 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
     const scenes = n => Array.from({ length: n }, (_, i) => '.i ROOM ' + i + ' - DAY\n\nShe reads the letter number ' + i + ' and puts it back.\n\n,ANNA,\nNot again.').join('\n\n');
     const load = (text, line) => p3.evaluate(([t, l]) => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); cm.focus(); const ln = l < 0 ? cm.lastLine() : l; cm.setCursor({ line: ln, ch: cm.getLine(ln).length }); }, [text, line]);
     const state = () => p3.evaluate(() => {
-      const cm = document.getElementById('sm-editor').smCM, B = cm.smBand(), vh = innerHeight;
+      const cm = document.getElementById('sm-editor').smCM, B0 = cm.smBand(), B = B0.caret || B0, vh = innerHeight;
       const car = document.querySelector('.sm-caret'), c = car && car.getBoundingClientRect();
       const sc = document.querySelector('#sm-editor .cm-scroller').getBoundingClientRect(), sw = document.querySelector('#sm-editor .cm-scroller').clientWidth;
       const marks = [...document.querySelectorAll('.sm-twmark')].filter(e => getComputedStyle(e).display !== 'none').map(e => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height }; });

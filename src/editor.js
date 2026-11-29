@@ -1181,7 +1181,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         return out;
       },
       // measured again right here when font, size or line height changed since (no redraw needed: this is the drawing)
-      bandBox:function(){ if (BAND.k !== bandKeyNow()) measureBand(true); return BAND; }});
+      bandBox:function(){ if (BAND.k !== bandKeyNow()) measureBand(true); return BAND; },
+      caretBox:function(){ if (BAND.k !== bandKeyNow()) measureBand(true); return BAND.caret || BAND; }});
     // Marks inside line n (text s): see emphRuns; the title page, cues and shots as CodeMirror 5's mode had them
     function lineTokens(n, s){
       var out = [], te = preEnd();
@@ -1373,6 +1374,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // Slugline bars, shot blocks and the cursor get the same band height as cue blocks and selections (the text's own box inside the line)
     // Every band and the cursor: from the row's top plus gap, h high (the line's height and the descenders' reach)
     var BAND = {gap:0, h:cm.defaultTextHeight(), k:''};
+    // how far the cursor reaches above the top of a capital letter, px
+    var CARET_OVER = 2;
     // the line height as the stylesheet sets it now (CodeMirror's own measure can be older in Safari)
     function lineH(){ var cs = getComputedStyle(cm.getInputField()); return parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) || cm.defaultTextHeight(); }
     // what the bands depend on: font, size, line height, fonts loaded
@@ -1409,8 +1412,16 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         var over = mt.fontBoundingBoxAscent ? Math.max(0, Math.min(Math.max(0, lr.top - r.top), Math.ceil((ma - base) * 2) / 2)) : 0;
         host.style.setProperty('--sm-over', over + 'px');
         var nb = {gap:Math.max(0, r.top - lr.top) - over, h:Math.min(r.height, lh) + Math.max(0, u + ib - it) + over};
+        // The cursor ends where the bands end, but starts only CARET_OVER px above the top of a capital (H), not at the
+        // band's top (which leaves room for accents and can reach into the band of the row above); never higher than where
+        // the band of the row above ends
+        var capH = cx.measureText('H').actualBoundingBoxAscent || 0;
+        if (mt.fontBoundingBoxAscent && capH){
+          var capTop = (r.top - lr.top) + mt.fontBoundingBoxAscent - capH, cg = Math.max(nb.gap, nb.gap + nb.h - lh, Math.floor((capTop - CARET_OVER) * 2) / 2);
+          nb.caret = {gap:cg, h:nb.gap + nb.h - cg};
+        } else nb.caret = {gap:nb.gap, h:nb.h};
         nb.k = bandKeyNow();
-        var changed = nb.gap !== BAND.gap || nb.h !== BAND.h;
+        var changed = nb.gap !== BAND.gap || nb.h !== BAND.h || !BAND.caret || nb.caret.gap !== BAND.caret.gap;
         BAND = nb;
         if (changed && !quiet) cm.refresh();
       } catch (e){}
