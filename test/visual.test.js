@@ -4,8 +4,7 @@
 //   - bands of different kinds in the same row have the same top and bottom (no step), one piece per row (no hairline)
 //   - the text lies above every band (a band never covers a letter, a descender or an underscore)
 //   - the selection covers exactly the selected characters, shot blocks reach 16px beyond the text, transition blocks
-//     reach the frame, the cursor ends where the bands end, starts a little above the capitals (never above the band) and
-//     is hidden while something is selected
+//     reach the frame, the cursor has the band's top and height and is hidden while something is selected
 // Run with: npm run visual (part of npm test). The page uses a local monospace font: the rules hold for any font.
 const path = require('path');
 const { chromium } = require('playwright');
@@ -64,7 +63,7 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
     const hc = v.coordsAtPos(v.state.selection.main.head, 1), gapX = hc ? hc.left : null;
     const sel = cm.somethingSelected();
     const docTop = v.documentTop;
-    return { dpr, gap: B.gap, band: B.h, cgap: (B.caret || B).gap, tail: 0, lh, bands, lines: lines.map(l => ({ top: l.top, bottom: l.bottom, left: l.left, right: l.right, cls: l.cls, text: l.text })), glyphs: glyphs.map(g => ({ ch: g.ch, left: g.left, right: g.right, top: g.top, bottom: g.bottom, onTop: g.onTop })), cursor: cr && { top: cr.top, height: cr.height, left: cr.left, width: cr.width }, gapX, sel, docTop };
+    return { dpr, gap: B.gap, band: B.h, tail: 0, lh, bands, lines: lines.map(l => ({ top: l.top, bottom: l.bottom, left: l.left, right: l.right, cls: l.cls, text: l.text })), glyphs: glyphs.map(g => ({ ch: g.ch, left: g.left, right: g.right, top: g.top, bottom: g.bottom, onTop: g.onTop })), cursor: cr && { top: cr.top, height: cr.height, left: cr.left, width: cr.width }, gapX, sel, docTop };
   });
   function rules(m, label){
     const H = m.band + m.tail, grid = x => Math.abs(x * m.dpr - Math.round(x * m.dpr)) < 0.02;
@@ -91,10 +90,8 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
     // cursor
     if (m.sel) ok(!m.cursor, label + ': no cursor while selected');
     else if (m.cursor){
-      ok(rowTops.some(t => Math.abs(m.cursor.top + m.cursor.height - (t + m.gap + H)) < 0.51), label + ': cursor ends where the bands end', '' + (m.cursor.top + m.cursor.height));
-      ok(rowTops.some(t => Math.abs(m.cursor.top - (t + m.cgap)) < 0.51), label + ': cursor starts at its own top', '' + m.cursor.top);
-      ok(m.cgap >= m.gap, label + ': cursor not above the band', m.cgap + ' vs ' + m.gap);
-      ok(m.cgap >= m.gap + H - m.lh - 0.01, label + ': cursor not in the band of the row above', m.cgap + ' vs ' + (m.gap + H - m.lh));
+      ok(Math.abs(m.cursor.height - H) < 0.51, label + ': cursor height', m.cursor.height + ' vs ' + H);
+      ok(rowTops.some(t => Math.abs(m.cursor.top - (t + m.gap)) < 0.51), label + ': cursor at a row top', '' + m.cursor.top);
       ok(Math.abs(m.cursor.width - 2) < 0.01, label + ': cursor 2px wide', '' + m.cursor.width);
       ok(Math.abs(m.cursor.left + m.cursor.width / 2 - m.gapX) <= 0.5 / m.dpr + 0.01, label + ': cursor centred on the gap', (m.cursor.left + m.cursor.width / 2) + ' vs ' + m.gapX);
       ok(grid(m.cursor.left) && grid(m.cursor.top), label + ': cursor on device pixels');
@@ -168,18 +165,18 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
     const fromRight = await at(-1), fromLeft = await at(1);
     ok(fromRight === fromLeft, 'cursor at the same place from the left and from the right', fromLeft + ' / ' + fromRight);
   }
-  // a second space at the end of a line is swallowed at the key: the browser never inserts it (no space drawn that the
-  // text does not hold); inside a line spaces still go in
+  // never two spaces in a row: a space next to a space is swallowed at the key, so the browser never inserts it (no
+  // space drawn that the text does not hold)
   {
     const keep = await page.evaluate(() => document.getElementById('sm-editor').smCM.getValue());
-    for (const [t, ch, want] of [['.s TE ALSKDJ LK A', 17, '.s TE ALSKDJ LK A '], ['Anna geht', 9, 'Anna geht '], ['Anna geht', 4, 'Anna     geht']]){
+    for (const [t, ch, want] of [['.s TE ALSKDJ LK A', 17, '.s TE ALSKDJ LK A '], ['Anna geht', 9, 'Anna geht '], ['Anna geht', 4, 'Anna geht'], ['Anna geht', 3, 'Ann a geht']]){
       await page.evaluate(([t, ch]) => { const cm = document.getElementById('sm-editor').smCM; cm.setValue('Text.\n\n' + t + '\n\nMore.'); cm.focus(); cm.setCursor({ line: 2, ch }); window.__prevented = 0;
         document.getElementById('sm-editor').addEventListener('keydown', window.__kd = e => { if (e.key === ' ' && e.defaultPrevented) window.__prevented++; }, true); }, [t, ch]);
       for (let i = 0; i < 4; i++){ await page.keyboard.press('Space'); await page.waitForTimeout(60); }
       const r = await page.evaluate(() => { const cm = document.getElementById('sm-editor').smCM; document.getElementById('sm-editor').removeEventListener('keydown', window.__kd, true);
         return { text: cm.getLine(2), dom: document.querySelectorAll('.cm-line')[2].textContent, prevented: window.__prevented }; });
       ok(r.text === want && r.dom === want, 'spaces typed into ' + JSON.stringify(t) + ' at ' + ch, JSON.stringify(r));
-      ok(r.prevented === (want.endsWith(' ') ? 3 : 0), 'second space at the line end swallowed at the key: ' + JSON.stringify(t) + ' at ' + ch, JSON.stringify(r));
+      ok(r.prevented === 4 - (want.length - t.length), 'a space beside a space swallowed at the key: ' + JSON.stringify(t) + ' at ' + ch, JSON.stringify(r));
     }
     await page.evaluate(t => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); }, keep);
     await page.waitForTimeout(300);
@@ -208,6 +205,26 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
     ok(r[2] === 'Anna geht ', 'three spaces pasted at the line end: one goes in', JSON.stringify(r[2]));
     ok(r[3] === '.s LKASDF ', 'a browser change without a user event cannot add a second space either', JSON.stringify(r[3]));
     ok(r[4] === '.s LKJAS ', 'a space put in front of the one at the line end (Safari) is not taken', JSON.stringify(r[4]));
+    const q = await page.evaluate(() => {
+      const cm = document.getElementById('sm-editor').smCM, out = [];
+      cm.setValue('Text.\n\nAnna geht\n\nMore.'); cm.replaceRange('nach  \t Hause  ', { line: 2, ch: 5 }, { line: 2, ch: 5 }, 'paste'); out.push(cm.getLine(2));
+      cm.setValue('Text.\n\nAnna geht weg\n\nMore.'); cm.replaceRange('', { line: 2, ch: 5 }, { line: 2, ch: 9 }, '+delete'); out.push(cm.getLine(2));
+      cm.setValue('Text.\n\nAnna geht\n\nMore.'); cm.replaceRange(' x ', { line: 2, ch: 4 }, { line: 2, ch: 4 }, 'paste'); out.push(cm.getLine(2));
+      return out;
+    });
+    ok(q[0] === 'Anna nach Hause geht', 'pasted spaces and tabs become one space, none beside a space', JSON.stringify(q[0]));
+    ok(q[1] === 'Anna weg', 'deleting the word between two spaces leaves one space', JSON.stringify(q[1]));
+    ok(q[2] === 'Anna x geht', 'pasted text with spaces at both ends between two words: single spaces', JSON.stringify(q[2]));
+    await page.evaluate(t => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); }, keep);
+    await page.waitForTimeout(300);
+  }
+  // ",MARTIN" without its second comma is action: no cue box, no grey name; with the comma back it is a cue again
+  {
+    const keep = await page.evaluate(() => document.getElementById('sm-editor').smCM.getValue());
+    const st = async t => page.evaluate(t => new Promise(res => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); setTimeout(() => res({ box: document.querySelectorAll('.sm-band-cue').length, grey: document.querySelectorAll('.cm-smcue').length }), 250); }), t);
+    const a = await st('Text.\n\n,MARTIN\nTest laksjd.\n\nMore.'), b = await st('Text.\n\n,MARTIN,\nTest laksjd.\n\nMore.');
+    ok(a.box === 0 && a.grey === 0, '",MARTIN" without its second comma: no cue box, not grey', JSON.stringify(a));
+    ok(b.box === 1 && b.grey === 1, '",MARTIN," is a cue: box and grey name', JSON.stringify(b));
     await page.evaluate(t => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); }, keep);
     await page.waitForTimeout(300);
   }
@@ -295,7 +312,7 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
     const scenes = n => Array.from({ length: n }, (_, i) => '.i ROOM ' + i + ' - DAY\n\nShe reads the letter number ' + i + ' and puts it back.\n\n,ANNA,\nNot again.').join('\n\n');
     const load = (text, line) => p3.evaluate(([t, l]) => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); cm.focus(); const ln = l < 0 ? cm.lastLine() : l; cm.setCursor({ line: ln, ch: cm.getLine(ln).length }); }, [text, line]);
     const state = () => p3.evaluate(() => {
-      const cm = document.getElementById('sm-editor').smCM, B0 = cm.smBand(), B = B0.caret || B0, vh = innerHeight;
+      const cm = document.getElementById('sm-editor').smCM, B = cm.smBand(), vh = innerHeight;
       const car = document.querySelector('.sm-caret'), c = car && car.getBoundingClientRect();
       const sc = document.querySelector('#sm-editor .cm-scroller').getBoundingClientRect(), sw = document.querySelector('#sm-editor .cm-scroller').clientWidth;
       const marks = [...document.querySelectorAll('.sm-twmark')].filter(e => getComputedStyle(e).display !== 'none').map(e => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height }; });

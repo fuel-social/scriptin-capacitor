@@ -1181,8 +1181,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         return out;
       },
       // measured again right here when font, size or line height changed since (no redraw needed: this is the drawing)
-      bandBox:function(){ if (BAND.k !== bandKeyNow()) measureBand(true); return BAND; },
-      caretBox:function(){ if (BAND.k !== bandKeyNow()) measureBand(true); return BAND.caret || BAND; }});
+      bandBox:function(){ if (BAND.k !== bandKeyNow()) measureBand(true); return BAND; }});
     // Marks inside line n (text s): see emphRuns; the title page, cues and shots as CodeMirror 5's mode had them
     function lineTokens(n, s){
       var out = [], te = preEnd();
@@ -1197,10 +1196,11 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       }
       if (n === te || isBlank(s)) return out;
       var para = n === 0 || isBlank(line(n - 1)) || n - 1 === te;
-      if (para && s.charAt(0) === ','){
-        var e = s.indexOf(',', 1);
-        e = e < 0 ? s.length : e + 1;
-        out.push([0, e, 'cm-smcue']);
+      // a cue only with both commas and nothing after them (as isCueLn): ",MARTIN" without its second comma is action,
+      // dark and without the cue box
+      var ce = para && s.charAt(0) === ',' ? s.indexOf(',', 1) : -1;
+      if (ce > 0 && isBlank(s.slice(ce + 1))){
+        out.push([0, ce + 1, 'cm-smcue']);
         emphRuns(s, 0, out);
         return out;
       }
@@ -1386,22 +1386,24 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if ((ch.origin || '') === 'setValue') return;
       ch.cancel();
     });
-    // A second space at the end of a line is not taken (see the space rule in the beforeChange check below). It is
-    // swallowed here, at the key, so the browser never draws it in the page first: a space it had already drawn and
-    // CodeMirror then refused could stay on the screen (seen on a Mac), and the line looked as if it took two
+    // Never two spaces in a row (see the space rule in the beforeChange checks below): print puts words one space apart.
+    // A space next to a space is swallowed here, at the key, and at the input, so the browser never draws it in the page
+    // first (a space it had drawn and CodeMirror then refused could stay on the screen); Safari's "period with double
+    // space" (it replaces the space before the cursor with ". ", insertReplacementText) is stopped the same way
+    function spaceBeside(){
+      var c = cm.getCursor(), s = line(c.line);
+      return (c.ch > 0 && /\s/.test(s.charAt(c.ch - 1))) || /\s/.test(s.charAt(c.ch));
+    }
     host.addEventListener('keydown', function(e){
       if (e.key !== ' ' || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || !cm.hasFocus() || cm.somethingSelected()) return;
-      var c = cm.getCursor(), s = line(c.line);
-      if (c.ch > 0 && /\s/.test(s.charAt(c.ch - 1)) && isBlank(s.slice(c.ch))){ e.preventDefault(); e.stopPropagation(); }
+      if (spaceBeside()){ e.preventDefault(); e.stopPropagation(); }
     }, true);
-    // the same for the input itself (Safari can insert text without a cancellable keydown), and for the Mac's
-    // "period with double space": Safari replaces the space before the cursor with ". " (insertReplacementText)
     host.addEventListener('beforeinput', function(e){
       if (e.isComposing || cm.somethingSelected()) return;
       var t = e.inputType === 'insertText' ? e.data : e.inputType === 'insertReplacementText' && e.dataTransfer ? e.dataTransfer.getData('text/plain') : null;
       if (!t || !/^\.?\s+$/.test(t) || (e.inputType === 'insertText' && !isBlank(t))) return;
       var c = cm.getCursor(), s = line(c.line);
-      if (c.ch > 0 && /\s/.test(s.charAt(c.ch - 1)) && isBlank(s.slice(c.ch))){
+      if (e.inputType === 'insertText' ? spaceBeside() : c.ch > 0 && /\s/.test(s.charAt(c.ch - 1))){
         e.preventDefault(); e.stopPropagation();
         // Safari has already selected the space it meant to replace and leaves it selected: the cursor goes back
         if (e.inputType === 'insertReplacementText'){
@@ -1422,8 +1424,6 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // Slugline bars, shot blocks and the cursor get the same band height as cue blocks and selections (the text's own box inside the line)
     // Every band and the cursor: from the row's top plus gap, h high (the line's height and the descenders' reach)
     var BAND = {gap:0, h:cm.defaultTextHeight(), k:''};
-    // how far the cursor reaches above the top of a capital letter, px
-    var CARET_OVER = 2;
     // the line height as the stylesheet sets it now (CodeMirror's own measure can be older in Safari)
     function lineH(){ var cs = getComputedStyle(cm.getInputField()); return parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) || cm.defaultTextHeight(); }
     // what the bands depend on: font, size, line height, fonts loaded
@@ -1460,16 +1460,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         var over = mt.fontBoundingBoxAscent ? Math.max(0, Math.min(Math.max(0, lr.top - r.top), Math.ceil((ma - base) * 2) / 2)) : 0;
         host.style.setProperty('--sm-over', over + 'px');
         var nb = {gap:Math.max(0, r.top - lr.top) - over, h:Math.min(r.height, lh) + Math.max(0, u + ib - it) + over};
-        // The cursor ends where the bands end, but starts only CARET_OVER px above the top of a capital (H), not at the
-        // band's top (which leaves room for accents and can reach into the band of the row above); never higher than where
-        // the band of the row above ends
-        var capH = cx.measureText('H').actualBoundingBoxAscent || 0;
-        if (mt.fontBoundingBoxAscent && capH){
-          var capTop = (r.top - lr.top) + mt.fontBoundingBoxAscent - capH, cg = Math.max(nb.gap, nb.gap + nb.h - lh, Math.floor((capTop - CARET_OVER) * 2) / 2);
-          nb.caret = {gap:cg, h:nb.gap + nb.h - cg};
-        } else nb.caret = {gap:nb.gap, h:nb.h};
         nb.k = bandKeyNow();
-        var changed = nb.gap !== BAND.gap || nb.h !== BAND.h || !BAND.caret || nb.caret.gap !== BAND.caret.gap;
+        var changed = nb.gap !== BAND.gap || nb.h !== BAND.h;
         BAND = nb;
         if (changed && !quiet) cm.refresh();
       } catch (e){}
@@ -3288,6 +3280,45 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (ch.origin !== '+restore') return;
       for (var m = 0; m < marks.length; m++) marks[m].clear();
       marks = []; markRanges = []; hid = []; topGone = -1;
+    });
+    cm.on('beforeChange', function(_cm, ch){
+      if (ch.origin === 'setValue' || ch.origin === 'undo' || ch.origin === 'redo' || ch.origin === ORIGIN || ch.origin === '+pre' || ch.origin === '+reformat' || ch.origin === '+restore') return;
+      if (ch.smKeep) return; // the editor's own delete of everything below a hidden title page
+      var a = ch.from.line, b = ch.to.line;
+      if (settingOf(a) || settingOf(b)) { ch.cancel(); return; }
+      // The commands Title: and Author: (with the space after them) and the → headings are fixed, the values are free
+      var te = preEnd();
+      function locked(pos){
+        if (pos.line <= 0 || pos.line >= te) return false;
+        var s = line(pos.line);
+        if (headOf(s)) return true;
+        var c = cmdOf(s);
+        return !!c && (c.key === 'title' || c.key === 'author') && pos.ch < c.label.length + 1 + (s.charAt(c.label.length + 1) === ' ' ? 1 : 0);
+      }
+      if (te > 0 && (locked(ch.from) || (b !== a || ch.to.ch !== ch.from.ch) && locked(ch.to))) { ch.cancel(); return; }
+      // The opening and the closing --- stay as they are (Backspace at the start of the script would join it to the
+      // closing --- and the title page would be gone); a change that takes the whole title page with it still works
+      if (te > 0){
+        var whole = a === 0 && ch.from.ch === 0 && (b > te || (b === te && ch.to.ch === line(te).length));
+        var fence = function(l){ return l === 0 || l === te; };
+        if (!whole && (fence(a) || fence(b))) ch.cancel();
+      }
+    });
+    // Never two spaces in a row, whatever puts them there: typing, pasting, deleting the word between two spaces, a
+    // browser's own text replacement (Safari sends a second space as insertReplacementText, which no key handler sees).
+    // Inside the new text a run of spaces or tabs becomes one space; where it meets a space before or after it, its own
+    // space goes; a deletion that would bring two spaces together takes one of them too. Line breaks stay as they are
+    var SP = /[ \t\u00a0]/, SPS = /[ \t\u00a0]{2,}|\t|\u00a0/g;
+    cm.on('beforeChange', function(_cm, ch){
+      if (!ch.update || !/^(\+input|paste|\*compose|drag|\+delete)/.test(ch.origin || '')) return;
+      var F = ch.from.line, T = ch.to.line, before = line(F).slice(0, ch.from.ch), after = line(T).slice(ch.to.ch);
+      var txt = ch.text.map(function(t){ return t.replace(SPS, ' '); }), A = txt.length - 1, to = ch.to;
+      if (SP.test(before.slice(-1))) while (SP.test(txt[0].charAt(0))) txt[0] = txt[0].slice(1);
+      if (SP.test(after.charAt(0))) while (SP.test(txt[A].slice(-1))) txt[A] = txt[A].slice(0, -1);
+      if (A === 0 && txt[0] === '' && SP.test(before.slice(-1)) && SP.test(after.charAt(0)) && CodeMirror.cmpPos(ch.from, ch.to) !== 0) to = {line:T, ch:ch.to.ch + 1};
+      if (to === ch.to && txt.join('\n') === ch.text.join('\n')) return;
+      if (txt.join('\n') === '' && CodeMirror.cmpPos(ch.from, to) === 0){ ch.cancel(); return; }
+      ch.update(ch.from, to, txt);
     });
     cm.on('beforeChange', function(_cm, ch){
       if (ch.origin === 'setValue' || ch.origin === 'undo' || ch.origin === 'redo' || ch.origin === ORIGIN || ch.origin === '+pre' || ch.origin === '+reformat' || ch.origin === '+restore') return;

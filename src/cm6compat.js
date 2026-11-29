@@ -501,16 +501,15 @@ export function createEditor(host, opts){
     list.forEach(function(x){ out.push(x.m); });
     return out;
   }
-  // ---- The cursor: drawn here too, ending where the bands end but starting at opts.caretBox().gap (a little above the
-  // capitals' top), centred on the gap between two characters and on
+  // ---- The cursor: drawn here too, with the bands' height rule, centred on the gap between two characters and on
   // whole device pixels (CodeMirror's own cursor starts at the gap and reaches into the next letter); opts.caretWidth px
   // wide; only while the editor has the focus and nothing is selected ----
   function caretMarkers(v){
     var sel = v.state.selection.main;
     if (!sel.empty || !v.hasFocus) return [];
-    var box = (opts.caretBox && opts.caretBox()) || (opts.bandBox && opts.bandBox()) || {gap: 0, h: v.defaultLineHeight};
+    var box = (opts.bandBox && opts.bandBox()) || {gap: 0, h: v.defaultLineHeight};
     var lcs = getComputedStyle(v.contentDOM), lh = parseFloat(lcs.lineHeight) || parseFloat(lcs.fontSize) || v.defaultLineHeight;
-    if (!(box.h > 0)) box = {gap: 0, h: lh};
+    if (!(box.h >= lh)) box = {gap: Math.min(0, box.gap || 0), h: lh};
     var dpr = (host.ownerDocument.defaultView || {}).devicePixelRatio || 1, snap = function(x){ return Math.round(x * dpr) / dpr; };
     // the gap between the character before and the one after, the same whichever side the cursor came from (a browser
     // can place the end of one character and the start of the next a pixel apart)
