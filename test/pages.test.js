@@ -20,7 +20,7 @@ function para(){
   if (r < 0.55){ let d = ',' + pick(['ANNA', 'BEN', 'MARA']) + ',\n'; const k = 1 + Math.floor(rnd() * 6); for (let i = 0; i < k; i++) d += (rnd() < 0.2 ? '(' + pick(['quietly', 'beat', 'to Ben']) + ')' : pick(SENT) + ' ' + pick(SENT)) + (i < k - 1 ? '\n' : ''); return d; }
   let a = ''; const k = 1 + Math.floor(rnd() * 5); for (let i = 0; i < k; i++) a += pick(SENT) + ' '; return a.trim();
 }
-const head = '---\n\n//TITLE PAGE\nTitle: Pages\nAuthor: Test\n\n//SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nMode: Day\n\n---';
+const head = '---\n\n→ TITLE PAGE\nTitle: Pages\nAuthor: Test\n\n→ SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nMode: Day\n\n---';
 setTimeout(async function(){
   let fails = 0, steps = +(process.env.PAGES_STEPS || 600), checks = 0;
   const ps = [head]; for (let i = 0; i < 600; i++) ps.push(para());

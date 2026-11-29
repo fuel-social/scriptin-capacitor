@@ -65,7 +65,7 @@ eq('=== at the very top adds no empty page', starts('===\n\nOne.'), []);
   eq('Final Draft A4: page 3 at the last JOHN', P58(text)[1].line, johns[7][1]);
   // Page size on the title page: US Letter has 54 lines (A4 here has __LINES); the title page itself takes no space
 {
-  const pre = (size) => '---\n\n//TITLE PAGE\nTitle: X\n\n//SCRIPT SETTINGS\nPage size: ' + size + '\nLanguage: English\n\n---\n\n';
+  const pre = (size) => '---\n\n→ TITLE PAGE\nTitle: X\n\n//SCRIPT SETTINGS\nPage size: ' + size + '\nLanguage: English\n\n---\n\n';
   const off = pre('A4').split('\n').length - 1;
   eq('US Letter: 54 lines, the 28th action starts page 2', P(pre('US Letter') + act(40)).map(p => p.line - off), [54]);
   eq('Deutsch labels read too: Seitenformat: US Letter', P(pre('x').replace('Page size: x', 'Seitenformat: US Letter') + act(40)).map(p => p.line - off), [54]);
@@ -84,7 +84,7 @@ eq('Final Draft A4: three pages', P58(text).length, 2);
   eq('layout: (MORE) at the bottom under the dialogue', p1[p1.length - 1].kind + ' ' + p1[p1.length - 1].s, 'cue (MORE)');
   eq('layout: (MORE) is on the last counted line or above', p1[p1.length - 1].y < 58, true);
   eq("layout: cue with (CONT'D) on top of the next page", p2[0].y + ' ' + p2[0].kind + ' ' + p2[0].s, "0 cue ANNA (V.O.) (CONT'D)");
-  const de = '---\n\n//TITELSEITE\nTitel: X\nAutor:in: Y\n\n//EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\n\n---\n\n.ie auto - tag\n\nShe waits.\n\n// note\n\n.t cut to:\n\n,anna,\n(quiet)\nHi.';
+  const de = '---\n\n→ TITELSEITE\nTitel: X\nAutor:in: Y\n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\n\n---\n\n.ie auto - tag\n\nShe waits.\n\n// note\n\n.t cut to:\n\n,anna,\n(quiet)\nHi.';
   const d = Lay(de, true).pages[0].map(x => x.y + ' ' + x.kind + ' ' + x.s);
   eq('layout: German slugline word, note not printed, transition in capitals, title and author read',
     JSON.stringify(d) + ' ' + Lay(de, true).title + '/' + Lay(de, true).author,
@@ -146,7 +146,7 @@ eq('Final Draft A4: three pages', P58(text).length, 2);
     eq('a long cue wraps after 38 characters, as in Final Draft', pg, ['FÖALSKD FALÖSKDJ FAÖLS AÖSLKDJ FAÖSLDK', 'ASD']);
     eq('a cue of two rows takes two lines on the page', Lay(',' + name + ',\nHi.', true).pages[0].map(x => x.y), [0, 1, 2]); }
   eq('a transition wraps after 16 characters, as in Final Draft', Lay('Action.\n\n.t smash cut toqwe: and then more', true).pages[0].filter(x => x.kind === 'trans').map(x => x.s), ['SMASH CUT TOQWE:', 'AND THEN MORE']);
-  eq('Italian: transitions as wide as the longest Italian one (23)', Lay('---\n\n//SETTINGS\nLanguage: Italiano\n\n---\n\nAction.\n\n.t dissolvenza in entrata: e ancora', true).pages[0].filter(x => x.kind === 'trans').map(x => x.s), ['DISSOLVENZA IN ENTRATA:', 'E ANCORA']);
+  eq('Italian: transitions as wide as the longest Italian one (23)', Lay('---\n\n→ SETTINGS\nLanguage: Italiano\n\n---\n\nAction.\n\n.t dissolvenza in entrata: e ancora', true).pages[0].filter(x => x.kind === 'trans').map(x => x.s), ['DISSOLVENZA IN ENTRATA:', 'E ANCORA']);
   eq("a typed (CONT'D) with a typographic apostrophe is not doubled", Lay(",ANNA,\nHi.\n\n,ANNA (CONT\u2019D),\nYes.", true).pages[0].filter(x => x.kind === 'cue').map(x => x.s), ['ANNA', 'ANNA (CONT\u2019D)']);
   eq('emphasis in a cue: italic name, markers not printed', segs(',*beamter*,\nHi.'), 'I[BEAMTER] / [Hi.]');
   // Act lines (Final Draft PDF of 30.10.): two empty lines before like a slugline, one after; capitals, underlined; as

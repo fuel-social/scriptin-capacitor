@@ -127,7 +127,7 @@ start(',JANE,\n(asda)'); enter(); enter(); doc('Enter twice after a parenthetica
 }
 
 // Title page: Cmd+Option+9 (here Ctrl+Shift+9) shows it, the first time as the bare commands between two ---; again hides it
-const TP = (t, a, size, lang, mode, auto, typing) => '---\n\n//TITLE PAGE\nTitle: ' + t + '\nAuthor: ' + a + '\n\n//SETTINGS\nPage size: ' + (size || 'A4') + '\nLanguage: ' + (lang || 'English') + '\nAutocomplete: ' + (auto || 'On') + '\nTyping: ' + (typing || 'Standard') + '\nMode: ' + (mode || 'Day') + '\n\n---';
+const TP = (t, a, size, lang, mode, auto, typing) => '---\n\n→ TITLE PAGE\nTitle: ' + t + '\nAuthor: ' + a + '\n\n→ SETTINGS\nPage size: ' + (size || 'A4') + '\nLanguage: ' + (lang || 'English') + '\nAutocomplete: ' + (auto || 'On') + '\nTyping: ' + (typing || 'Standard') + '\nMode: ' + (mode || 'Day') + '\n\n---';
 {
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
   start('Action.'); k9();
@@ -160,9 +160,9 @@ const TP = (t, a, size, lang, mode, auto, typing) => '---\n\n//TITLE PAGE\nTitle
   down(); doc('Down on Page size: US Letter', TP('Night', '', 'US Letter') + ' @7:20');
   down(); doc('again: back to A4', TP('Night', '', 'A4') + ' @7:13');
   tab(); down();
-  doc('Down on Language: Deutsch, the title page in German', '---\n\n//TITELSEITE\nTitel: Night\nAutor:in: \n\n//EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Ein\nTippen: Standard\nModus: Tag\n\n--- @8:16');
-  down(); doc('Italiano', '---\n\n//FRONTESPIZIO\nTitolo: Night\nAutore: \n\n//IMPOSTAZIONI\nFormato: A4\nLingua: Italiano\nAutocompletamento: Attivo\nDigitazione: Standard\nModalità: Giorno\n\n--- @8:16');
-  up(); doc('Up goes back to Deutsch', '---\n\n//TITELSEITE\nTitel: Night\nAutor:in: \n\n//EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Ein\nTippen: Standard\nModus: Tag\n\n--- @8:16');
+  doc('Down on Language: Deutsch, the title page in German', '---\n\n→ TITELSEITE\nTitel: Night\nAutor:in: \n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Ein\nTippen: Standard\nModus: Tag\n\n--- @8:16');
+  down(); doc('Italiano', '---\n\n→ FRONTESPIZIO\nTitolo: Night\nAutore: \n\n→ IMPOSTAZIONI\nFormato: A4\nLingua: Italiano\nAutocompletamento: Attivo\nDigitazione: Standard\nModalità: Giorno\n\n--- @8:16');
+  up(); doc('Up goes back to Deutsch', '---\n\n→ TITELSEITE\nTitel: Night\nAutor:in: \n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Ein\nTippen: Standard\nModus: Tag\n\n--- @8:16');
   up(); doc('and to English', TP('Night', '') + ' @8:17');
   cm.setCursor({line:6, ch:0}); cm.setCursor({line:7, ch:3}); up();
   { const ok = cm.getValue() === TP('Night', ''); if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'reached with the arrow keys the setting stays as it is'); }
@@ -177,7 +177,7 @@ const TP = (t, a, size, lang, mode, auto, typing) => '---\n\n//TITLE PAGE\nTitle
   { const ok = /sm-set-on/.test(cm.getLineHandle(8).wrapClass || ''); if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'reached with Tab the chip is active (blue)'); }
   k9(); // hide again, then load an older script
   cm.setValue('---\nTitle: A\n---\n\nAction.'); cm.setCursor({line:6, ch:0}); k9();
-  doc('an older title page gets the heading and settings when shown', '---\n\n//TITLE PAGE\nTitle: A\n\n//SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\nAction. @3:8');
+  doc('an older title page gets the heading and settings when shown', '---\n\n→ TITLE PAGE\nTitle: A\n\n→ SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\nAction. @3:8');
   k9();
 }
 {
@@ -202,7 +202,7 @@ const TP = (t, a, size, lang, mode, auto, typing) => '---\n\n//TITLE PAGE\nTitle
   cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
   const gone = [0,1,2,3,4,5,6].every(i => /sm-gone/.test(cm.getLineHandle(i).wrapClass || ''));
   { const ok = gone; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'hidden title page hides all its lines, cursor or not'); }
-  doc('showing adds the empty lines after and before ---', '---\n\n//TITLE PAGE\nTitle: A\n\nAuthor: B\n\n//SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\n.i HOUSE - DAY\n\nAction. @16:0');
+  doc('showing adds the empty lines after and before ---', '---\n\n→ TITLE PAGE\nTitle: A\n\nAuthor: B\n\n→ SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\n.i HOUSE - DAY\n\nAction. @16:0');
 }
 
 {
@@ -226,55 +226,82 @@ const TP = (t, a, size, lang, mode, auto, typing) => '---\n\n//TITLE PAGE\nTitle
   doc('a loaded title page gets its empty lines at once', '---\n\nTitle: A\n\n---\n\nAction. @6:7');
 }
 
+// Headings written before 29 November 2026 began with // (//TITLE PAGE). They are read and written anew with the arrow
+// (U+2192 and a space) as soon as the script is in the editor, in every language; a note in the script stays a note
+{
+  const A = '→';
+  const set = '\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\n';
+  cm.setValue('---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n//SETTINGS' + set + '//TITLE PAGE\n\nAction.'); cm.clearHistory();
+  eq2('an older script: the // headings become arrow headings, a note below stays', cm.getValue(), '---\n\n' + A + ' TITLE PAGE\nTitle: A\nAuthor: B\n\n' + A + ' SETTINGS' + set + '//TITLE PAGE\n\nAction.');
+  eq2('opening it leaves nothing to undo', JSON.stringify(cm.historySize()), '{"undo":0,"redo":0}');
+  eq2('the heading is the arrow, one space and the word', [...cm.getLine(2)].slice(0, 3).map(c => c.charCodeAt(0)).join(','), '8594,32,84');
+  // shown for the next two checks, then hidden again as the checks further down expect it
+  const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
+  const wasGone = /sm-gone/.test(cm.getLineHandle(2).wrapClass || '');
+  if (wasGone) k9();
+  eq2('arrow headings have the gap below them', /sm-head/.test(cm.getLineHandle(2).wrapClass || '') + ' ' + /sm-head/.test(cm.getLineHandle(6).wrapClass || ''), 'true true');
+  { const before = cm.getValue(); cm.replaceRange('x', {line:2, ch:3}, null, '+input'); cm.replaceRange('', {line:6, ch:0}, {line:6, ch:2}, '+delete');
+    eq2('arrow headings cannot be changed or deleted', cm.getValue(), before); }
+  if (wasGone) k9();
+  cm.setValue('---\n\n//TITELSEITE\nTitel: A\nAutor:in: B\n\n//EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Ein\nTippen: Standard\nModus: Tag\n\n---\n\nAktion.');
+  eq2('German // headings', cm.getLine(2) + '|' + cm.getLine(6), A + ' TITELSEITE|' + A + ' EINSTELLUNGEN');
+  cm.setValue('---\n\n// FRONTESPIZIO\nTitolo: A\nAutore: B\n\n//  impostazioni\nFormato: A4\nLingua: Italiano\nAutocompletamento: Attivo\nDigitazione: Standard\nModalità: Giorno\n\n---\n\nAzione.');
+  eq2('Italian // headings, also with spaces after the slashes and in small letters', cm.getLine(2) + '|' + cm.getLine(6), A + ' FRONTESPIZIO|' + A + ' IMPOSTAZIONI');
+  cm.setValue('---\n\n' + A + 'TITLE PAGE\nTitle: A\nAuthor: B\n\n' + A + '   SETTINGS' + set + 'Action.');
+  eq2('an arrow without its one space gets it', cm.getLine(2) + '|' + cm.getLine(6), A + ' TITLE PAGE|' + A + ' SETTINGS');
+  cm.setValue('---\n\n' + A + ' TITLE PAGE\nTitle: A\nAuthor: B\n\n' + A + ' SETTINGS' + set + A + ' SETTINGS\n\nAction.');
+  eq2('below the title page an arrow line is plain text', cm.getLine(15) + '|' + /sm-head/.test(cm.getLineHandle(15).wrapClass || ''), A + ' SETTINGS|false');
+}
+
 // An older title page like the one in the screenshot: mixed languages, D typed as the language, the first German heading
 {
   cm.setValue('---\n\n//TITLE PAGE\nTitel: \nAutor:in: \n\n//SKRIPTEINSTELLUNGEN\nSeitenformat: US Letter\nSprache: D\n\n---');
-  { const want = '---\n\n//TITELSEITE\nTitel: \nAutor:in: \n\n//EINSTELLUNGEN\nSeitenformat: US Letter\nSprache: Deutsch\n\n---\n\n'; const ok = cm.getValue() === want; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'D is read as Deutsch, everything in German, the old heading renamed'); }
-  cm.setValue('---\n\n//TITLE PAGE\nTitle: \nAuthor: \n\n//SETTINGS\nPage size: letter\nLanguage: Klingon\n\n---');
-  { const ok = cm.getValue() === '---\n\n//TITLE PAGE\nTitle: \nAuthor: \n\n//SETTINGS\nPage size: US Letter\nLanguage: English\n\n---\n\n'; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'unknown values become English and US Letter in their proper form'); }
+  { const want = '---\n\n→ TITELSEITE\nTitel: \nAutor:in: \n\n→ EINSTELLUNGEN\nSeitenformat: US Letter\nSprache: Deutsch\n\n---\n\n'; const ok = cm.getValue() === want; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'D is read as Deutsch, everything in German, the old heading renamed'); }
+  cm.setValue('---\n\n→ TITLE PAGE\nTitle: \nAuthor: \n\n→ SETTINGS\nPage size: letter\nLanguage: Klingon\n\n---');
+  { const ok = cm.getValue() === '---\n\n→ TITLE PAGE\nTitle: \nAuthor: \n\n→ SETTINGS\nPage size: US Letter\nLanguage: English\n\n---\n\n'; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'unknown values become English and US Letter in their proper form'); }
   if (/sm-gone/.test(cm.getLineHandle(2).wrapClass || '')) cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
   { const ok = /sm-head/.test(cm.getLineHandle(2).wrapClass || '') && /sm-head/.test(cm.getLineHandle(6).wrapClass || ''); if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'both headings have the gap below them'); }
   // Locked: the commands Title: and Author: and the headings; the values stay free
   cm.setCursor({line:3, ch:7}); type('Night');
   cm.triggerOnKeyDown({ type:'keydown', keyCode:8, key:'Backspace', preventDefault(){}, stopPropagation(){} });
-  doc('the title can be typed and deleted', '---\n\n//TITLE PAGE\nTitle: Nigh\nAuthor: \n\n//SETTINGS\nPage size: US Letter\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\n @3:11');
+  doc('the title can be typed and deleted', '---\n\n→ TITLE PAGE\nTitle: Nigh\nAuthor: \n\n→ SETTINGS\nPage size: US Letter\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\n @3:11');
   cm.setCursor({line:3, ch:7}); cm.triggerOnKeyDown({ type:'keydown', keyCode:8, key:'Backspace', preventDefault(){}, stopPropagation(){} });
   cm.setCursor({line:3, ch:2}); type('x');
   cm.setCursor({line:2, ch:5}); type('x');
   cm.setCursor({line:4, ch:0}); cm.triggerOnKeyDown({ type:'keydown', keyCode:8, key:'Backspace', preventDefault(){}, stopPropagation(){} });
   cm.replaceRange('', {line:3, ch:0}, {line:4, ch:3}, '+delete');
-  { const ok = cm.getValue() === '---\n\n//TITLE PAGE\nTitle: Nigh\nAuthor: \n\n//SETTINGS\nPage size: US Letter\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\n'; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'Title:, Author: and the headings cannot be changed or deleted' + (ok ? '' : ' -> ' + JSON.stringify(cm.getValue()))); }
+  { const ok = cm.getValue() === '---\n\n→ TITLE PAGE\nTitle: Nigh\nAuthor: \n\n→ SETTINGS\nPage size: US Letter\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\n'; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'Title:, Author: and the headings cannot be changed or deleted' + (ok ? '' : ' -> ' + JSON.stringify(cm.getValue()))); }
 }
 
 // Tab on an empty script below a title page starts the ring at .i, like an empty page
 {
-  cm.setValue('---\n\n//TITLE PAGE\nTitle: \nAuthor: \n\n//SETTINGS\nPage size: A4\nLanguage: English\n\n---\n\n'); cm.setCursor({line:12, ch:0});
-  tab(); doc('Tab below a title page on an empty script: .i', '---\n\n//TITLE PAGE\nTitle: \nAuthor: \n\n//SETTINGS\nPage size: A4\nLanguage: English\n\n---\n\n.i  @12:3');
+  cm.setValue('---\n\n→ TITLE PAGE\nTitle: \nAuthor: \n\n→ SETTINGS\nPage size: A4\nLanguage: English\n\n---\n\n'); cm.setCursor({line:12, ch:0});
+  tab(); doc('Tab below a title page on an empty script: .i', '---\n\n→ TITLE PAGE\nTitle: \nAuthor: \n\n→ SETTINGS\nPage size: A4\nLanguage: English\n\n---\n\n.i  @12:3');
 }
 
 // A script that ends with the closing --- of a hidden title page gets a script line below it; Tab works there
 {
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
-  cm.setValue('---\n\n//TITLE PAGE\nTitle: A\nAuthor: \n\n//SETTINGS\nPage size: US Letter\nLanguage: English\n\n---');
+  cm.setValue('---\n\n→ TITLE PAGE\nTitle: A\nAuthor: \n\n→ SETTINGS\nPage size: US Letter\nLanguage: English\n\n---');
   if (!/sm-gone/.test(cm.getLineHandle(0).wrapClass || '')) k9();
   { const ok = /sm-gone/.test(cm.getLineHandle(0).wrapClass || ''); if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'title page hidden'); }
-  doc('nothing below a hidden title page: an empty script line is added, cursor on it', '---\n\n//TITLE PAGE\nTitle: A\nAuthor: \n\n//SETTINGS\nPage size: US Letter\nLanguage: English\n\n---\n\n @12:0');
-  tab(); doc('Tab there starts with .i', '---\n\n//TITLE PAGE\nTitle: A\nAuthor: \n\n//SETTINGS\nPage size: US Letter\nLanguage: English\n\n---\n\n.i  @12:3');
+  doc('nothing below a hidden title page: an empty script line is added, cursor on it', '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: \n\n→ SETTINGS\nPage size: US Letter\nLanguage: English\n\n---\n\n @12:0');
+  tab(); doc('Tab there starts with .i', '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: \n\n→ SETTINGS\nPage size: US Letter\nLanguage: English\n\n---\n\n.i  @12:3');
 }
 
 // Opening a script with the cursor on line 0 of a hidden title page: Tab works on the script, not inside the title page
 {
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
-  cm.setValue('---\n\n//TITLE PAGE\nTitle: A\nAuthor: \n\n//SETTINGS\nPage size: US Letter\nLanguage: English\n\n---\n\n');
+  cm.setValue('---\n\n→ TITLE PAGE\nTitle: A\nAuthor: \n\n→ SETTINGS\nPage size: US Letter\nLanguage: English\n\n---\n\n');
   if (!/sm-gone/.test(cm.getLineHandle(0).wrapClass || '')) k9();
   cm.setCursor({line:0, ch:0}); cm.setValue(cm.getValue());
-  tab(); doc('Tab right after opening starts the script with .i', '---\n\n//TITLE PAGE\nTitle: A\nAuthor: \n\n//SETTINGS\nPage size: US Letter\nLanguage: English\n\n---\n\n.i  @12:3');
+  tab(); doc('Tab right after opening starts the script with .i', '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: \n\n→ SETTINGS\nPage size: US Letter\nLanguage: English\n\n---\n\n.i  @12:3');
 }
 
 // The newer local copy laid over the server version while the title page is hidden: no second title page
 {
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
-  const srv = '---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n//SETTINGS\nPage size: US Letter\nLanguage: English\n\n---\n\n.i X - DAY\n\nfasdfa';
+  const srv = '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n→ SETTINGS\nPage size: US Letter\nLanguage: English\n\n---\n\n.i X - DAY\n\nfasdfa';
   const loc = srv.replace('US Letter', 'A4') + '\n\nMore.';
   cm.setValue(srv);
   if (!/sm-gone/.test(cm.getLineHandle(0).wrapClass || '')) k9();
@@ -288,7 +315,7 @@ const TP = (t, a, size, lang, mode, auto, typing) => '---\n\n//TITLE PAGE\nTitle
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
   const undo = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:90, key:'z', ctrlKey:true, preventDefault(){}, stopPropagation(){} });
   const down = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:40, key:'ArrowDown', preventDefault(){}, stopPropagation(){} });
-  const T = '---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n//SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\nAction.';
+  const T = '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n→ SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\nAction.';
   cm.setValue(T); cm.clearHistory();
   if (/sm-gone/.test(cm.getLineHandle(0).wrapClass || '')) k9();
   cm.setCursor({line:3, ch:8}); type('x');
@@ -311,7 +338,7 @@ const TP = (t, a, size, lang, mode, auto, typing) => '---\n\n//TITLE PAGE\nTitle
 {
   const undo = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:90, key:'z', ctrlKey:true, preventDefault(){}, stopPropagation(){} });
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
-  const T = '---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n//SETTINGS\nPage size: A4\nLanguage: English\n\n---\n\n.i house  -  day\n\nshe   waits.';
+  const T = '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n→ SETTINGS\nPage size: A4\nLanguage: English\n\n---\n\n.i house  -  day\n\nshe   waits.';
   cm.setValue(T); cm.clearHistory();
   if (!/sm-gone/.test(cm.getLineHandle(0).wrapClass || '')) k9();
   cm.setCursor({line:15, ch:5}); type('x');
@@ -333,7 +360,7 @@ const TP = (t, a, size, lang, mode, auto, typing) => '---\n\n//TITLE PAGE\nTitle
 // Cmd+A and Backspace with a hidden title page: the script is deleted, the title page stays, one Cmd+Z brings it back
 {
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
-  const T = '---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n//SETTINGS\nPage size: A4\nLanguage: English\n\n---\n\n.i HOUSE - DAY\n\nShe waits.';
+  const T = '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n→ SETTINGS\nPage size: A4\nLanguage: English\n\n---\n\n.i HOUSE - DAY\n\nShe waits.';
   cm.setValue(T); cm.clearHistory();
   if (!/sm-gone/.test(cm.getLineHandle(0).wrapClass || '')) k9();
   cm.execCommand('selectAll');
@@ -358,7 +385,7 @@ const TP = (t, a, size, lang, mode, auto, typing) => '---\n\n//TITLE PAGE\nTitle
 {
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
   const bs = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:8, key:'Backspace', preventDefault(){}, stopPropagation(){} });
-  const T = '---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n//SETTINGS\nPage size: A4\nLanguage: English\n\n---\n\n.i HOUSE - DAY';
+  const T = '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n→ SETTINGS\nPage size: A4\nLanguage: English\n\n---\n\n.i HOUSE - DAY';
   cm.setValue(T); cm.clearHistory();
   if (/sm-gone/.test(cm.getLineHandle(0).wrapClass || '')) k9();
   cm.setCursor({line:12, ch:0}); bs(); bs();
@@ -381,7 +408,7 @@ const TP = (t, a, size, lang, mode, auto, typing) => '---\n\n//TITLE PAGE\nTitle
 {
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
   const bs = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:8, key:'Backspace', preventDefault(){}, stopPropagation(){} });
-  const T = '---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n//SETTINGS\nPage size: A4\nLanguage: English\n\n---\n.i HOUSE - DAY\n\nShe waits.';
+  const T = '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n→ SETTINGS\nPage size: A4\nLanguage: English\n\n---\n.i HOUSE - DAY\n\nShe waits.';
   cm.setValue(T); cm.clearHistory();
   if (!/sm-gone/.test(cm.getLineHandle(0).wrapClass || '')) k9();
   { const ok = /sm-l-slug/.test(cm.getLineHandle(11).wrapClass || '') && !/sm-gone/.test(cm.getLineHandle(11).wrapClass || ''); if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'a slugline right under --- is a slugline and stays visible when the title page is hidden'); }
@@ -399,7 +426,7 @@ const TP = (t, a, size, lang, mode, auto, typing) => '---\n\n//TITLE PAGE\nTitle
 // Cmd+A with a hidden title page, then typing: the letters start the script below the title page, which stays intact
 {
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
-  const T = '---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n//SETTINGS\nPage size: A4\nLanguage: English\n\n---\n\n.i HOUSE - DAY\n\nShe waits.';
+  const T = '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n→ SETTINGS\nPage size: A4\nLanguage: English\n\n---\n\n.i HOUSE - DAY\n\nShe waits.';
   cm.setValue(T); cm.clearHistory();
   if (!/sm-gone/.test(cm.getLineHandle(0).wrapClass || '')) k9();
   cm.execCommand('selectAll');
@@ -453,10 +480,10 @@ cm.setValue(full + '\n\nOne more.');
   cm.setValue('.i HOUSE - DAY\n\nAnna waits at the window.'); typ('//', () => ({line:2, ch:cm.getLine(2).indexOf('A')}));
   same('// typed in front of a paragraph turns it into a note', '.i HOUSE - DAY\n\n//Anna waits at the window.');
   const longTitle = 'T'.repeat(450);
-  cm.setValue('---\n\n//TITLE PAGE\nTitle: \nAuthor: \n\n//SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\nAction.');
+  cm.setValue('---\n\n→ TITLE PAGE\nTitle: \nAuthor: \n\n→ SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\nAction.');
   cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} }); // show the title page (it starts hidden, read only)
   cm.replaceRange(longTitle, {line:3, ch:7}, {line:3, ch:7}, '+input');
-  { const ok = cm.getLine(3) === 'Title: ' + longTitle; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'the title page headings (//TITLE PAGE) are no notes: a long title goes in'); }
+  { const ok = cm.getLine(3) === 'Title: ' + longTitle; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'the title page headings (→ TITLE PAGE) are no notes: a long title goes in'); }
   cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} }); // and hide it again
   cm.setValue(full);
   cm.replaceRange('\n\n\n\n', endPos(), endPos(), 'paste'); same('three full pages: pasted empty lines at the end are refused');
@@ -503,7 +530,7 @@ check('/pdf inside a paragraph stays text', '"" cursor 3:0');
 // Transitions in the script's language: .t gives the first one, Up/Down cycle the list, a change of language translates them
 {
   const down = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:40, key:'ArrowDown', preventDefault(){}, stopPropagation(){} });
-  const DE = '---\n\n//TITELSEITE\nTitel: A\nAutor:in: \n\n//EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\n\n---\n\nAction.\n\n';
+  const DE = '---\n\n→ TITELSEITE\nTitel: A\nAutor:in: \n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\n\n---\n\nAction.\n\n';
   start(DE); type('.t');
   check('.t in a German script: SCHNITT AUF:', '".t SCHNITT AUF:" cursor 14:15');
   down(); check('Down: AUFBLENDE:', '".t AUFBLENDE:" cursor 14:13');
@@ -523,7 +550,7 @@ check('/pdf inside a paragraph stays text', '"" cursor 3:0');
   const down = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:40, key:'ArrowDown', preventDefault(){}, stopPropagation(){} });
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
   const click = (ln, ch) => { cm.signal('mousedown', {}); cm.setCursor({line:ln, ch:ch}); };
-  const DE = '---\n\n//TITELSEITE\nTitel: A\nAutor:in: \n\n//EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\n\n---\n\n,ANNA (V.O.),\nHallo.';
+  const DE = '---\n\n→ TITELSEITE\nTitel: A\nAutor:in: \n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\n\n---\n\n,ANNA (V.O.),\nHallo.';
   cm.setValue(DE);
   const cue = () => cm.getValue().split('\n').find(l => l.startsWith(',ANNA'));
   const cueLn = () => cm.getValue().split('\n').findIndex(l => l.startsWith(',ANNA'));
@@ -539,7 +566,7 @@ check('/pdf inside a paragraph stays text', '"" cursor 3:0');
 {
   const down = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:40, key:'ArrowDown', preventDefault(){}, stopPropagation(){} });
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
-  cm.setValue('---\n\n//TITELSEITE\nTitel: A\nAutor:in: \n\n//EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\n\n---\n\n.i KÜCHE - NACHT\n\nAction.\n\n.e GARTEN - AM NÄCHSTEN TAG - REGEN\n\nAction.\n\n.i FLUR - TAGEBUCH');
+  cm.setValue('---\n\n→ TITELSEITE\nTitel: A\nAutor:in: \n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\n\n---\n\n.i KÜCHE - NACHT\n\nAction.\n\n.e GARTEN - AM NÄCHSTEN TAG - REGEN\n\nAction.\n\n.i FLUR - TAGEBUCH');
   const ln = cm.getValue().split('\n').findIndex(l => /^Seitenformat:/.test(l));
   cm.setCursor({line:ln, ch:3}); if (cm.getCursor().line !== ln){ k9(); cm.setCursor({line:ln, ch:3}); } tab(); down();
   const slugs = () => cm.getValue().split('\n').filter(l => /^\.[ie] /.test(l)).join(' | ');
@@ -558,7 +585,7 @@ cm.setValue('Action.\n/pdf'); eq2('/pdf inside a paragraph: not a command', /sm-
 // /txt and /fdx count notes as content
 {
   const cmd = i => /sm-t-cmd/.test(cm.getLineHandle(i).textClass || ''), marks = () => w.document.querySelectorAll('.sm-cmdmark').length;
-  const tp = '---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n---\n\n';
+  const tp = '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n---\n\n';
   cm.setValue('/pdf'); eq2('empty script: /pdf not a command', cmd(0), false); eq2('empty script: no ↵', marks(), 0);
   cm.setValue('/txt\n\n/fdx'); eq2('empty script: /txt and /fdx not commands', cmd(0) + ' ' + cmd(2), 'false false');
   cm.setValue(tp + '/pdf'); eq2('title page only: /pdf not a command', cmd(8), false); eq2('title page only: no ↵', marks(), 0);
@@ -586,7 +613,7 @@ cm.setValue('Action.\n/pdf'); eq2('/pdf inside a paragraph: not a command', /sm-
   const down = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:40, key:'ArrowDown', preventDefault(){}, stopPropagation(){} });
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
   const host = w.document.getElementById('sm-editor'), bg = () => host.style.getPropertyValue('--sm-bg') + ' ' + host.style.getPropertyValue('--sm-blue-alt');
-  cm.setValue('---\n\n//TITELSEITE\nTitel: A\nAutor:in: \n\n//EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nModus: Tag\n\n---\n\nAction.');
+  cm.setValue('---\n\n→ TITELSEITE\nTitel: A\nAutor:in: \n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nModus: Tag\n\n---\n\nAction.');
   eq2('Tag: light colours, the dark blue for the shot cursor', bg(), '#F9F9F9 #81C7E3');
   const ln = cm.getValue().split('\n').findIndex(l => /^Sprache:/.test(l));
   cm.setCursor({line:ln, ch:3}); if (cm.getCursor().line !== ln){ k9(); cm.setCursor({line:ln, ch:3}); } tab(); down();
@@ -607,8 +634,8 @@ cm.setValue('Action.\n/pdf'); eq2('/pdf inside a paragraph: not a command', /sm-
 {
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
   const down = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:40, key:'ArrowDown', preventDefault(){}, stopPropagation(){} });
-  const off = lang => lang === 'de' ? '---\n\n//TITELSEITE\nTitel: A\nAutor:in: B\n\n//EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Aus\nTippen: Standard\nModus: Tag\n\n---\n\n'
-    : '---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n//SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: Off\nTyping: Standard\nMode: Day\n\n---\n\n';
+  const off = lang => lang === 'de' ? '---\n\n→ TITELSEITE\nTitel: A\nAutor:in: B\n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Aus\nTippen: Standard\nModus: Tag\n\n---\n\n'
+    : '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n→ SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: Off\nTyping: Standard\nMode: Day\n\n---\n\n';
   const body = '.i HOUSE - LIVING ROOM - DAY\n\n,ANNA,\nHi.\n\n';
   start(off('en') + body); type('.ih'); check('Off: no location completion', '".i H" cursor 20:4');
   type('ouse - l'); check('Off: no second location', '".i HOUSE - L" cursor 20:12');
@@ -627,7 +654,7 @@ cm.setValue('Action.\n/pdf'); eq2('/pdf inside a paragraph: not a command', /sm-
   down(); eq2('Italiano: Disattivo', cm.getLine(9), 'Autocompletamento: Disattivo');
   k9();
   // A title page from before Autocomplete and Typing gets them, On and Standard, right above Mode
-  cm.setValue('---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n//SETTINGS\nPage size: A4\nLanguage: English\nMode: Night\n\n---\n\nAction.');
+  cm.setValue('---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n→ SETTINGS\nPage size: A4\nLanguage: English\nMode: Night\n\n---\n\nAction.');
   if (!/sm-gone/.test(cm.getLineHandle(0).wrapClass || '')) k9();
   k9();
   eq2('an older title page gets Autocomplete: On and Typing: Standard above Mode', cm.getValue().split('\n').slice(7, 12).join(' | '), 'Page size: A4 | Language: English | Autocomplete: On | Typing: Standard | Mode: Night');
@@ -642,7 +669,7 @@ cm.setValue('Action.\n/pdf'); eq2('/pdf inside a paragraph: not a command', /sm-
   const down = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:40, key:'ArrowDown', preventDefault(){}, stopPropagation(){} });
   const keyOf = (key, code, mods) => cm.triggerOnKeyDown(Object.assign({ type:'keydown', keyCode:code, key, preventDefault(){}, stopPropagation(){} }, mods || {}));
   const host = w.document.getElementById('sm-editor');
-  const tp = t => '---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n//SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: ' + t + '\nMode: Day\n\n---\n\n';
+  const tp = t => '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n→ SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: ' + t + '\nMode: Day\n\n---\n\n';
   // Up/Down on the active Typing line, in the script's language
   start('Action.'); k9(); if (!/^---/.test(cm.getValue()) || /sm-gone/.test(cm.getLineHandle(0).wrapClass || '')) k9(); tab(); tab(); tab(); tab(); tab();
   eq2('Tab reaches Typing: Standard', cm.getLine(cm.getCursor().line), 'Typing: Standard');
@@ -657,7 +684,7 @@ cm.setValue('Action.\n/pdf'); eq2('/pdf inside a paragraph: not a command', /sm-
   eq2('still the typewriter in Italian', host.classList.contains('sm-typewriter'), true);
   k9();
   // a value typed in another language or in English is read too
-  cm.setValue('---\n\n//TITELSEITE\nTitel: A\nAutor:in: B\n\n//EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Ein\nTippen: Typewriter\nModus: Tag\n\n---\n\nAction.');
+  cm.setValue('---\n\n→ TITELSEITE\nTitel: A\nAutor:in: B\n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Ein\nTippen: Typewriter\nModus: Tag\n\n---\n\nAction.');
   eq2('Tippen: Typewriter (an English value in German) is the typewriter', host.classList.contains('sm-typewriter'), true);
   eq2('and is written in German', cm.getLine(10), 'Tippen: Schreibmaschine');
   // Only typing asks for the middle of the window: characters, Enter, Backspace; not arrows, clicks, Cmd+Z or Reformat
@@ -677,7 +704,7 @@ cm.setValue('Action.\n/pdf'); eq2('/pdf inside a paragraph: not a command', /sm-
   start('Action.'); n = cm.typewriterCount(); type('x');
   eq2('no title page: Standard', cm.typewriterCount() === n && !host.classList.contains('sm-typewriter'), true);
   // A title page from before Typing gets it, Standard, right above Mode, in its own language
-  cm.setValue('---\n\n//TITELSEITE\nTitel: A\nAutor:in: B\n\n//EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Aus\nModus: Nacht\n\n---\n\nAction.');
+  cm.setValue('---\n\n→ TITELSEITE\nTitel: A\nAutor:in: B\n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Aus\nModus: Nacht\n\n---\n\nAction.');
   if (!/sm-gone/.test(cm.getLineHandle(0).wrapClass || '')) k9();
   k9();
   eq2('an older German title page gets Tippen: Standard above Modus', cm.getValue().split('\n').slice(9, 12).join(' | '), 'Autovervollständigung: Aus | Tippen: Standard | Modus: Nacht');
@@ -686,7 +713,7 @@ cm.setValue('Action.\n/pdf'); eq2('/pdf inside a paragraph: not a command', /sm-
 
 // Tab on the closing --- of the title page starts the script with .i
 {
-  const T = '---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n//SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---';
+  const T = '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n→ SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---';
   const k9 = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
   const show = () => { if (/sm-gone/.test(cm.getLineHandle(0).wrapClass || '')) k9(); };
   for (const [label, text, want] of [
@@ -787,7 +814,7 @@ cm.setValue(',*BEAMTER*,\nHi.'); eq2('a cue shows its emphasis', cm.getLineToken
 // first paragraph moves it down, and the new empty line shows
 {
   const gone = i => /sm-gone/.test(cm.getLineHandle(i).wrapClass || '');
-  cm.setValue('---\n\n//TITLE PAGE\nTitle: A\nAuthor: B\n\n---\n\nTest'); cm.smView();
+  cm.setValue('---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n---\n\nTest'); cm.smView();
   eq2('hidden title page: the empty line after it is hidden too', gone(6) + ' ' + gone(7) + ' ' + gone(8), 'true true false');
   cm.setCursor({line:8, ch:0}); enter(); cm.smView();
   eq2('Enter at the start of the first paragraph: it moves down', JSON.stringify(cm.getLine(9)) + ' ' + gone(8), '"Test" false');
@@ -852,7 +879,7 @@ eq2('Enter after the / of /Test makes a new line', JSON.stringify(cm.getValue())
 // Final Draft import (test/fdx/*.fdx): elements, extensions, language, page size, the page limit, undo
 { const fs = require('fs'), path = require('path');
   const fdx = n => fs.readFileSync(path.join(__dirname, 'fdx', n + '.fdx'), 'utf8');
-  const imp = n => { cm.setValue('---\n\n//TITLE PAGE\nTitle: \nAuthor: \n\n//SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: Off\nTyping: Typewriter\nMode: Night\n\n---\n\n.i OLD - DAY\n\nOld script.'); cm.clearHistory(); return cm.smImportFdx(fdx(n)); };
+  const imp = n => { cm.setValue('---\n\n→ TITLE PAGE\nTitle: \nAuthor: \n\n→ SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: Off\nTyping: Typewriter\nMode: Night\n\n---\n\n.i OLD - DAY\n\nOld script.'); cm.clearHistory(); return cm.smImportFdx(fdx(n)); };
   const body = () => cm.getValue().split('\n---\n')[1].trim();
   const pre = k => (cm.getValue().match(new RegExp('^' + k + ': ?(.*)$', 'm')) || [])[1];
   let r = imp('en');
@@ -891,7 +918,7 @@ eq2('Enter after the / of /Test makes a new line', JSON.stringify(cm.getValue())
 
 // /fuel, what goes to the server: marked plain text, the script language as en_us/de_de/it_it, title and author
 {
-  const tp = '---\n\n//TITLE PAGE\nTitle: Bottleneck\nAuthor: Fabrizio\n\n//SETTINGS\nPage size: A4\nLanguage: Deutsch\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\n';
+  const tp = '---\n\n→ TITLE PAGE\nTitle: Bottleneck\nAuthor: Fabrizio\n\n→ SETTINGS\nPage size: A4\nLanguage: Deutsch\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\n';
   const sc = cm.smFuelScene(tp + '.act_new ACT ONE\n\n.i küche - nacht\n\n// a note\n\nSie _wartet_ *lange*.\nDann geht sie.\n\n,ANNA (OFF),\nHallo.\n(leise)\nJa.\n\n,TOM,\n(seufzt)\n\n,,\nNein.\n\n.s close on the letter\n\n.t SCHNITT AUF:\n\n===\n\n/fuel MARA');
   eq2('fuel scene: elements and marks', JSON.stringify(sc.scene), JSON.stringify('S INNEN. KÜCHE - NACHT\nA Sie wartet lange.\nA Dann geht sie.\nC ANNA (OFF)\nD Hallo.\nP (leise)\nD Ja.\nC ANNA\nD Nein.\nH CLOSE ON THE LETTER\nT SCHNITT AUF:'));
   eq2('fuel scene: language, title, author', sc.language + ' ' + sc.title + ' ' + sc.author, 'de_de Bottleneck Fabrizio');

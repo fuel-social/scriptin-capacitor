@@ -16,7 +16,7 @@ let longest = 0;
 const wst = w.setTimeout.bind(w);
 w.setTimeout = function(f, ms){ const a = [].slice.call(arguments, 2); return wst(function(){ const t0 = process.hrtime.bigint(); try { f.apply(null, a); } finally { const d = Number(process.hrtime.bigint() - t0) / 1e6; if (d > longest) longest = d; } }, ms); };
 function script(n){
-  const out = ['---\n\n//TITLE PAGE\nTitle: Bench\nAuthor: Test\n\n//SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: ' + (process.env.BENCH_TYPEWRITER ? 'Typewriter' : 'Standard') + '\nMode: Day\n\n---'];
+  const out = ['---\n\n→ TITLE PAGE\nTitle: Bench\nAuthor: Test\n\n→ SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: On\nTyping: ' + (process.env.BENCH_TYPEWRITER ? 'Typewriter' : 'Standard') + '\nMode: Day\n\n---'];
   for (let s = 0; s < n; s++) out.push('.i HOUSE ' + s + ' - DAY\n\nShe waits for the call number ' + s + ' and looks out of the window for a long while, thinking about _nothing_ at all.\n\n,ANNA,\nWhere is it? I left it here this morning, I am *sure* of it.\n\n,BEN,\n(quietly)\nMaybe it fell behind the desk. Look again.\n\nShe kneels and searches.\n\n// a note');
   return out.join('\n\n');
 }

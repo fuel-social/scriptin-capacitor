@@ -68,10 +68,13 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     return -1;
   }
   var CONT_ANY = new RegExp('\\((' + LANGS.map(function(L){ return L.ext[3].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')\\)', 'i');
+  // The headings of the title page begin with an arrow and a space (→ TITLE PAGE, → SETTINGS). Until 29 November 2026
+  // they began with // (//TITLE PAGE): that form is still read and renamed (see headOf and preLabels)
+  var HEAD = '\u2192 ';
   function preTemplate(L){
-    return '---\n\n//' + L.head.title + '\n' + L.cmd.title + ': \n' + L.cmd.author + ': \n\n' + preSettings(L, 'A4') + '\n\n---';
+    return '---\n\n' + HEAD + L.head.title + '\n' + L.cmd.title + ': \n' + L.cmd.author + ': \n\n' + preSettings(L, 'A4') + '\n\n---';
   }
-  function preSettings(L, size){ return '//' + L.head.settings + '\n' + L.cmd.size + ': ' + size + '\n' + L.cmd.lang + ': ' + L.name + '\n' + L.cmd.auto + ': ' + L.autos[0] + '\n' + L.cmd.typing + ': ' + L.typings[0] + '\n' + L.cmd.mode + ': ' + L.modes[0]; }
+  function preSettings(L, size){ return HEAD + L.head.settings + '\n' + L.cmd.size + ': ' + size + '\n' + L.cmd.lang + ': ' + L.name + '\n' + L.cmd.auto + ': ' + L.autos[0] + '\n' + L.cmd.typing + ': ' + L.typings[0] + '\n' + L.cmd.mode + ': ' + L.modes[0]; }
   // Mode of this script: 0 day, 1 night (colours of OptS_theme_ui light and dark); the value in any language, Day by default
   var THEMES = ['light', 'dark'];
   function modeOf(v){
@@ -116,7 +119,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   }
   // A heading of the title page in any language: 'title' or 'settings', or null
   function headOf(s){
-    var m = s.match(/^\/\/\s*(.*?)\s*$/);
+    var m = s.match(/^(?:\u2192|\/\/)\s*(.*?)\s*$/);
     if (!m) return null;
     for (var i = 0; i < LANGS.length; i++){
       for (var k in LANGS[i].head){ if (bare(LANGS[i].head[k]) === bare(m[1])) return k; }
@@ -2760,7 +2763,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var L = r.lang, te = preEnd(), size = r.size || sizeOf(preValue(line, te, 'size'));
       var mode = modeOf(preValue(line, te, 'mode') || ''), auto = autoOf(preValue(line, te, 'auto') || ''), typing = typingOf(preValue(line, te, 'typing') || '');
       var one = function(v){ return (v || '').replace(/\s+/g, ' ').trim(); };
-      var pre = '---\n\n//' + L.head.title + '\n' + L.cmd.title + ': ' + one(r.title) + '\n' + L.cmd.author + ': ' + one(r.author) + '\n\n//' + L.head.settings +
+      var pre = '---\n\n' + HEAD + L.head.title + '\n' + L.cmd.title + ': ' + one(r.title) + '\n' + L.cmd.author + ': ' + one(r.author) + '\n\n' + HEAD + L.head.settings +
         '\n' + L.cmd.size + ': ' + size + '\n' + L.cmd.lang + ': ' + L.name + '\n' + L.cmd.auto + ': ' + L.autos[auto] + '\n' + L.cmd.typing + ': ' + L.typings[typing] + '\n' + L.cmd.mode + ': ' + L.modes[mode] + '\n\n---';
       var text = pre + (r.body ? '\n\n' + r.body : '') + '\n', cut = false;
       for (var guard = 0; guard < 5; guard++){
@@ -2864,7 +2867,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (!isBlank(line(1))) cm.replaceRange('\n', {line:0, ch:line(0).length}, {line:0, ch:line(0).length}, '+pre');
     }
     // The language on the title page names its headings and commands: switching Language: English to Deutsch turns
-    // Title: into Titel: and //TITLE PAGE into //TITELSEITE; values stay as written
+    // Title: into Titel: and → TITLE PAGE into → TITELSEITE; values stay as written
     function scriptLang(){ return langIn(line, preEnd()); }
     // After a change of language every transition, cue extension and time of day from the lists is written in the
     // new language
@@ -2903,7 +2906,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
           var want = ' ' + (c.key === 'lang' ? L.name : c.key === 'mode' ? L.modes[modeOf(c.value)] : c.key === 'auto' ? L.autos[autoOf(c.value)] : c.key === 'typing' ? L.typings[typingOf(c.value)] : sizeOf(c.value));
           if (c.value !== want){ cm.replaceRange(want, {line:k, ch:c.label.length + 1}, {line:k, ch:s.length}, '+pre'); s = line(k); c = cmdOf(s); }
         }
-        if (h && s !== '//' + L.head[h]) cm.replaceRange('//' + L.head[h], {line:k, ch:0}, {line:k, ch:s.length}, '+pre');
+        if (h && s !== HEAD + L.head[h]) cm.replaceRange(HEAD + L.head[h], {line:k, ch:0}, {line:k, ch:s.length}, '+pre');
         else if (c && c.label !== L.cmd[c.key]) cm.replaceRange(L.cmd[c.key], {line:k, ch:0}, {line:k, ch:c.label.length}, '+pre');
       }
     }
@@ -3107,7 +3110,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         if (!hasHead){
           refresh();
           var HL = langOf(preValue(line, r.e, 'lang') || '') || LANGS[0];
-          cm.replaceRange('//' + HL.head.title + '\n', {line:2, ch:0}, null, '+pre');
+          cm.replaceRange(HEAD + HL.head.title + '\n', {line:2, ch:0}, null, '+pre');
           r = preRange();
         }
         refresh(); // unhide first, a cursor cannot be placed inside hidden lines
@@ -3232,7 +3235,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (ch.smKeep) return; // the editor's own delete of everything below a hidden title page
       var a = ch.from.line, b = ch.to.line;
       if (settingOf(a) || settingOf(b)) { ch.cancel(); return; }
-      // The commands Title: and Author: (with the space after them) and the // headings are fixed, the values are free
+      // The commands Title: and Author: (with the space after them) and the → headings are fixed, the values are free
       var te = preEnd();
       function locked(pos){
         if (pos.line <= 0 || pos.line >= te) return false;

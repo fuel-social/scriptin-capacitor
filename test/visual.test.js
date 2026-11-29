@@ -10,7 +10,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 const root = path.join(__dirname, '..');
 const SCRIPT = [
-  '---', '', '//TITLE PAGE', 'Title: Visual', 'Author: Test', '', '//SETTINGS', 'Page size: A4', 'Language: English', 'Autocomplete: On', 'Mode: Day', '', '---', '',
+  '---', '', '→ TITLE PAGE', 'Title: Visual', 'Author: Test', '', '→ SETTINGS', 'Page size: A4', 'Language: English', 'Autocomplete: On', 'Mode: Day', '', '---', '',
   '.i KÜCHE - MORGEN', '',
   'Anna steht am Fenster und hält eine Tasse Kaffee, die längst kalt ist. Draussen fährt ein Lieferwagen vorbei, dann ist es wieder still.', '',
   ',ANNA,', '(genervt)', 'Natürlich habe ich in der Jacke nachgeschaut, ganz sicher, gestern Abend schon.', '',
@@ -228,7 +228,7 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
     await p3.addScriptTag({ path: path.join(root, 'capacitor.js') });
     await p3.waitForFunction(() => document.getElementById('sm-editor').smCM);
     const frames = () => p3.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
-    const tp = t => '---\n\n//TITLE PAGE\nTitle: T\nAuthor: A\n\n//SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: Off\nTyping: ' + t + '\nMode: Day\n\n---\n\n';
+    const tp = t => '---\n\n→ TITLE PAGE\nTitle: T\nAuthor: A\n\n→ SETTINGS\nPage size: A4\nLanguage: English\nAutocomplete: Off\nTyping: ' + t + '\nMode: Day\n\n---\n\n';
     const scenes = n => Array.from({ length: n }, (_, i) => '.i ROOM ' + i + ' - DAY\n\nShe reads the letter number ' + i + ' and puts it back.\n\n,ANNA,\nNot again.').join('\n\n');
     const load = (text, line) => p3.evaluate(([t, l]) => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); cm.focus(); const ln = l < 0 ? cm.lastLine() : l; cm.setCursor({ line: ln, ch: cm.getLine(ln).length }); }, [text, line]);
     const state = () => p3.evaluate(() => {
