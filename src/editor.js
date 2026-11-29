@@ -1401,7 +1401,14 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var t = e.inputType === 'insertText' ? e.data : e.inputType === 'insertReplacementText' && e.dataTransfer ? e.dataTransfer.getData('text/plain') : null;
       if (!t || !/^\.?\s+$/.test(t) || (e.inputType === 'insertText' && !isBlank(t))) return;
       var c = cm.getCursor(), s = line(c.line);
-      if (c.ch > 0 && /\s/.test(s.charAt(c.ch - 1)) && isBlank(s.slice(c.ch))){ e.preventDefault(); e.stopPropagation(); }
+      if (c.ch > 0 && /\s/.test(s.charAt(c.ch - 1)) && isBlank(s.slice(c.ch))){
+        e.preventDefault(); e.stopPropagation();
+        // Safari has already selected the space it meant to replace and leaves it selected: the cursor goes back
+        if (e.inputType === 'insertReplacementText'){
+          var back = function(){ if (cm.somethingSelected() && cm.getCursor().line === c.line) cm.setCursor(c); };
+          setTimeout(back, 0); setTimeout(back, 50);
+        }
+      }
     }, true);
     // The confirmation (or the error) goes away with any other key, when the cursor leaves the line or the text changes
     host.addEventListener('keydown', function(e){
