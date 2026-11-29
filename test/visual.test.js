@@ -198,12 +198,16 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
       // a change from the browser itself, without any user event (as Safari's text replacement arrives)
       cm.setValue('Text.\n\n.s LKASDF \n\nMore.');
       const v = cm.view, at = v.state.doc.line(3).from + 9; v.dispatch({ changes: { from: at, to: at + 1, insert: '  ' } }); out.push(cm.getLine(2));
+      // Safari's own replacement as it arrives: a space put in front of the one at the line end
+      cm.setValue('Text.\n\n.s LKJAS \n\nMore.');
+      const at2 = v.state.doc.line(3).from + 8; v.dispatch({ changes: { from: at2, to: at2, insert: ' ' } }); out.push(cm.getLine(2));
       return out;
     });
     ok(r[0] === '.s LKASDF ', 'replacement of the last space by two: one space stays', JSON.stringify(r[0]));
     ok(r[1] === '.s LKASDF. ', 'replacement by ". " (period after a double space) goes in', JSON.stringify(r[1]));
     ok(r[2] === 'Anna geht ', 'three spaces pasted at the line end: one goes in', JSON.stringify(r[2]));
     ok(r[3] === '.s LKASDF ', 'a browser change without a user event cannot add a second space either', JSON.stringify(r[3]));
+    ok(r[4] === '.s LKJAS ', 'a space put in front of the one at the line end (Safari) is not taken', JSON.stringify(r[4]));
     await page.evaluate(t => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); }, keep);
     await page.waitForTimeout(300);
   }

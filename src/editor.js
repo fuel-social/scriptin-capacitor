@@ -1394,9 +1394,12 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var c = cm.getCursor(), s = line(c.line);
       if (c.ch > 0 && /\s/.test(s.charAt(c.ch - 1)) && isBlank(s.slice(c.ch))){ e.preventDefault(); e.stopPropagation(); }
     }, true);
-    // the same for the input itself (Safari can insert text without a cancellable keydown)
+    // the same for the input itself (Safari can insert text without a cancellable keydown), and for the Mac's
+    // "period with double space": Safari replaces the space before the cursor with ". " (insertReplacementText)
     host.addEventListener('beforeinput', function(e){
-      if (e.inputType !== 'insertText' || !e.data || !isBlank(e.data) || e.isComposing || cm.somethingSelected()) return;
+      if (e.isComposing || cm.somethingSelected()) return;
+      var t = e.inputType === 'insertText' ? e.data : e.inputType === 'insertReplacementText' && e.dataTransfer ? e.dataTransfer.getData('text/plain') : null;
+      if (!t || !/^\.?\s+$/.test(t) || (e.inputType === 'insertText' && !isBlank(t))) return;
       var c = cm.getCursor(), s = line(c.line);
       if (c.ch > 0 && /\s/.test(s.charAt(c.ch - 1)) && isBlank(s.slice(c.ch))){ e.preventDefault(); e.stopPropagation(); }
     }, true);
@@ -3307,10 +3310,11 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // beyond one at the line's end are taken out of the change; a change left with nothing to do is dropped
     cm.on('beforeChange', function(_cm, ch){
       if (!ch.update || !/^(\+input|paste|\*compose|drag|\+delete)/.test(ch.origin || '') || ch.text.length !== 1) return;
-      var F = ch.from.line, before = line(F).slice(0, ch.from.ch), ins = ch.text[0];
-      if (!/\s$/.test(ins) || !isBlank(line(ch.to.line).slice(ch.to.ch))) return;
+      var F = ch.from.line, before = line(F).slice(0, ch.from.ch), ins = ch.text[0], after = line(ch.to.line).slice(ch.to.ch);
+      if (!/\s$/.test(ins) || !isBlank(after)) return;
+      // the spaces after the change count too (Safari puts its space in front of the one already there)
       var cut = ins;
-      while (/\s$/.test(cut) && /\s\s$/.test(before + cut)) cut = cut.slice(0, -1);
+      while (/\s$/.test(cut) && /\s\s$/.test(before + cut + after)) cut = cut.slice(0, -1);
       if (cut === ins) return;
       if (cut === '' && CodeMirror.cmpPos(ch.from, ch.to) === 0){ ch.cancel(); return; }
       ch.update(ch.from, ch.to, [cut]);
