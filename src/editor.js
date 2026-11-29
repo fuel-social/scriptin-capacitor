@@ -1424,6 +1424,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // Slugline bars, shot blocks and the cursor get the same band height as cue blocks and selections (the text's own box inside the line)
     // Every band and the cursor: from the row's top plus gap, h high (the line's height and the descenders' reach)
     var BAND = {gap:0, h:cm.defaultTextHeight(), k:''};
+    var FLAT = /[?&]flat\b/.test(location.search);
     // the line height as the stylesheet sets it now (CodeMirror's own measure can be older in Safari)
     function lineH(){ var cs = getComputedStyle(cm.getInputField()); return parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) || cm.defaultTextHeight(); }
     // what the bands depend on: font, size, line height, fonts loaded
@@ -1460,6 +1461,16 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         var over = mt.fontBoundingBoxAscent ? Math.max(0, Math.min(Math.max(0, lr.top - r.top), Math.ceil((ma - base) * 2) / 2)) : 0;
         host.style.setProperty('--sm-over', over + 'px');
         var nb = {gap:Math.max(0, r.top - lr.top) - over, h:Math.min(r.height, lh) + Math.max(0, u + ib - it) + over};
+        // ?flat in the address (to compare): every band, the selection and the cursor start 2px above the top of a capital
+        // (accents on capitals may reach above them) and leave at least 2px to the bands of the row above; same bottom
+        if (FLAT){
+          var capH = cx.measureText('H').actualBoundingBoxAscent || 0;
+          if (mt.fontBoundingBoxAscent && capH){
+            var capTop = (r.top - lr.top) + mt.fontBoundingBoxAscent - capH;
+            var fg = Math.max(nb.gap, nb.gap + nb.h - lh + 2, Math.floor((capTop - 2) * 2) / 2);
+            nb.h = nb.gap + nb.h - fg; nb.gap = fg;
+          }
+        }
         nb.k = bandKeyNow();
         var changed = nb.gap !== BAND.gap || nb.h !== BAND.h;
         BAND = nb;
