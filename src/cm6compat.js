@@ -188,7 +188,9 @@ export function createEditor(host, opts){
     if (tr.isUserEvent('input')) return '+input';
     if (tr.isUserEvent('delete')) return '+delete';
     if (tr.isUserEvent('move')) return '+move';
-    return undefined;
+    // every change made in code carries an origin, so a change without one came from the browser itself (Safari's own
+    // text replacement, insertReplacementText, arrives so): it counts as typed
+    return tr.docChanged ? '+input' : undefined;
   }
   // CodeMirror 5 change objects of a transaction, in an order where each one's positions hold after the ones before it
   function changeObjs(tr, origin){
