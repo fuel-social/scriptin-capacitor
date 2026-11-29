@@ -1224,12 +1224,17 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         var c = cm.getCursor(), t = line(c.line), dl = cm.view.domAtPos(cm.view.state.doc.line(c.line + 1).from).node, el = dl.nodeType === 1 ? dl : dl.parentNode;
         while (el && !(el.classList && el.classList.contains('cm-line'))) el = el.parentNode;
         var d = el ? el.textContent : '?';
-        box.textContent = 'build ' + BUILD + '\ntext ' + JSON.stringify(t) + ' ch ' + c.ch + '\npage ' + JSON.stringify(d) + (d === t ? '  (same)' : '  (DIFFERENT)') + '\n' + ev.slice(-6).join('\n');
+        box.textContent = 'build ' + BUILD + '\ntext ' + JSON.stringify(t) + ' ch ' + c.ch + '\npage ' + JSON.stringify(d) + (d === t ? '  (same)' : '  (DIFFERENT)') + '\n' + ev.slice(-14).join('\n');
       }
-      ['keydown', 'beforeinput', 'input'].forEach(function(n){
-        host.addEventListener(n, function(e){ ev.push(n + ' ' + JSON.stringify(e.key || e.inputType) + (e.data != null ? ' ' + JSON.stringify(e.data) : '') + ' stopped=' + e.defaultPrevented); setTimeout(show, 50); }, false);
-      });
-      document.addEventListener('keydown', function(e){ if (e.key === ' ' && e.defaultPrevented) ev.push('keydown " " stopped (capture)'); setTimeout(show, 50); }, false);
+      window.addEventListener('keydown', function(e){ if (/^(Meta|Shift|Control|Alt)$/.test(e.key)) return; ev.push('key ' + JSON.stringify(e.key)); }, true);
+      window.addEventListener('beforeinput', function(e){
+        var r = e.getTargetRanges ? e.getTargetRanges().map(function(g){ return g.startOffset + '-' + g.endOffset; }).join(',') : '';
+        var dt = e.dataTransfer ? e.dataTransfer.getData('text/plain') : null;
+        ev.push('bi ' + e.inputType + ' data=' + JSON.stringify(e.data) + (dt != null ? ' dt=' + JSON.stringify(dt) : '') + ' r=' + r);
+        setTimeout(function(){ ev.push('  stopped=' + e.defaultPrevented); show(); }, 0);
+      }, true);
+      cm.on('beforeChange', function(_c, ch){ ev.push('chg ' + (ch.origin || '-') + ' ' + ch.from.ch + '-' + ch.to.ch + ' ' + JSON.stringify(ch.text.join('\\n'))); });
+      cm.on('changes', function(_c, cs){ cs.forEach(function(c){ ev.push('  done ' + (c.origin || '-') + ' ' + c.from.ch + ' ' + JSON.stringify(c.text.join('\\n')) + ' removed ' + JSON.stringify(c.removed.join('\\n'))); }); setTimeout(show, 0); });
       cm.on('cursorActivity', function(){ setTimeout(show, 0); });
       show();
     })();
