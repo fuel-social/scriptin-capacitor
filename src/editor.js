@@ -1214,6 +1214,25 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     cm.refresh();
     cm.focus();
     host.smCM = cm;
+    // ?dbg in the address: a small box at the bottom left with the build, the cursor line as the text holds it and as
+    // the page shows it, and the last keys and inputs (whether they were stopped); for checking a browser by eye
+    if (/[?&]dbg\b/.test(location.search)) (function(){
+      var box = document.createElement('div'), ev = [];
+      box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;max-width:96vw;background:#000;color:#0f0;font:12px/1.4 monospace;padding:6px 8px;white-space:pre-wrap;pointer-events:none';
+      document.body.appendChild(box);
+      function show(){
+        var c = cm.getCursor(), t = line(c.line), dl = cm.view.domAtPos(cm.view.state.doc.line(c.line + 1).from).node, el = dl.nodeType === 1 ? dl : dl.parentNode;
+        while (el && !(el.classList && el.classList.contains('cm-line'))) el = el.parentNode;
+        var d = el ? el.textContent : '?';
+        box.textContent = 'build ' + BUILD + '\ntext ' + JSON.stringify(t) + ' ch ' + c.ch + '\npage ' + JSON.stringify(d) + (d === t ? '  (same)' : '  (DIFFERENT)') + '\n' + ev.slice(-6).join('\n');
+      }
+      ['keydown', 'beforeinput', 'input'].forEach(function(n){
+        host.addEventListener(n, function(e){ ev.push(n + ' ' + JSON.stringify(e.key || e.inputType) + (e.data != null ? ' ' + JSON.stringify(e.data) : '') + ' stopped=' + e.defaultPrevented); setTimeout(show, 50); }, false);
+      });
+      document.addEventListener('keydown', function(e){ if (e.key === ' ' && e.defaultPrevented) ev.push('keydown " " stopped (capture)'); setTimeout(show, 50); }, false);
+      cm.on('cursorActivity', function(){ setTimeout(show, 0); });
+      show();
+    })();
     cm.smBand = function(){ return BAND; };
     // The width of transitions in the editor follows the script's language (see transW)
     var transWidth = -1;
