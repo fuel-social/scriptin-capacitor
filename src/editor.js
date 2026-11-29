@@ -1370,6 +1370,12 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var c = cm.getCursor(), s = line(c.line);
       if (c.ch > 0 && /\s/.test(s.charAt(c.ch - 1)) && isBlank(s.slice(c.ch))){ e.preventDefault(); e.stopPropagation(); }
     }, true);
+    // the same for the input itself (Safari can insert text without a cancellable keydown)
+    host.addEventListener('beforeinput', function(e){
+      if (e.inputType !== 'insertText' || !e.data || !isBlank(e.data) || e.isComposing || cm.somethingSelected()) return;
+      var c = cm.getCursor(), s = line(c.line);
+      if (c.ch > 0 && /\s/.test(s.charAt(c.ch - 1)) && isBlank(s.slice(c.ch))){ e.preventDefault(); e.stopPropagation(); }
+    }, true);
     // The confirmation (or the error) goes away with any other key, when the cursor leaves the line or the text changes
     host.addEventListener('keydown', function(e){
       if (fuelSt !== 'confirm' && fuelSt !== 'error') return;
