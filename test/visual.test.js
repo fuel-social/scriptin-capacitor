@@ -168,6 +168,23 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
     const fromRight = await at(-1), fromLeft = await at(1);
     ok(fromRight === fromLeft, 'cursor at the same place from the left and from the right', fromLeft + ' / ' + fromRight);
   }
+  // a shot block always reaches beyond the cursor at the end of its line, also after a space (".s |", ".s TEST |")
+  {
+    const keep = await page.evaluate(() => document.getElementById('sm-editor').smCM.getValue());
+    for (const t of ['.s ', '.s TEST', '.s TEST ', '.s TEST T', '.s TEST T ']){
+      const r = await page.evaluate(t => {
+        const cm = document.getElementById('sm-editor').smCM; cm.setValue('Text.\n\n' + t + '\n\nMore.'); cm.focus(); cm.setCursor({ line: 2, ch: t.length });
+        return new Promise(res => setTimeout(() => {
+          const c = document.querySelector('.sm-caret').getBoundingClientRect();
+          const b = [...document.querySelectorAll('.sm-bands > div.sm-band-shot')].map(e => e.getBoundingClientRect()).filter(x => Math.abs(x.top - c.top) < 15);
+          res({ caret: c.right, band: b.length ? b[0].right : null });
+        }, 200));
+      }, t);
+      ok(r.band !== null && r.band - r.caret >= 12, 'shot block reaches beyond the cursor: ' + JSON.stringify(t), JSON.stringify(r));
+    }
+    await page.evaluate(t => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); }, keep);
+    await page.waitForTimeout(300);
+  }
   // scene numbers (Option+Cmd+8): each number stands on the baseline of its slugline's text, so it is centred on the
   // bar as the slugline text is
   {

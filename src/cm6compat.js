@@ -463,7 +463,9 @@ export function createEditor(host, opts){
         var rowEnd = Math.min(end, v.moveToLineBoundary(EditorSelection.cursor(pos, 1), true, true).head);
         if (rowEnd <= pos) rowEnd = Math.min(end, pos + 1);
         var e = rowEnd;
-        if (!spec.spaces) while (e > pos && /\s/.test(txt.charAt(e - 1 - l.from))) e--;
+        // spaces ending the row do not count, except up to the cursor: the band always reaches beyond it (".s |")
+        var keep = sel.empty && sel.head > pos && sel.head <= rowEnd ? sel.head : -1;
+        if (!spec.spaces) while (e > pos && e > keep && /\s/.test(txt.charAt(e - 1 - l.from))) e--;
         var s0 = pos;
         if (!spec.spaces) while (s0 < e && /\s/.test(txt.charAt(s0 - l.from))) s0++;
         if (e > s0){
