@@ -14,7 +14,8 @@ import {Output, Mp4OutputFormat, BufferTarget, CanvasSource, canEncodeVideo, QUA
 export var LOOK = {
   W: 1080, H: 1920, FPS: 30,
   SIZE: 46,               // font size in px (the editor's 21 px, scaled for the phone)
-  LINE: 66,               // row height in px
+  LINE: 66,               // row height in px: action, dialogue, parentheticals, cues, shots, transitions
+  LINE_SLUG: 54,          // row height of a slugline: as high as its bar, so a slugline over two rows is one tight bar
   BAND: 54,               // height of the coloured bands (slugline bar, cue box, cursor)
   X: 96,                  // left edge of the text
   TEXT_W: 820,            // width of the text column (TikTok's buttons sit on the right)
@@ -66,14 +67,15 @@ export function layout(scene, cols){
     // a cue's dialogue and parentheticals follow it without a gap; every other element after a gap
     var tight = prev && (el.k === 'D' || el.k === 'P') && (prev === 'C' || prev === 'D' || prev === 'P');
     if (prev && !tight) y += LOOK.GAP;
+    var h = el.k === 'S' ? LOOK.LINE_SLUG : LOOK.LINE;
     wrap(chars(el.segs), cols).forEach(function(cs, j){
-      rows.push({k:el.k, cs:cs, y:y, first:j === 0});
-      y += LOOK.LINE;
+      rows.push({k:el.k, cs:cs, y:y, h:h, first:j === 0});
+      y += h;
     });
     prev = el.k;
   });
   // below an open cue: the empty dialogue row where the cursor waits
-  if (scene.open) rows.push({k:'D', cs:[], y:y, first:true, open:true});
+  if (scene.open) rows.push({k:'D', cs:[], y:y, h:LOOK.LINE, first:true, open:true});
   return rows;
 }
 
@@ -109,13 +111,13 @@ export function timeline(rows){
 // ---- Drawing ----
 function fontOf(fam, italic){ return (italic ? 'italic ' : '') + LOOK.SIZE + 'px ' + fam; }
 function drawFrame(ctx, st, rows, row, n, scroll, cursorOn){
-  var L = LOOK, C = st.colors, cw = st.cw, band = L.BAND, pad = (L.LINE - band) / 2;
+  var L = LOOK, C = st.colors, cw = st.cw, band = L.BAND, cpad = 0;
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, L.W, L.H);
   var cx = L.X, cy = L.TOP;
   for (var i = 0; i <= row && i < rows.length; i++){
-    var w = rows[i], cs = i < row ? w.cs : w.cs.slice(0, n), top = L.TOP + w.y - scroll;
+    var w = rows[i], cs = i < row ? w.cs : w.cs.slice(0, n), top = L.TOP + w.y - scroll, pad = (w.h - band) / 2;
     var x0 = w.k === 'T' ? L.X + L.TEXT_W - w.cs.length * cw : L.X;
-    if (top + L.LINE >= 0 && top <= L.H){
+    if (top + w.h >= 0 && top <= L.H){
       // bands: the slugline and shot bars over the whole column, the cue and transition boxes behind their text
       // a bar that wraps stays one piece: its second row reaches up to the first
       if (w.k === 'S' || w.k === 'H'){ ctx.fillStyle = w.k === 'S' ? C.fg : C.frame; ctx.fillRect(L.X - 12, top + (w.first ? pad : -pad), L.TEXT_W + 24, band + (w.first ? 0 : 2 * pad)); }
@@ -127,14 +129,14 @@ function drawFrame(ctx, st, rows, row, n, scroll, cursorOn){
         while (j < cs.length && cs[j].i === cs[k].i && cs[j].u === cs[k].u){ s += cs[j].c; j++; }
         ctx.font = fontOf(st.family, cs[k].i);
         // a monospace face: every character on its own grid cell, so italic and plain never drift apart
-        for (var q = 0; q < s.length; q++) ctx.fillText(s.charAt(q), x0 + (k + q) * cw, top + st.base);
-        if (cs[k].u) ctx.fillRect(x0 + k * cw, top + st.base + st.under, (j - k) * cw, Math.max(2, L.SIZE * 0.05));
+        for (var q = 0; q < s.length; q++) ctx.fillText(s.charAt(q), x0 + (k + q) * cw, top + Math.round(w.h / 2 + st.cap / 2));
+        if (cs[k].u) ctx.fillRect(x0 + k * cw, top + Math.round(w.h / 2 + st.cap / 2) + st.under, (j - k) * cw, Math.max(2, L.SIZE * 0.05));
         k = j;
       }
     }
-    cx = x0 + cs.length * cw; cy = top;
+    cx = x0 + cs.length * cw; cy = top; cpad = pad;
   }
-  if (cursorOn){ ctx.fillStyle = C.blue; ctx.fillRect(Math.round(cx), cy + pad, L.CURSOR_W, band); }
+  if (cursorOn){ ctx.fillStyle = C.blue; ctx.fillRect(Math.round(cx), cy + cpad, L.CURSOR_W, band); }
 }
 
 // ---- Encoding ----
@@ -157,7 +159,7 @@ export async function render(scene, opts){
   // Capitals sit in the middle of their band (sluglines and cues are in capitals): the baseline is half the height of
   // a capital below the band's middle, read from the font itself
   var cap = ctx.measureText('H').actualBoundingBoxAscent || L.SIZE * 0.7;
-  var st = {colors:opts.colors, family:family, cw:cw, base:Math.round(L.LINE / 2 + cap / 2), under:Math.max(3, Math.round(L.SIZE * 0.12))};
+  var st = {colors:opts.colors, family:family, cw:cw, cap:cap, under:Math.max(3, Math.round(L.SIZE * 0.12))};
   var rows = layout(scene, cols), tl = timeline(rows);
   var frames = Math.ceil(tl.end * L.FPS);
 
@@ -171,7 +173,7 @@ export async function render(scene, opts){
   for (var f = 0; f < frames; f++){
     var t = f / L.FPS;
     while (ei < tl.ev.length && tl.ev[ei][2] <= t){ row = tl.ev[ei][0]; n = tl.ev[ei][1]; lastMove = tl.ev[ei][2]; ei++; }
-    var goal = Math.max(0, L.TOP + rows[row].y + L.LINE - L.MAX_Y);
+    var goal = Math.max(0, L.TOP + rows[row].y + rows[row].h - L.MAX_Y);
     scroll = f === 0 ? goal : scroll + (goal - scroll) * L.SCROLL;
     // the cursor stays lit while typing and blinks (half a second on, half off) when nothing has been typed for a moment
     var idle = t - lastMove > 0.5 || t < L.START, on = !idle || Math.floor((t - (t < L.START ? 0 : lastMove)) * 2) % 2 === 0;
