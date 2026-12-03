@@ -10,6 +10,7 @@ const http = require('http');
 const { execFileSync } = require('child_process');
 const { chromium } = require('playwright');
 const root = path.join(__dirname, '..');
+let SCRIPT_USE = null;
 const SCRIPT = [
   '---', '', '→ TITLE PAGE', 'Title: The Ask', 'Author: ', '', '→ SETTINGS', 'Page size: A4', 'Language: ' + (process.env.MP4_LANG || 'English'), 'Autocomplete: On', 'Mode: ' + (process.env.MP4_MODE || 'Day'), '', '---', '',
   '.e HOTEL ROOFTOP TERRACE – NIGHT', '',
@@ -21,6 +22,8 @@ const SCRIPT = [
   ',SUYIN,', 'I used to come up here as a student. I couldn\'t afford a single drink.', '',
   ',REN,', 'You came up here to --', '', ',SUYIN,', 'For the view.', '', ',REN,', '', ''
 ].join('\n');
+// MP4_SCRIPT=<file> renders that script instead (its length is checked the same way)
+if (process.env.MP4_SCRIPT) SCRIPT_USE = fs.readFileSync(process.env.MP4_SCRIPT, 'utf8');
 let fails = 0, checks = 0;
 function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAIL ' + label + (extra ? ' ' + extra : '')); } else console.log('ok   ' + label); }
 const TYPES = {'.js':'text/javascript', '.css':'text/css', '.html':'text/html'};
@@ -42,7 +45,7 @@ const server = http.createServer((req, res) => {
   await page.addScriptTag({ url: base + 'capacitor.js' });
   await page.waitForFunction(() => document.getElementById('sm-editor').smCM);
   ok(await page.evaluate(() => window.SM_MP4 === undefined), 'mp4.js is not loaded before the first /mp4');
-  await page.evaluate(t => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); cm.focus(); cm.setCursor({line:cm.lastLine(), ch:0}); }, SCRIPT);
+  await page.evaluate(t => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); cm.focus(); cm.setCursor({line:cm.lastLine(), ch:0}); }, SCRIPT_USE || SCRIPT);
   await page.keyboard.type('/mp4');
   const t0 = Date.now();
   const dl = page.waitForEvent('download', { timeout: 240000 });
@@ -52,7 +55,7 @@ const server = http.createServer((req, res) => {
   ok(/^Creating video … \d+ %$/.test(note), 'the share done shows below the line', JSON.stringify(note));
   const d = await dl;
   const secs = (Date.now() - t0) / 1000;
-  ok(d.suggestedFilename() === 'The_Ask.mp4', 'downloaded as The_Ask.mp4 (never a space)', d.suggestedFilename());
+  if (!SCRIPT_USE) ok(d.suggestedFilename() === 'The_Ask.mp4', 'downloaded as The_Ask.mp4 (never a space)', d.suggestedFilename());
   const out = process.env.MP4_OUT || fs.mkdtempSync(path.join(os.tmpdir(), 'mp4-'));
   fs.mkdirSync(out, { recursive: true });
   const file = path.join(out, d.suggestedFilename());

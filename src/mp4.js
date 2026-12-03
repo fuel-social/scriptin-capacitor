@@ -14,8 +14,8 @@ import {Output, Mp4OutputFormat, BufferTarget, CanvasSource, canEncodeVideo, QUA
 export var LOOK = {
   W: 1080, H: 1920, FPS: 30,
   SIZE: 46,               // font size in px (the editor's 21 px, scaled for the phone)
-  LINE: 66,               // row height in px: action, dialogue, parentheticals, cues, shots, transitions
-  LINE_SLUG: 54,          // row height of a slugline: as high as its bar, so a slugline over two rows is one tight bar
+  // row height in px by element: S slugline, A action, D dialogue, P parenthetical, C cue, H shot, T transition
+  LINES: {S:48, A:64, D:64, P:48, C:48, H:48, T:48},
   BAND: 54,               // height of the coloured bands (slugline bar, cue box, cursor)
   X: 96,                  // left edge of the text
   TEXT_W: 820,            // width of the text column (TikTok's buttons sit on the right)
@@ -31,10 +31,9 @@ export var LOOK = {
   PAUSE_COMMA: 0.12,      // after , ; : and a dash
   PAUSE_ELEMENT: 0.45,    // before the next element
   PAUSE_CUE: 0.25,        // between a cue and its dialogue
-  START: 0.8,             // empty page with a blinking cursor before the first letter
-  HOLD_OPEN: 6.0,         // the cursor below an open cue blinks this long at the end
-  HOLD_END: 6.0,          // without an open cue, the cursor after the last line blinks this long
-  LIT_END: 0.5            // the last seconds the cursor stays lit, so the video stops on a visible cursor
+  START: 0.8,             // empty page with the cursor before the first letter
+  HOLD_OPEN: 6.0,         // the cursor below an open cue stays this long at the end
+  HOLD_END: 6.0           // without an open cue, the cursor after the last line stays this long
 };
 
 // ---- Layout: rows of characters, each with its emphasis ----
@@ -67,7 +66,7 @@ export function layout(scene, cols){
     // a cue's dialogue and parentheticals follow it without a gap; every other element after a gap
     var tight = prev && (el.k === 'D' || el.k === 'P') && (prev === 'C' || prev === 'D' || prev === 'P');
     if (prev && !tight) y += LOOK.GAP;
-    var h = el.k === 'S' ? LOOK.LINE_SLUG : LOOK.LINE;
+    var h = LOOK.LINES[el.k] || LOOK.LINES.A;
     wrap(chars(el.segs), cols).forEach(function(cs, j){
       rows.push({k:el.k, cs:cs, y:y, h:h, first:j === 0});
       y += h;
@@ -75,7 +74,7 @@ export function layout(scene, cols){
     prev = el.k;
   });
   // below an open cue: the empty dialogue row where the cursor waits
-  if (scene.open) rows.push({k:'D', cs:[], y:y, h:LOOK.LINE, first:true, open:true});
+  if (scene.open) rows.push({k:'D', cs:[], y:y, h:LOOK.LINES.D, first:true, open:true});
   return rows;
 }
 
@@ -169,16 +168,14 @@ export async function render(scene, opts){
   output.addVideoTrack(source, {frameRate:L.FPS});
   await output.start();
 
-  var ei = 0, row = 0, n = 0, scroll = 0, lastMove = 0;
+  var ei = 0, row = 0, n = 0, scroll = 0;
   for (var f = 0; f < frames; f++){
     var t = f / L.FPS;
-    while (ei < tl.ev.length && tl.ev[ei][2] <= t){ row = tl.ev[ei][0]; n = tl.ev[ei][1]; lastMove = tl.ev[ei][2]; ei++; }
+    while (ei < tl.ev.length && tl.ev[ei][2] <= t){ row = tl.ev[ei][0]; n = tl.ev[ei][1]; ei++; }
     var goal = Math.max(0, L.TOP + rows[row].y + rows[row].h - L.MAX_Y);
     scroll = f === 0 ? goal : scroll + (goal - scroll) * L.SCROLL;
-    // the cursor stays lit while typing and blinks (half a second on, half off) when nothing has been typed for a moment
-    var idle = t - lastMove > 0.5 || t < L.START, on = !idle || Math.floor((t - (t < L.START ? 0 : lastMove)) * 2) % 2 === 0;
-    if (t >= tl.end - L.LIT_END) on = true;
-    drawFrame(ctx, st, rows, row, n, scroll, on);
+    // the cursor never blinks, as in the editor
+    drawFrame(ctx, st, rows, row, n, scroll, true);
     await source.add(t, 1 / L.FPS);
     if (opts.progress && f % 15 === 0){ opts.progress(f / frames); await new Promise(function(r){ setTimeout(r, 0); }); }
   }
