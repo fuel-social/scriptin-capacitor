@@ -66,6 +66,21 @@ const server = http.createServer((req, res) => {
     return M.timeline(M.layout(cm.smMp4Scene(cm.getValue()), Math.floor(M.LOOK.TEXT_W / c.measureText('M').width))).end;
   });
   ok(await page.evaluate(() => !document.querySelector('.sm-mp4-note')), 'the note is gone after the download');
+  // Rhythm: every export its own (a new seed), always equally long; the same seed gives the same rhythm
+  const rh = await page.evaluate(() => {
+    const M = window.SM_MP4, cm = document.getElementById('sm-editor').smCM, rows = M.layout(cm.smMp4Scene(cm.getValue()), 29);
+    const a = M.timeline(rows, 1), b = M.timeline(rows, 2), c = M.timeline(rows, 1), d = M.timeline(rows);
+    const gaps = tl => tl.ev.map((e, i) => i ? e[2] - tl.ev[i - 1][2] : 0);
+    const ga = gaps(a), gb = gaps(b), diff = ga.filter((g, i) => Math.abs(g - gb[i]) > 0.001).length;
+    // sentence pauses: the step after a full stop, read from the plain lengths' order
+    const stops = []; a.ev.forEach((e, i) => { const r = rows[e[0]]; if (e[1] && r.cs[e[1] - 1].c === '.' && i + 1 < a.ev.length) stops.push(ga[i + 1]); });
+    return {ends:[a.end, b.end, c.end, d.end].map(x => x.toFixed(6)), lasts:[a.ev[a.ev.length - 1][2], b.ev[b.ev.length - 1][2]].map(x => x.toFixed(6)),
+            same:JSON.stringify(a.ev) === JSON.stringify(c.ev), diff:diff, n:ga.length, spread:Math.max(...stops) - Math.min(...stops)};
+  });
+  ok(new Set(rh.ends).size === 1 && rh.lasts[0] === rh.lasts[1], 'rhythm: every seed gives the same length', JSON.stringify(rh));
+  ok(rh.same, 'rhythm: the same seed gives the same rhythm');
+  ok(rh.diff > rh.n * 0.8, 'rhythm: another seed changes almost every step', rh.diff + ' of ' + rh.n);
+  ok(rh.spread > 0.1, 'rhythm: the pauses after sentences are not all equal', rh.spread.toFixed(3) + ' s between shortest and longest');
   ok(await page.evaluate(() => !document.getElementById('sm-editor').smCM.smLocked()), 'nothing locked');
   console.log('     rendered in ' + secs.toFixed(1) + ' s, ' + (fs.statSync(file).size / 1e6).toFixed(2) + ' MB, ' + file);
   let probe = null;

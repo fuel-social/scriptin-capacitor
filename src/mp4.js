@@ -5,9 +5,10 @@
 // leaves the browser.
 //
 // The scene is typed from the top: one character after the other, a little faster or slower each time, with a pause
-// after a sentence and between elements; sluglines, cues and transitions go faster. The text wraps for the phone, not
-// for the page. The view scrolls up so the line being typed stays above TikTok's caption. An open cue at the end (a
-// cue without dialogue as the last element) is typed too, and the cursor waits below it: the line someone else writes.
+// after a sentence and between elements, never twice in the same rhythm (but always equally long); sluglines, cues
+// and transitions go faster. The text wraps for the phone, not for the page. The view scrolls up so the line being
+// typed stays above TikTok's caption. An open cue at the end (a cue without dialogue as the last element) is typed
+// too, and the cursor waits below it: the line someone else writes.
 import {Output, Mp4OutputFormat, BufferTarget, CanvasSource, canEncodeVideo, QUALITY_HIGH} from 'mediabunny';
 
 // ---- Look and timing: everything that can be adjusted ----
@@ -23,10 +24,13 @@ export var LOOK = {
   TOP: 260,               // first row (below TikTok's top bar)
   MAX_Y: 1240,            // the row being typed stays above this line (TikTok's caption sits below it)
   GAP: 28,               // space between two elements (half a row of action)
+  GAP_SCENE: 56,          // space before a slugline or a shot that follows other text (a whole row of action)
   SCROLL: 0.14,           // how quickly the view follows (share of the distance per frame)
   CPS: 18,                // characters per second in action and dialogue
   FAST: 1.8,              // sluglines, cues, shots and transitions are typed this much faster
   JITTER: 0.4,            // each character takes between 1 - JITTER and 1 + JITTER of its time
+  DRIFT: 0.2,             // the typing speed drifts from word to word between 1 - DRIFT and 1 + DRIFT of CPS
+  VARY: 0.3,              // every pause lasts between 1 - VARY and 1 + VARY of its length
   PAUSE_SENTENCE: 0.35,   // after . ? ! (seconds)
   PAUSE_COMMA: 0.12,      // after , ; : and a dash
   PAUSE_ELEMENT: 0.45,    // before the next element
@@ -65,7 +69,8 @@ export function layout(scene, cols){
   scene.els.forEach(function(el){
     // a cue's dialogue and parentheticals follow it without a gap; every other element after a gap
     var tight = prev && (el.k === 'D' || el.k === 'P') && (prev === 'C' || prev === 'D' || prev === 'P');
-    if (prev && !tight) y += LOOK.GAP;
+    if (prev && (el.k === 'S' || el.k === 'H')) y += LOOK.GAP_SCENE;
+    else if (prev && !tight) y += LOOK.GAP;
     var h = LOOK.LINES[el.k] || LOOK.LINES.A;
     wrap(chars(el.segs), cols).forEach(function(cs, j){
       rows.push({k:el.k, cs:cs, y:y, h:h, first:j === 0});
@@ -83,28 +88,41 @@ function rng(seed){
   var a = seed >>> 0;
   return function(){ a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-function hash(s){ var h = 2166136261; for (var k = 0; k < s.length; k++){ h ^= s.charCodeAt(k); h = Math.imul(h, 16777619); } return h >>> 0; }
-// Events [row, n, t]: from time t on, row shows its first n characters and the cursor stands after them. The same
-// scene always gives the same video (the randomness is seeded by its text)
-export function timeline(rows){
-  var r = rng(hash(rows.map(function(w){ return w.cs.map(function(c){ return c.c; }).join(''); }).join('\n')));
-  var t = LOOK.START, ev = [], last = null;
+// Events [row, n, t]: from time t on, row shows its first n characters and the cursor stands after them.
+// The rhythm is organic: the speed drifts from word to word, each character and each pause lasts a little more or less
+// than its length (LOOK.JITTER, DRIFT, VARY). Then every step is scaled so the typing takes exactly as long as it would
+// at the plain lengths: the video of a scene is always equally long, but each export (a new seed) has its own rhythm.
+// The same seed gives the same rhythm (for tests)
+function steps(rows, r){
+  // pause: what the last character asks for (after a sentence or a comma), added to the next step, also across rows
+  var L = LOOK, out = [], last = null, sp = 1, pause = 0;
+  function vary(x){ return r ? x * (1 - L.VARY + 2 * L.VARY * r()) : x; }
   rows.forEach(function(w, i){
-    if (i > 0 && w.first) t += (last === 'C' && (w.k === 'D' || w.k === 'P')) ? LOOK.PAUSE_CUE : LOOK.PAUSE_ELEMENT;
-    ev.push([i, 0, t]);
-    var fast = w.k === 'S' || w.k === 'C' || w.k === 'H' || w.k === 'T', cps = LOOK.CPS * (fast ? LOOK.FAST : 1);
+    out.push([i, 0, pause + (i > 0 && w.first ? vary((last === 'C' && (w.k === 'D' || w.k === 'P')) ? L.PAUSE_CUE : L.PAUSE_ELEMENT) : 0)]);
+    pause = 0;
+    var fast = w.k === 'S' || w.k === 'C' || w.k === 'H' || w.k === 'T', cps = L.CPS * (fast ? L.FAST : 1);
     w.cs.forEach(function(c, n){
-      t += (1 / cps) * (1 - LOOK.JITTER + 2 * LOOK.JITTER * r());
-      ev.push([i, n + 1, t]);
+      // a new word: the speed takes a small step, kept within 1 +- DRIFT
+      if (r && c.c !== ' ' && (n === 0 || w.cs[n - 1].c === ' ')) sp = Math.min(1 + L.DRIFT, Math.max(1 - L.DRIFT, sp + (r() - 0.5) * L.DRIFT));
+      var dt = (1 / cps) * (r ? (1 - L.JITTER + 2 * L.JITTER * r()) / sp : 1);
+      out.push([i, n + 1, pause + dt]);
+      pause = 0;
       if (!fast){
-        if (/[.?!]/.test(c.c) && !(w.cs[n + 1] && /[.?!]/.test(w.cs[n + 1].c))) t += LOOK.PAUSE_SENTENCE;
-        else if (/[,;:–—]/.test(c.c)) t += LOOK.PAUSE_COMMA;
+        if (/[.?!]/.test(c.c) && !(w.cs[n + 1] && /[.?!]/.test(w.cs[n + 1].c))) pause = vary(L.PAUSE_SENTENCE);
+        else if (/[,;:\u2013\u2014]/.test(c.c)) pause = vary(L.PAUSE_COMMA);
       }
     });
     last = w.k;
   });
-  var open = rows.length && rows[rows.length - 1].open;
-  return {ev:ev, typed:t, end:t + (open ? LOOK.HOLD_OPEN : LOOK.HOLD_END)};
+  return out;
+}
+export function timeline(rows, seed){
+  var plain = steps(rows, null), lively = steps(rows, rng(seed === undefined ? (Math.random() * 4294967296) >>> 0 : seed));
+  var sum = function(a){ return a.reduce(function(t, x){ return t + x[2]; }, 0); };
+  var typing = sum(plain), k = typing / (sum(lively) || 1), t = LOOK.START, ev = [];
+  lively.forEach(function(x){ t += x[2] * k; ev.push([x[0], x[1], t]); });
+  var typed = LOOK.START + typing, open = rows.length && rows[rows.length - 1].open;
+  return {ev:ev, typed:typed, end:typed + (open ? LOOK.HOLD_OPEN : LOOK.HOLD_END)};
 }
 
 // ---- Drawing ----
@@ -150,7 +168,8 @@ export function supported(){
   if (typeof VideoEncoder === 'undefined') return Promise.resolve(false);
   return canEncodeVideo('avc', {width:LOOK.W, height:LOOK.H}).catch(function(){ return false; });
 }
-// opts: {colors:{bg, fg, frame, inactive, blue}, family (CSS font-family), progress(share 0..1)}. Resolves with an MP4 Blob
+// opts: {colors:{bg, fg, frame, inactive, blue}, family (CSS font-family), progress(share 0..1), seed (a number for
+// the same rhythm every time; without one each video has its own)}. Resolves with an MP4 Blob
 export async function render(scene, opts){
   var L = LOOK, family = opts.family || 'monospace';
   if (!(await supported())) throw new Error('mp4: this browser cannot encode H.264 video');
@@ -165,7 +184,7 @@ export async function render(scene, opts){
   // a capital below the band's middle, read from the font itself
   var cap = ctx.measureText('H').actualBoundingBoxAscent || L.SIZE * 0.7;
   var st = {colors:opts.colors, family:family, cw:cw, cap:cap, under:Math.max(3, Math.round(L.SIZE * 0.12))};
-  var rows = layout(scene, cols), tl = timeline(rows);
+  var rows = layout(scene, cols), tl = timeline(rows, opts.seed);
   var frames = Math.ceil(tl.end * L.FPS);
 
   var target = new BufferTarget();
