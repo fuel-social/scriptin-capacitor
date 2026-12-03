@@ -717,7 +717,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     it:{busy:'Creazione del video \u2026 {p}\u00a0%', unsupported:'Questo browser non pu\u00f2 creare video. Prova con una versione recente di Chrome, Edge o Safari.', error:'Non \u00e8 stato possibile creare il video. Scrivi /mp4 per riprovare.'}
   };
   function mp4Say(key, p){ var T = MP4_TEXT[uiLang()] || MP4_TEXT.en; return T[key].replace('{p}', String(Math.round((p || 0) * 100))); }
-  function fileName(title, ext){ return (title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim() || 'script') + '.' + (ext || 'pdf'); }
+  // File name of every export from the title on the title page: never a space (The Ask -> The_Ask.pdf), characters
+  // no file system takes become an underscore too, several in a row one; script.<ext> without a title
+  function fileName(title, ext){ return (title.replace(/[\\/:*?"<>|\u0000-\u001f\s]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '') || 'script') + '.' + (ext || 'pdf'); }
   function exportTxt(text){
     var lay = layout(text, false), a = document.createElement('a');
     var url = URL.createObjectURL(new Blob([text.replace(/\s+$/, '') + '\n'], {type:'text/plain;charset=utf-8'}));
@@ -1454,7 +1456,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     cm.smFuelScene = fuelScene;
     cm.smFuelSay = fuelSay;
     cm.smFuelLegalUrl = fuelLegalUrl;
-    cm.smMp4Scene = mp4Scene; cm.smMp4Say = mp4Say;
+    cm.smMp4Scene = mp4Scene; cm.smMp4Say = mp4Say; cm.smFileName = fileName;
     cm.smKeptLink = keptLink;
     cm.smKeptCursor = keptCursor;
     // While publishing nothing changes the text (once locked, see the check at the end of init)

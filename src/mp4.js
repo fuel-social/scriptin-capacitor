@@ -18,8 +18,6 @@ export var LOOK = {
   BAND: 54,               // height of the coloured bands (slugline bar, cue box, cursor)
   X: 96,                  // left edge of the text
   TEXT_W: 820,            // width of the text column (TikTok's buttons sit on the right)
-  FRAME_OUT: 40,          // the frame lines stand this far left and right of the text column
-  FRAME_W: 3,             // width of the frame lines
   CURSOR_W: 4,            // width of the cursor
   TOP: 260,               // first row (below TikTok's top bar)
   MAX_Y: 1240,            // the row being typed stays above this line (TikTok's caption sits below it)
@@ -33,8 +31,9 @@ export var LOOK = {
   PAUSE_ELEMENT: 0.45,    // before the next element
   PAUSE_CUE: 0.25,        // between a cue and its dialogue
   START: 0.8,             // empty page with a blinking cursor before the first letter
-  HOLD_OPEN: 4.0,         // the cursor below an open cue blinks this long at the end
-  HOLD_END: 2.5           // without an open cue, the last line stays this long
+  HOLD_OPEN: 6.0,         // the cursor below an open cue blinks this long at the end
+  HOLD_END: 6.0,          // without an open cue, the cursor after the last line blinks this long
+  LIT_END: 0.5            // the last seconds the cursor stays lit, so the video stops on a visible cursor
 };
 
 // ---- Layout: rows of characters, each with its emphasis ----
@@ -112,9 +111,6 @@ function fontOf(fam, italic){ return (italic ? 'italic ' : '') + LOOK.SIZE + 'px
 function drawFrame(ctx, st, rows, row, n, scroll, cursorOn){
   var L = LOOK, C = st.colors, cw = st.cw, band = L.BAND, pad = (L.LINE - band) / 2;
   ctx.fillStyle = C.bg; ctx.fillRect(0, 0, L.W, L.H);
-  ctx.fillStyle = C.frame;
-  ctx.fillRect(L.X - L.FRAME_OUT - L.FRAME_W, 0, L.FRAME_W, L.H);
-  ctx.fillRect(L.X + L.TEXT_W + L.FRAME_OUT, 0, L.FRAME_W, L.H);
   var cx = L.X, cy = L.TOP;
   for (var i = 0; i <= row && i < rows.length; i++){
     var w = rows[i], cs = i < row ? w.cs : w.cs.slice(0, n), top = L.TOP + w.y - scroll;
@@ -125,14 +121,14 @@ function drawFrame(ctx, st, rows, row, n, scroll, cursorOn){
       if (w.k === 'S' || w.k === 'H'){ ctx.fillStyle = w.k === 'S' ? C.fg : C.frame; ctx.fillRect(L.X - 12, top + (w.first ? pad : -pad), L.TEXT_W + 24, band + (w.first ? 0 : 2 * pad)); }
       else if ((w.k === 'C' || w.k === 'T') && cs.length){ ctx.fillStyle = C.frame; ctx.fillRect(x0 - 8, top + pad, cs.length * cw + 16, band); }
       var ink = w.k === 'S' ? C.bg : (w.k === 'C' || w.k === 'T') ? C.inactive : C.fg;
-      ctx.fillStyle = ink; ctx.textBaseline = 'middle';
+      ctx.fillStyle = ink; ctx.textBaseline = 'alphabetic';
       for (var k = 0; k < cs.length;){
         var j = k, s = '';
         while (j < cs.length && cs[j].i === cs[k].i && cs[j].u === cs[k].u){ s += cs[j].c; j++; }
         ctx.font = fontOf(st.family, cs[k].i);
         // a monospace face: every character on its own grid cell, so italic and plain never drift apart
-        for (var q = 0; q < s.length; q++) ctx.fillText(s.charAt(q), x0 + (k + q) * cw, top + L.LINE / 2 + 1);
-        if (cs[k].u) ctx.fillRect(x0 + k * cw, top + L.LINE / 2 + L.SIZE * 0.42, (j - k) * cw, Math.max(2, L.SIZE * 0.05));
+        for (var q = 0; q < s.length; q++) ctx.fillText(s.charAt(q), x0 + (k + q) * cw, top + st.base);
+        if (cs[k].u) ctx.fillRect(x0 + k * cw, top + st.base + st.under, (j - k) * cw, Math.max(2, L.SIZE * 0.05));
         k = j;
       }
     }
@@ -158,7 +154,11 @@ export async function render(scene, opts){
   var ctx = canvas.getContext('2d');
   ctx.font = fontOf(family, false);
   var cw = ctx.measureText('M').width, cols = Math.max(10, Math.floor(L.TEXT_W / cw));
-  var rows = layout(scene, cols), tl = timeline(rows), st = {colors:opts.colors, family:family, cw:cw};
+  // Capitals sit in the middle of their band (sluglines and cues are in capitals): the baseline is half the height of
+  // a capital below the band's middle, read from the font itself
+  var cap = ctx.measureText('H').actualBoundingBoxAscent || L.SIZE * 0.7;
+  var st = {colors:opts.colors, family:family, cw:cw, base:Math.round(L.LINE / 2 + cap / 2), under:Math.max(3, Math.round(L.SIZE * 0.12))};
+  var rows = layout(scene, cols), tl = timeline(rows);
   var frames = Math.ceil(tl.end * L.FPS);
 
   var target = new BufferTarget();
@@ -175,6 +175,7 @@ export async function render(scene, opts){
     scroll = f === 0 ? goal : scroll + (goal - scroll) * L.SCROLL;
     // the cursor stays lit while typing and blinks (half a second on, half off) when nothing has been typed for a moment
     var idle = t - lastMove > 0.5 || t < L.START, on = !idle || Math.floor((t - (t < L.START ? 0 : lastMove)) * 2) % 2 === 0;
+    if (t >= tl.end - L.LIT_END) on = true;
     drawFrame(ctx, st, rows, row, n, scroll, on);
     await source.add(t, 1 / L.FPS);
     if (opts.progress && f % 15 === 0){ opts.progress(f / frames); await new Promise(function(r){ setTimeout(r, 0); }); }

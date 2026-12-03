@@ -953,6 +953,12 @@ let mp4Check = () => {};// /mp4: the scene typed out as a video. What it types (
   eq2('mp4: the /mp4 line itself after the open cue does not count', sc('.i HOUSE - DAY\n\n,MARA,\nHi.\n\n,TOM,\n\n/mp4'), 'S INT. HOUSE - DAY\nC MARA\nD Hi.\nC TOM\n(open)');
   eq2('mp4: /fuel still leaves the open cue out', JSON.stringify(cm.smMp4Scene('x').open), 'false');
   eq2('mp4: progress EN', cm.smMp4Say('busy', 0.42), 'Creating video … 42 %');
+  // File names of all exports: never a space
+  eq2('file name: The Ask -> The_Ask.mp4', cm.smFileName('The Ask', 'mp4'), 'The_Ask.mp4');
+  eq2('file name: the same for /pdf, /txt and /fdx', ['pdf', 'txt', 'fdx'].map(x => cm.smFileName('The Ask', x)).join(' '), 'The_Ask.pdf The_Ask.txt The_Ask.fdx');
+  eq2('file name: forbidden characters and several spaces become one underscore', cm.smFileName('  Act 1:  The / Ask?  ', 'pdf'), 'Act_1_The_Ask.pdf');
+  eq2('file name: without a title', cm.smFileName('', 'txt') + ' ' + cm.smFileName(' ? ', 'txt'), 'script.txt script.txt');
+  eq2('file name: accents and dashes stay', cm.smFileName('Die Frage – Café', 'mp4'), 'Die_Frage_–_Café.mp4');
   const got = [];
   w.SM_MP4 = { supported: () => Promise.resolve(true), render: (s, o) => { got.push([s, o]); o.progress(0.5); return Promise.resolve(new w.Blob(['x'], {type:'video/mp4'})); } };
   w.URL.createObjectURL = () => 'blob:x'; w.URL.revokeObjectURL = () => {};

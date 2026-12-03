@@ -52,7 +52,7 @@ const server = http.createServer((req, res) => {
   ok(/^Creating video … \d+ %$/.test(note), 'the share done shows below the line', JSON.stringify(note));
   const d = await dl;
   const secs = (Date.now() - t0) / 1000;
-  ok(d.suggestedFilename() === 'The Ask.mp4', 'downloaded as The Ask.mp4', d.suggestedFilename());
+  ok(d.suggestedFilename() === 'The_Ask.mp4', 'downloaded as The_Ask.mp4 (never a space)', d.suggestedFilename());
   const out = process.env.MP4_OUT || fs.mkdtempSync(path.join(os.tmpdir(), 'mp4-'));
   fs.mkdirSync(out, { recursive: true });
   const file = path.join(out, d.suggestedFilename());
