@@ -15,14 +15,14 @@ export var LOOK = {
   W: 1080, H: 1920, FPS: 30,
   SIZE: 46,               // font size in px (the editor's 21 px, scaled for the phone)
   // row height in px by element: S slugline, A action, D dialogue, P parenthetical, C cue, H shot, T transition
-  LINES: {S:48, A:64, D:64, P:48, C:48, H:48, T:48},
-  BAND: 54,               // height of the coloured bands (slugline bar, cue box, cursor)
+  LINES: {S:48, A:56, D:56, P:56, C:48, H:48, T:48},
+  BAND: 44,              // height of the coloured bands (slugline bar, cue box, shot and transition blocks) and the cursor
   X: 96,                  // left edge of the text
   TEXT_W: 820,            // width of the text column (TikTok's buttons sit on the right)
   CURSOR_W: 4,            // width of the cursor
   TOP: 260,               // first row (below TikTok's top bar)
   MAX_Y: 1240,            // the row being typed stays above this line (TikTok's caption sits below it)
-  GAP: 33,                // space between two elements
+  GAP: 28,               // space between two elements (half a row of action)
   SCROLL: 0.14,           // how quickly the view follows (share of the distance per frame)
   CPS: 18,                // characters per second in action and dialogue
   FAST: 1.8,              // sluglines, cues, shots and transitions are typed this much faster
