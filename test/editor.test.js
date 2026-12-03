@@ -935,6 +935,43 @@ eq2('Enter after the / of /Test makes a new line', JSON.stringify(cm.getValue())
   eq2('title page added after the first Enter: the ↵ stays on the /fuel line', c.cmdInc + ' ' + c.cmdFull, JSON.stringify([{line:fl, ch:0}]) + ' ' + JSON.stringify([{line:fl, ch:0}]));
   k9();
 }
+let mp4Check = () => {};// /mp4: the scene typed out as a video. What it types (mp4Scene), the open cue at the end, and the export itself with
+// the renderer (src/mp4.js) stubbed: nothing is published, the line is emptied, the share done shows below the line
+{
+  const sc = t => { const s = cm.smMp4Scene(t); return s.els.map(e => e.k + ' ' + e.segs.map(g => g.t).join('')).join('\n') + (s.open ? '\n(open)' : ''); };
+  const EN = '.e HOTEL ROOFTOP - NIGHT\n\nForty floors up.\n\n,SUYIN,\nFor the view.\n\n,REN,';
+  eq2('mp4: slugline in English, an empty cue at the end is the open line', sc(EN), 'S EXT. HOTEL ROOFTOP - NIGHT\nA Forty floors up.\nC SUYIN\nD For the view.\nC REN\n(open)');
+  const DE = '---\n\n→ TITELSEITE\nTitel: Die Frage\nAutor:in: \n\n→ EINSTELLUNGEN\nSprache: Deutsch\n\n---\n\n' + EN;
+  eq2('mp4: AUSSEN. in a German script', sc(DE).split('\n')[0], 'S AUSSEN. HOTEL ROOFTOP - NIGHT');
+  eq2('mp4: EST. in an Italian script', sc(DE.replace('Sprache: Deutsch', 'Sprache: Italiano')).split('\n')[0], 'S EST. HOTEL ROOFTOP - NIGHT');
+  eq2('mp4: INNEN/AUSSEN. for .ie in German', sc(DE.replace('.e HOTEL', '.ie HOTEL')).split('\n')[0], 'S INNEN/AUSSEN. HOTEL ROOFTOP - NIGHT');
+  eq2('mp4: title from the title page', cm.smMp4Scene(DE).title, 'Die Frage');
+  eq2('mp4: without an empty cue at the end, no open line', sc('.i HOUSE - DAY\n\n,MARA,\nHi.'), 'S INT. HOUSE - DAY\nC MARA\nD Hi.');
+  eq2('mp4: an empty cue in the middle is left out (as /fuel does)', sc('.i HOUSE - DAY\n\n,MARA,\n\nShe waits.'), 'S INT. HOUSE - DAY\nA She waits.');
+  eq2('mp4: an open cue keeps its parenthetical', sc('.i HOUSE - DAY\n\n,MARA,\nHi.\n\n,TOM,\n(quietly)'), 'S INT. HOUSE - DAY\nC MARA\nD Hi.\nC TOM\nP (quietly)\n(open)');
+  eq2('mp4: ,, at the end gets its name as with Reformat', sc('.i HOUSE - DAY\n\n,MARA,\nHi.\n\n,TOM,\nYes.\n\n,,'), 'S INT. HOUSE - DAY\nC MARA\nD Hi.\nC TOM\nD Yes.\nC MARA\n(open)');
+  eq2('mp4: the /mp4 line itself after the open cue does not count', sc('.i HOUSE - DAY\n\n,MARA,\nHi.\n\n,TOM,\n\n/mp4'), 'S INT. HOUSE - DAY\nC MARA\nD Hi.\nC TOM\n(open)');
+  eq2('mp4: /fuel still leaves the open cue out', JSON.stringify(cm.smMp4Scene('x').open), 'false');
+  eq2('mp4: progress EN', cm.smMp4Say('busy', 0.42), 'Creating video … 42 %');
+  const got = [];
+  w.SM_MP4 = { supported: () => Promise.resolve(true), render: (s, o) => { got.push([s, o]); o.progress(0.5); return Promise.resolve(new w.Blob(['x'], {type:'video/mp4'})); } };
+  w.URL.createObjectURL = () => 'blob:x'; w.URL.revokeObjectURL = () => {};
+  const clicks = []; const oc = w.HTMLAnchorElement.prototype.click; w.HTMLAnchorElement.prototype.click = function(){ clicks.push(this.download); };
+  w.bubble_fn_fuel = v => clicks.push('FUEL ' + v);
+  cm.setValue('Action.\n\n/mp4'); eq2('mp4: /mp4 alone is shown as a command', /sm-t-cmd/.test(cm.getLineHandle(2).textClass || ''), true);
+  start('.i HOUSE - DAY\n\n,MARA,\nHi.\n\n,TOM,\n\n'); type('/mp4'); enter();
+  check('/mp4 + Enter empties the line', '"" cursor 7:0');
+  eq2('/mp4 + Enter: the script stays as it was, not locked', cm.getValue() + '|' + cm.smLocked(), '.i HOUSE - DAY\n\n,MARA,\nHi.\n\n,TOM,\n\n|false');
+  const n = w.document.querySelector('.sm-mp4-note');
+  eq2('/mp4 + Enter: the share done shows below the line', n ? n.textContent : '', 'Creating video … 0 %');
+  mp4Check = () => {
+    eq2('/mp4: the renderer got the scene with its open cue', got.length ? got[0][0].open + ' ' + got[0][0].els.length : '', 'true 4');
+    eq2('/mp4: colours from the editor', got.length ? Object.keys(got[0][1].colors).join(',') : '', 'bg,fg,frame,inactive,blue');
+    eq2('/mp4: downloaded as script.mp4 (no title), nothing sent to fuel.social', clicks.filter(c => /mp4|FUEL/.test(c)).join(' '), 'script.mp4');
+    eq2('/mp4: the note is gone afterwards', w.document.querySelector('.sm-mp4-note') ? 'still there' : 'gone', 'gone');
+    w.HTMLAnchorElement.prototype.click = oc;
+  };
+}
 // /fuel: the first Enter asks, the second publishes through Bubble; yes locks the script, no gives it back
 {
   const note = () => { const n = w.document.querySelector('.sm-fuel-note'); return n ? n.textContent : ''; };
@@ -1019,6 +1056,12 @@ eq2('Enter after the / of /Test makes a new line', JSON.stringify(cm.getValue())
   eq2('locked: after Mode, the script still cannot change', cm.getLine(sw), 'She waits.');
 }
 
-console.log(fails ? fails + ' failed' : 'all passed');
-process.exit(fails ? 1 : 0); // jsdom keeps timers alive, so exit explicitly
+// /mp4 finishes in promises (the renderer is stubbed): wait for those, but exit before any timer of the earlier
+// downloads fires (jsdom would try to follow their links)
+const ticks = n => n ? Promise.resolve().then(() => ticks(n - 1)) : Promise.resolve();
+ticks(100).then(() => {
+  mp4Check();
+  console.log(fails ? fails + ' failed' : 'all passed');
+  process.exit(fails ? 1 : 0); // jsdom keeps timers alive, so exit explicitly
+});
 }

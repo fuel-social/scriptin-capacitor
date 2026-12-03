@@ -1,0 +1,187 @@
+// scriptin Machine: /mp4, the scene as a typing video for phones (1080 x 1920, 30 frames a second, H.264, no sound).
+// Built on its own into mp4.js (npm run build) and loaded by the editor on the first /mp4, like jsPDF for /pdf.
+// The editor hands over the scene as elements (see mp4Scene in editor.js) and the colours and font of the script's
+// mode; everything here is drawn on a canvas and encoded in this browser (WebCodecs through Mediabunny). Nothing
+// leaves the browser.
+//
+// The scene is typed from the top: one character after the other, a little faster or slower each time, with a pause
+// after a sentence and between elements; sluglines, cues and transitions go faster. The text wraps for the phone, not
+// for the page. The view scrolls up so the line being typed stays above TikTok's caption. An open cue at the end (a
+// cue without dialogue as the last element) is typed too, and the cursor waits below it: the line someone else writes.
+import {Output, Mp4OutputFormat, BufferTarget, CanvasSource, canEncodeVideo, QUALITY_HIGH} from 'mediabunny';
+
+// ---- Look and timing: everything that can be adjusted ----
+export var LOOK = {
+  W: 1080, H: 1920, FPS: 30,
+  SIZE: 46,               // font size in px (the editor's 21 px, scaled for the phone)
+  LINE: 66,               // row height in px
+  BAND: 54,               // height of the coloured bands (slugline bar, cue box, cursor)
+  X: 96,                  // left edge of the text
+  TEXT_W: 820,            // width of the text column (TikTok's buttons sit on the right)
+  FRAME_OUT: 40,          // the frame lines stand this far left and right of the text column
+  FRAME_W: 3,             // width of the frame lines
+  CURSOR_W: 4,            // width of the cursor
+  TOP: 260,               // first row (below TikTok's top bar)
+  MAX_Y: 1240,            // the row being typed stays above this line (TikTok's caption sits below it)
+  GAP: 33,                // space between two elements
+  SCROLL: 0.14,           // how quickly the view follows (share of the distance per frame)
+  CPS: 18,                // characters per second in action and dialogue
+  FAST: 1.8,              // sluglines, cues, shots and transitions are typed this much faster
+  JITTER: 0.4,            // each character takes between 1 - JITTER and 1 + JITTER of its time
+  PAUSE_SENTENCE: 0.35,   // after . ? ! (seconds)
+  PAUSE_COMMA: 0.12,      // after , ; : and a dash
+  PAUSE_ELEMENT: 0.45,    // before the next element
+  PAUSE_CUE: 0.25,        // between a cue and its dialogue
+  START: 0.8,             // empty page with a blinking cursor before the first letter
+  HOLD_OPEN: 4.0,         // the cursor below an open cue blinks this long at the end
+  HOLD_END: 2.5           // without an open cue, the last line stays this long
+};
+
+// ---- Layout: rows of characters, each with its emphasis ----
+// An element is {k, segs:[{t, u, i}]}: k is S slugline, A action, H shot, T transition, C cue, D dialogue,
+// P parenthetical (as /fuel sends them); u underlined, i italic
+function chars(segs){
+  var out = [];
+  segs.forEach(function(g){ for (var k = 0; k < g.t.length; k++) out.push({c:g.t.charAt(k), u:!!g.u, i:!!g.i}); });
+  return out;
+}
+// Wraps at spaces, cols characters a row; a word longer than a row is cut. The space at a break is dropped
+function wrap(cs, cols){
+  var rows = [], at = 0;
+  while (at < cs.length){
+    while (at < cs.length && cs[at].c === ' ' && rows.length) at++;
+    if (at >= cs.length) break;
+    if (cs.length - at <= cols){ rows.push(cs.slice(at)); break; }
+    var cut = -1;
+    for (var k = at + cols; k > at; k--){ if (cs[k] && cs[k].c === ' '){ cut = k; break; } }
+    if (cut < 0) cut = at + cols;
+    rows.push(cs.slice(at, cut));
+    at = cut;
+  }
+  return rows.length ? rows : [[]];
+}
+// scene: {els, open}; open is true when the last element is a cue nobody has answered yet
+export function layout(scene, cols){
+  var rows = [], y = 0, prev = null;
+  scene.els.forEach(function(el){
+    // a cue's dialogue and parentheticals follow it without a gap; every other element after a gap
+    var tight = prev && (el.k === 'D' || el.k === 'P') && (prev === 'C' || prev === 'D' || prev === 'P');
+    if (prev && !tight) y += LOOK.GAP;
+    wrap(chars(el.segs), cols).forEach(function(cs, j){
+      rows.push({k:el.k, cs:cs, y:y, first:j === 0});
+      y += LOOK.LINE;
+    });
+    prev = el.k;
+  });
+  // below an open cue: the empty dialogue row where the cursor waits
+  if (scene.open) rows.push({k:'D', cs:[], y:y, first:true, open:true});
+  return rows;
+}
+
+// ---- Timeline: when each character appears ----
+function rng(seed){
+  var a = seed >>> 0;
+  return function(){ a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function hash(s){ var h = 2166136261; for (var k = 0; k < s.length; k++){ h ^= s.charCodeAt(k); h = Math.imul(h, 16777619); } return h >>> 0; }
+// Events [row, n, t]: from time t on, row shows its first n characters and the cursor stands after them. The same
+// scene always gives the same video (the randomness is seeded by its text)
+export function timeline(rows){
+  var r = rng(hash(rows.map(function(w){ return w.cs.map(function(c){ return c.c; }).join(''); }).join('\n')));
+  var t = LOOK.START, ev = [], last = null;
+  rows.forEach(function(w, i){
+    if (i > 0 && w.first) t += (last === 'C' && (w.k === 'D' || w.k === 'P')) ? LOOK.PAUSE_CUE : LOOK.PAUSE_ELEMENT;
+    ev.push([i, 0, t]);
+    var fast = w.k === 'S' || w.k === 'C' || w.k === 'H' || w.k === 'T', cps = LOOK.CPS * (fast ? LOOK.FAST : 1);
+    w.cs.forEach(function(c, n){
+      t += (1 / cps) * (1 - LOOK.JITTER + 2 * LOOK.JITTER * r());
+      ev.push([i, n + 1, t]);
+      if (!fast){
+        if (/[.?!]/.test(c.c) && !(w.cs[n + 1] && /[.?!]/.test(w.cs[n + 1].c))) t += LOOK.PAUSE_SENTENCE;
+        else if (/[,;:–—]/.test(c.c)) t += LOOK.PAUSE_COMMA;
+      }
+    });
+    last = w.k;
+  });
+  var open = rows.length && rows[rows.length - 1].open;
+  return {ev:ev, typed:t, end:t + (open ? LOOK.HOLD_OPEN : LOOK.HOLD_END)};
+}
+
+// ---- Drawing ----
+function fontOf(fam, italic){ return (italic ? 'italic ' : '') + LOOK.SIZE + 'px ' + fam; }
+function drawFrame(ctx, st, rows, row, n, scroll, cursorOn){
+  var L = LOOK, C = st.colors, cw = st.cw, band = L.BAND, pad = (L.LINE - band) / 2;
+  ctx.fillStyle = C.bg; ctx.fillRect(0, 0, L.W, L.H);
+  ctx.fillStyle = C.frame;
+  ctx.fillRect(L.X - L.FRAME_OUT - L.FRAME_W, 0, L.FRAME_W, L.H);
+  ctx.fillRect(L.X + L.TEXT_W + L.FRAME_OUT, 0, L.FRAME_W, L.H);
+  var cx = L.X, cy = L.TOP;
+  for (var i = 0; i <= row && i < rows.length; i++){
+    var w = rows[i], cs = i < row ? w.cs : w.cs.slice(0, n), top = L.TOP + w.y - scroll;
+    var x0 = w.k === 'T' ? L.X + L.TEXT_W - w.cs.length * cw : L.X;
+    if (top + L.LINE >= 0 && top <= L.H){
+      // bands: the slugline and shot bars over the whole column, the cue and transition boxes behind their text
+      // a bar that wraps stays one piece: its second row reaches up to the first
+      if (w.k === 'S' || w.k === 'H'){ ctx.fillStyle = w.k === 'S' ? C.fg : C.frame; ctx.fillRect(L.X - 12, top + (w.first ? pad : -pad), L.TEXT_W + 24, band + (w.first ? 0 : 2 * pad)); }
+      else if ((w.k === 'C' || w.k === 'T') && cs.length){ ctx.fillStyle = C.frame; ctx.fillRect(x0 - 8, top + pad, cs.length * cw + 16, band); }
+      var ink = w.k === 'S' ? C.bg : (w.k === 'C' || w.k === 'T') ? C.inactive : C.fg;
+      ctx.fillStyle = ink; ctx.textBaseline = 'middle';
+      for (var k = 0; k < cs.length;){
+        var j = k, s = '';
+        while (j < cs.length && cs[j].i === cs[k].i && cs[j].u === cs[k].u){ s += cs[j].c; j++; }
+        ctx.font = fontOf(st.family, cs[k].i);
+        // a monospace face: every character on its own grid cell, so italic and plain never drift apart
+        for (var q = 0; q < s.length; q++) ctx.fillText(s.charAt(q), x0 + (k + q) * cw, top + L.LINE / 2 + 1);
+        if (cs[k].u) ctx.fillRect(x0 + k * cw, top + L.LINE / 2 + L.SIZE * 0.42, (j - k) * cw, Math.max(2, L.SIZE * 0.05));
+        k = j;
+      }
+    }
+    cx = x0 + cs.length * cw; cy = top;
+  }
+  if (cursorOn){ ctx.fillStyle = C.blue; ctx.fillRect(Math.round(cx), cy + pad, L.CURSOR_W, band); }
+}
+
+// ---- Encoding ----
+// The best H.264 profile this browser encodes at 1080 x 1920; null when it cannot
+export function supported(){
+  if (typeof VideoEncoder === 'undefined') return Promise.resolve(false);
+  return canEncodeVideo('avc', {width:LOOK.W, height:LOOK.H}).catch(function(){ return false; });
+}
+// opts: {colors:{bg, fg, frame, inactive, blue}, family (CSS font-family), progress(share 0..1)}. Resolves with an MP4 Blob
+export async function render(scene, opts){
+  var L = LOOK, family = opts.family || 'monospace';
+  if (!(await supported())) throw new Error('mp4: this browser cannot encode H.264 video');
+  if (document.fonts && document.fonts.load){
+    try { await Promise.all([document.fonts.load(fontOf(family, false), 'Aa'), document.fonts.load(fontOf(family, true), 'Aa')]); } catch (e){}
+  }
+  var canvas = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(L.W, L.H) : Object.assign(document.createElement('canvas'), {width:L.W, height:L.H});
+  var ctx = canvas.getContext('2d');
+  ctx.font = fontOf(family, false);
+  var cw = ctx.measureText('M').width, cols = Math.max(10, Math.floor(L.TEXT_W / cw));
+  var rows = layout(scene, cols), tl = timeline(rows), st = {colors:opts.colors, family:family, cw:cw};
+  var frames = Math.ceil(tl.end * L.FPS);
+
+  var target = new BufferTarget();
+  var output = new Output({format:new Mp4OutputFormat({fastStart:'in-memory'}), target:target});
+  var source = new CanvasSource(canvas, {codec:'avc', bitrate:QUALITY_HIGH, keyFrameInterval:2});
+  output.addVideoTrack(source, {frameRate:L.FPS});
+  await output.start();
+
+  var ei = 0, row = 0, n = 0, scroll = 0, lastMove = 0;
+  for (var f = 0; f < frames; f++){
+    var t = f / L.FPS;
+    while (ei < tl.ev.length && tl.ev[ei][2] <= t){ row = tl.ev[ei][0]; n = tl.ev[ei][1]; lastMove = tl.ev[ei][2]; ei++; }
+    var goal = Math.max(0, L.TOP + rows[row].y + L.LINE - L.MAX_Y);
+    scroll = f === 0 ? goal : scroll + (goal - scroll) * L.SCROLL;
+    // the cursor stays lit while typing and blinks (half a second on, half off) when nothing has been typed for a moment
+    var idle = t - lastMove > 0.5 || t < L.START, on = !idle || Math.floor((t - (t < L.START ? 0 : lastMove)) * 2) % 2 === 0;
+    drawFrame(ctx, st, rows, row, n, scroll, on);
+    await source.add(t, 1 / L.FPS);
+    if (opts.progress && f % 15 === 0){ opts.progress(f / frames); await new Promise(function(r){ setTimeout(r, 0); }); }
+  }
+  await output.finalize();
+  if (opts.progress) opts.progress(1);
+  return new Blob([target.buffer], {type:'video/mp4'});
+}
+
+if (typeof window !== 'undefined') window.SM_MP4 = {render:render, supported:supported, layout:layout, timeline:timeline, LOOK:LOOK};

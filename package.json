@@ -3,10 +3,11 @@
   "private": true,
   "description": "Editor code for scriptin Machine (loaded by the Bubble element htmlCapacitor via jsDelivr)",
   "scripts": {
-    "test": "npm run build && node test/pagination.test.js && node test/editor.test.js && PAGES_STEPS=300 node test/pages.test.js && node test/visual.test.js",
+    "test": "npm run build && node test/pagination.test.js && node test/editor.test.js && PAGES_STEPS=300 node test/pages.test.js && node test/visual.test.js && node test/mp4.test.js",
     "bench": "node test/bench.js",
-    "build": "esbuild src/editor.js --define:BUILD=\\\"$(date -u +%Y%m%d-%H%M%S)\\\" --bundle --format=iife --minify --target=es2019 --legal-comments=none --outfile=capacitor.js",
-    "visual": "node test/visual.test.js"
+    "build": "esbuild src/editor.js --define:BUILD=\\\"$(date -u +%Y%m%d-%H%M%S)\\\" --bundle --format=iife --minify --target=es2019 --legal-comments=none --outfile=capacitor.js && esbuild src/mp4.js --bundle --format=iife --minify --target=es2022 --legal-comments=none --outfile=mp4.js",
+    "visual": "node test/visual.test.js",
+    "mp4": "node test/mp4.test.js"
   },
   "devDependencies": {
     "@codemirror/commands": "^6.11.1",
@@ -15,6 +16,7 @@
     "codemirror": "5.65.16",
     "esbuild": "^0.24.2",
     "jsdom": "^26.0.0",
-    "jspdf": "^4.2.1"
+    "jspdf": "^4.2.1",
+    "mediabunny": "^1.66.5"
   }
 }

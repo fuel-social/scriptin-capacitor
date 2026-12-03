@@ -607,12 +607,13 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // capitals on line 25, the credit (Written by ...) on line 30, the author on line 32, all centred. Notes, section
   // marks and scene numbers are never printed.
   // Export commands alone on a line: /pdf (the printed reading script), /txt (the script as written, with its markup,
-  // UTF-8, nothing added or wrapped) and /fdx (a Final Draft file, see fdxDoc)
+  // UTF-8, nothing added or wrapped), /fdx (a Final Draft file, see fdxDoc) and /mp4 (the scene typed out as a video for
+  // phones, see src/mp4.js; nothing is published)
   // The commands, written after a / alone in a paragraph. A new command is added here (and where it is carried out):
-  // the patterns below and the number of characters that can be typed after a / follow from this list. /pdf, /txt and
-  // /fdx export; /fuel hands the scene to fuel.social (see CMD_FUEL)
-  var COMMANDS = ['pdf', 'txt', 'fdx', 'fuel'];
-  var EXPORTS = ['pdf', 'txt', 'fdx'];
+  // the patterns below and the number of characters that can be typed after a / follow from this list. /pdf, /txt, /fdx
+  // and /mp4 export; /fuel hands the scene to fuel.social (see CMD_FUEL)
+  var COMMANDS = ['pdf', 'txt', 'fdx', 'mp4', 'fuel'];
+  var EXPORTS = ['pdf', 'txt', 'fdx', 'mp4'];
   var CMD_EXPORT = new RegExp('^\\s*\\/(' + EXPORTS.join('|') + ')\\s*$', 'i');
   // /fuel, a space and the name of the role the group takes on (at most FUEL_NAME_MAX characters, the space not counted).
   // One letter after /fuel and its space makes it a command; /fuel and /fuel with its space alone are a command on its
@@ -675,7 +676,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     }
     return {pdf:print, txt:any, fuel:share};
   }
-  function exportKind(s){ return /pdf/i.test(s) ? 'pdf' : 'txt'; }
+  // /mp4 needs what /pdf needs: something printed below the title page
+  function exportKind(s){ return /pdf|mp4/i.test(s) ? 'pdf' : 'txt'; }
   var PT = 72, LH = 12, INDENT = {act:1.5, dlg:2.5, par:2.9, cue:3.5};
   var pdfKit = null;
   function fetchB64(url){
@@ -695,6 +697,26 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     pdfKit.catch(function(){ pdfKit = null; });
     return pdfKit;
   }
+  // /mp4: src/mp4.js, built into mp4.js next to capacitor.js and loaded on the first /mp4 (window.SM_MP4)
+  var mp4Kit = null;
+  function loadMp4Kit(){
+    if (mp4Kit) return mp4Kit;
+    mp4Kit = new Promise(function(res, rej){
+      if (window.SM_MP4) return res(window.SM_MP4);
+      var s = document.createElement('script'); s.src = SELF + 'mp4.js';
+      s.onload = function(){ if (window.SM_MP4) res(window.SM_MP4); else rej(new Error('mp4.js loaded without SM_MP4')); };
+      s.onerror = rej; document.head.appendChild(s);
+    });
+    mp4Kit.catch(function(){ mp4Kit = null; });
+    return mp4Kit;
+  }
+  // The editor's own /mp4 texts, in the language of the interface like the /fuel texts; {p} is the share done in percent
+  var MP4_TEXT = {
+    en:{busy:'Creating video \u2026 {p}\u00a0%', unsupported:'This browser can\u2019t create videos. Try a current version of Chrome, Edge or Safari.', error:'The video couldn\u2019t be created. Type /mp4 to try again.'},
+    de:{busy:'Video wird erstellt \u2026 {p}\u00a0%', unsupported:'Dieser Browser kann keine Videos erstellen. Versuch es mit einer aktuellen Version von Chrome, Edge oder Safari.', error:'Das Video konnte nicht erstellt werden. Tipp /mp4, um es noch einmal zu versuchen.'},
+    it:{busy:'Creazione del video \u2026 {p}\u00a0%', unsupported:'Questo browser non pu\u00f2 creare video. Prova con una versione recente di Chrome, Edge o Safari.', error:'Non \u00e8 stato possibile creare il video. Scrivi /mp4 per riprovare.'}
+  };
+  function mp4Say(key, p){ var T = MP4_TEXT[uiLang()] || MP4_TEXT.en; return T[key].replace('{p}', String(Math.round((p || 0) * 100))); }
   function fileName(title, ext){ return (title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim() || 'script') + '.' + (ext || 'pdf'); }
   function exportTxt(text){
     var lay = layout(text, false), a = document.createElement('a');
@@ -720,19 +742,15 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // dialogue (also one with only a parenthetical) are left out, and so are notes, marks, page breaks and command lines.
   // From the title page: title, author and the script language (as en_us, de_de, it_it)
   var FUEL_LANG = {en:'en_us', de:'de_de', it:'it_it'};
-  function fuelScene(text){
+  // The scene as elements {k, segs} (segs as emphSegs gives them), read as /fuel reads it, and the open cue: a cue
+  // without dialogue (also one with only parentheticals below it) as the last element, as elements, or null. /fuel leaves
+  // such a cue out like every other one; /mp4 types it and lets the cursor wait below it
+  function sceneEls(text){
     text = fillCues(text).text;
     var lines = text.split('\n'), get = function(k){ return lines[k]; }, te = titleEnd(get, lines.length), L = langIn(get, te);
-    var out = [], i = te + 1, U0 = '', U1 = '', I0 = '', I1 = '';
-    function mk(s, up){
-      return emphSegs(s.replace(/\s+/g, ' ').trim(), up).map(function(g){
-        var t = g.t;
-        if (g.i) t = I0 + t + I1;
-        if (g.u) t = U0 + t + U1;
-        return t;
-      }).join('');
-    }
-    function add(k, s, up){ var t = mk(s, up); if (t) out.push(k + ' ' + t); }
+    var els = [], pend = null, i = te + 1;
+    function segs(s, up){ return emphSegs(s.replace(/\s+/g, ' ').trim(), up); }
+    function add(k, s, up){ var g = segs(s, up); pend = null; if (g.length) els.push({k:k, segs:g}); }
     while (i < lines.length){
       if (lines[i].trim() === ''){ i++; continue; }
       if (isMark(lines[i])){ i++; continue; }
@@ -750,13 +768,34 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
           if (!l.trim()) return;
           splitParens(l.trim()).forEach(function(x){ var par = /^\(/.test(x); if (!par) spoken = true; said.push([par ? 'P' : 'D', x]); });
         });
-        if (!spoken) continue;
+        if (!spoken){
+          var cs = segs(m[1], true);
+          pend = cs.length ? [{k:'C', segs:cs}].concat(said.map(function(d){ return {k:d[0], segs:segs(d[1], false)}; }).filter(function(e){ return e.segs.length; })) : null;
+          continue;
+        }
         add('C', m[1], true);
         said.forEach(function(d){ add(d[0], d[1], false); });
       }
       else p.forEach(function(l){ add('A', l, false); });
     }
-    return {scene:out.join('\n'), language:FUEL_LANG[L.code] || 'en_us', title:(preValue(get, te, 'title') || '').trim(), author:(preValue(get, te, 'author') || '').trim()};
+    return {els:els, open:pend, L:L, title:(preValue(get, te, 'title') || '').trim(), author:(preValue(get, te, 'author') || '').trim()};
+  }
+  function fuelScene(text){
+    var sc = sceneEls(text), U0 = '\uE000', U1 = '\uE001', I0 = '\uE002', I1 = '\uE003';
+    var out = sc.els.map(function(e){
+      return e.k + ' ' + e.segs.map(function(g){
+        var t = g.t;
+        if (g.i) t = I0 + t + I1;
+        if (g.u) t = U0 + t + U1;
+        return t;
+      }).join('');
+    });
+    return {scene:out.join('\n'), language:FUEL_LANG[sc.L.code] || 'en_us', title:sc.title, author:sc.author};
+  }
+  // What /mp4 types: the elements, then the open cue (with its parentheticals) if there is one
+  function mp4Scene(text){
+    var sc = sceneEls(text);
+    return {els:sc.els.concat(sc.open || []), open:!!sc.open, title:sc.title};
   }
   // The editor's own /fuel texts, in the language of the interface (the address's lang, read once on load; the language
   // switch reloads the page), English without one. {title}, {author}, {keys} are filled in
@@ -1351,6 +1390,43 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (say && fuelLn >= 0 && fuelLn < cm.lineCount()){ fuelSt = 'error'; fuelNote(fuelLn, fuelParts('error')); }
       else { fuelSt = 'idle'; cm.setBelow(-1, null); }
     }
+    // ---- /mp4: the scene typed out as a video (src/mp4.js), downloaded as <title>.mp4 ----
+    // Nothing is published or locked. While the video is made, the share done shows below the /mp4 line (in the place
+    // and the look of the /fuel confirmation); the script can be edited meanwhile, a second /mp4 waits for the first.
+    // Colours from the script's mode (the --sm-* the editor is drawn with), the font the editor's text uses
+    var mp4Busy = false, mp4Box = null, mp4Shown = false, mp4Timer = null;
+    function mp4Note(ln, s){
+      if (!mp4Box){ mp4Box = document.createElement('div'); mp4Box.className = 'sm-fuel-note sm-mp4-note'; mp4Box.contentEditable = 'false'; }
+      mp4Box.textContent = s;
+      if (ln >= 0){ cm.setBelow(ln, mp4Box); mp4Shown = true; }
+    }
+    // Takes the note away, unless the /fuel confirmation has taken its place meanwhile
+    function mp4Hide(){ clearTimeout(mp4Timer); if (mp4Shown && mp4Box && mp4Box.isConnected) cm.setBelow(-1, null); mp4Shown = false; }
+    function mp4Colors(){
+      var cs = getComputedStyle(host), v = function(n, d){ return cs.getPropertyValue('--sm-' + n).trim() || d; };
+      return {bg:v('bg', '#F9F9F9'), fg:v('fg', '#1C2F42'), frame:v('frame', '#E2E2E2'), inactive:v('inactive', '#929BA4'), blue:v('blue', '#009ECE')};
+    }
+    function exportMp4(text, ln){
+      if (mp4Busy) return;
+      var sc = mp4Scene(text);
+      if (!sc.els.length) return;
+      mp4Busy = true; clearTimeout(mp4Timer);
+      mp4Note(ln, mp4Say('busy', 0));
+      var family = getComputedStyle(cm.getInputField()).fontFamily || "'GTPressuraMonoRegular', monospace", kit = null;
+      loadMp4Kit().then(function(k){ kit = k; return k.supported(); }).then(function(ok){
+        if (!ok){ var e = new Error('mp4: no H.264 encoder'); e.unsupported = true; throw e; }
+        return kit.render(sc, {colors:mp4Colors(), family:family, progress:function(p){ if (mp4Box) mp4Box.textContent = mp4Say('busy', p); }});
+      }).then(function(blob){
+        var a = document.createElement('a'), url = URL.createObjectURL(blob);
+        a.href = url; a.download = fileName(sc.title, 'mp4'); document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+        mp4Hide();
+      }).catch(function(e){
+        if (window.console) console.error('scriptin MP4 export failed', e);
+        if (mp4Shown && mp4Box && mp4Box.isConnected) mp4Box.textContent = mp4Say(e && e.unsupported ? 'unsupported' : 'error');
+        mp4Timer = setTimeout(mp4Hide, 10000);
+      }).then(function(){ mp4Busy = false; });
+    }
     // Locked: the /fuel line is emptied, Cmd+Z cannot go back past it, the copy in this browser is gone (scriptin without
     // a link opens empty), and nothing is saved any more. Still possible: moving, selecting, copying, views, showing and
     // hiding notes, page and scene numbers and the title page, the Mode setting (it only changes colours), and the
@@ -1378,6 +1454,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     cm.smFuelScene = fuelScene;
     cm.smFuelSay = fuelSay;
     cm.smFuelLegalUrl = fuelLegalUrl;
+    cm.smMp4Scene = mp4Scene; cm.smMp4Say = mp4Say;
     cm.smKeptLink = keptLink;
     cm.smKeptCursor = keptCursor;
     // While publishing nothing changes the text (once locked, see the check at the end of init)
@@ -1838,11 +1915,11 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     function enter(){
       var cur = cm.getCursor(), ln = cur.line, s = line(ln);
       if (isPreLn(ln) && ln < preEnd() && !cm.somethingSelected()){ preStep(ln, true); return; }
-      // /pdf or /txt alone on a line (its own paragraph) and Enter: the line is emptied again and the file downloads; export
+      // /pdf, /txt, /fdx or /mp4 alone on a line (its own paragraph) and Enter: the line is emptied again and the file downloads; export
       // commands start with a slash, as a dot or a comma at the start of a line always means formatting
       if (!cm.somethingSelected() && ln > preEnd() && isCmdLn(ln)){
         put('', {line:ln, ch:0}, {line:ln, ch:s.length});
-        if (/txt/i.test(s)) exportTxt(cm.getValue()); else if (/fdx/i.test(s)) exportFdx(cm.getValue()); else exportPdf(cm.getValue());
+        if (/txt/i.test(s)) exportTxt(cm.getValue()); else if (/fdx/i.test(s)) exportFdx(cm.getValue()); else if (/mp4/i.test(s)) exportMp4(cm.getValue(), ln); else exportPdf(cm.getValue());
         return;
       }
       // /fuel NAME: the first Enter asks, the second publishes (see fuelEnter)
