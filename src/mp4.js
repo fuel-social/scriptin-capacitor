@@ -16,7 +16,7 @@ export var LOOK = {
   SIZE: 46,               // font size in px (the editor's 21 px, scaled for the phone)
   // row height in px by element: S slugline, A action, D dialogue, P parenthetical, C cue, H shot, T transition
   LINES: {S:48, A:56, D:56, P:56, C:48, H:48, T:48},
-  BAND: 44,              // height of the coloured bands (slugline bar, cue box, shot and transition blocks) and the cursor
+  BAND: 54,              // height of every coloured band (slugline bar, cue box, shot and transition blocks) and the cursor: the same everywhere, centred on its row (it may reach past a 48 px row)
   X: 96,                  // left edge of the text
   TEXT_W: 820,            // width of the text column (TikTok's buttons sit on the right)
   CURSOR_W: 4,            // width of the cursor
