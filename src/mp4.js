@@ -116,11 +116,17 @@ function drawFrame(ctx, st, rows, row, n, scroll, cursorOn){
   for (var i = 0; i <= row && i < rows.length; i++){
     var w = rows[i], cs = i < row ? w.cs : w.cs.slice(0, n), top = L.TOP + w.y - scroll, pad = (w.h - band) / 2;
     var x0 = w.k === 'T' ? L.X + L.TEXT_W - w.cs.length * cw : L.X;
+    // Bands: the slugline and shot bars over the whole column, the cue and transition boxes behind their text.
+    // A bar over several rows is one rectangle, drawn with its first row (also when that row has scrolled away) down to
+    // the last row typed so far: two rectangles meeting edge to edge would leave a hairline between the rows
+    if ((w.k === 'S' || w.k === 'H') && w.first){
+      var last = i;
+      while (last + 1 <= row && last + 1 < rows.length && !rows[last + 1].first && rows[last + 1].k === w.k) last++;
+      var bot = L.TOP + rows[last].y - scroll + (rows[last].h - band) / 2 + band;
+      if (bot >= 0 && top + pad <= L.H){ ctx.fillStyle = w.k === 'S' ? C.fg : C.frame; ctx.fillRect(L.X - 12, top + pad, L.TEXT_W + 24, bot - top - pad); }
+    }
     if (top + w.h >= 0 && top <= L.H){
-      // bands: the slugline and shot bars over the whole column, the cue and transition boxes behind their text
-      // a bar that wraps stays one piece: its second row reaches up to the first
-      if (w.k === 'S' || w.k === 'H'){ ctx.fillStyle = w.k === 'S' ? C.fg : C.frame; ctx.fillRect(L.X - 12, top + (w.first ? pad : -pad), L.TEXT_W + 24, band + (w.first ? 0 : 2 * pad)); }
-      else if ((w.k === 'C' || w.k === 'T') && cs.length){ ctx.fillStyle = C.frame; ctx.fillRect(x0 - 8, top + pad, cs.length * cw + 16, band); }
+      if ((w.k === 'C' || w.k === 'T') && cs.length){ ctx.fillStyle = C.frame; ctx.fillRect(x0 - 8, top + pad, cs.length * cw + 16, band); }
       var ink = w.k === 'S' ? C.bg : (w.k === 'C' || w.k === 'T') ? C.inactive : C.fg;
       ctx.fillStyle = ink; ctx.textBaseline = 'alphabetic';
       for (var k = 0; k < cs.length;){
@@ -174,8 +180,8 @@ export async function render(scene, opts){
     while (ei < tl.ev.length && tl.ev[ei][2] <= t){ row = tl.ev[ei][0]; n = tl.ev[ei][1]; ei++; }
     var goal = Math.max(0, L.TOP + rows[row].y + rows[row].h - L.MAX_Y);
     scroll = f === 0 ? goal : scroll + (goal - scroll) * L.SCROLL;
-    // the cursor never blinks, as in the editor
-    drawFrame(ctx, st, rows, row, n, scroll, true);
+    // the cursor never blinks, as in the editor. Drawn on whole pixels: a half pixel blurs the text and the band edges
+    drawFrame(ctx, st, rows, row, n, Math.round(scroll), true);
     await source.add(t, 1 / L.FPS);
     if (opts.progress && f % 15 === 0){ opts.progress(f / frames); await new Promise(function(r){ setTimeout(r, 0); }); }
   }

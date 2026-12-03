@@ -76,6 +76,20 @@ const server = http.createServer((req, res) => {
     ok(s.width === 1080 && s.height === 1920, '1080 x 1920', s.width + 'x' + s.height);
     ok(s.r_frame_rate === '30/1', '30 frames a second', s.r_frame_rate);
     ok(Math.abs(dur - tl) < 0.2, 'as long as the timeline (' + tl.toFixed(1) + ' s)', String(dur));
+    // No hairline inside a slugline bar in any frame: one column through the bars (right of the text, inside the
+    // bar), every pixel of it read; between two dark runs there must be no light gap of one to three pixels
+    try {
+      const col = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', 'crop=2:1920:904:0', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 28 });
+      let seams = 0, frames = 0;
+      for (let f = 0; f + 3840 <= col.length; f += 3840, frames++){
+        let lastDark = -100, seam = false;
+        for (let y = 0; y < 1920; y++){
+          if (col[f + 2 * y] < 80){ const gap = y - lastDark - 1; if (gap >= 1 && gap <= 3) seam = true; lastDark = y; }
+        }
+        if (seam) seams++;
+      }
+      ok(seams === 0, 'no hairline inside a slugline bar (' + frames + ' frames)', seams + ' frames with one');
+    } catch (e){ console.log('     (no ffmpeg: bars not inspected)'); }
     if (process.env.MP4_OUT){
       [2, 10, Math.floor(tl / 2), tl - 1].forEach(t => {
         try { execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(t), '-i', file, '-frames:v', '1', path.join(out, 'frame-' + Math.round(t) + '.png')]); } catch (e){}
