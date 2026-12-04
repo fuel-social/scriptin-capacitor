@@ -23,8 +23,8 @@ export var LOOK = {
   CURSOR_W: 4,            // width of the cursor
   TOP: 260,               // first row (below TikTok's top bar)
   MAX_Y: 1240,            // the row being typed stays above this line (TikTok's caption sits below it)
-  GAP: 26,               // space between two elements (half a row)
-  GAP_SCENE: 52,          // space before a slugline or a shot that follows other text (a whole row)
+  GAP: 52,               // space between two elements (a whole row)
+  GAP_SCENE: 78,          // space before a slugline or a shot that follows other text (one and a half rows)
   SCROLL: 0.14,           // how quickly the view follows (share of the distance per frame)
   CPS: 18,                // characters per second in action and dialogue
   FAST: 1.8,              // sluglines, cues, shots and transitions are typed this much faster
