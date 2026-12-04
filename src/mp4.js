@@ -26,7 +26,7 @@ export var LOOK = {
   GAP: 52,               // space between two elements (a whole row)
   GAP_SCENE: 78,          // space before a slugline or a shot that follows other text (one and a half rows)
   SCROLL: 0.14,           // how quickly the view follows (share of the distance per frame)
-  CPS: 18,                // characters per second in action and dialogue
+  CPS: 26,                // characters per second in action and dialogue
   FAST: 1.8,              // sluglines, cues, shots and transitions are typed this much faster
   JITTER: 0.4,            // each character takes between 1 - JITTER and 1 + JITTER of its time
   DRIFT: 0.2,             // the typing speed drifts from word to word between 1 - DRIFT and 1 + DRIFT of CPS
@@ -35,8 +35,8 @@ export var LOOK = {
   PAUSE_COMMA: 0.12,      // after , ; : and a dash
   PAUSE_ELEMENT: 0.45,    // before the next element
   PAUSE_CUE: 0.25,        // between a cue and its dialogue
-  // Pauses inside a sentence (action, dialogue, parentheticals; sluglines, cues, shots and transitions stay fluent).
-  // The keys are those of a German Mac keyboard
+  // Pauses inside a sentence (action, dialogue, parentheticals; in sluglines, shots and transitions LIGHT of them, no
+  // stop to think and no Shift for their capitals; cues stay fluent). The keys are those of a German Mac keyboard
   PAUSE_WORD: 0.06,       // before every word but the first of an element
   LONG_WORD: 8,           // a word of this many characters or more ...
   PAUSE_LONG: 0.08,       // ... waits this much longer before it
@@ -44,6 +44,7 @@ export var LOOK = {
   PAUSE_ALT: 0.15,        // before a character typed with Alt (Option): [ ] { } | @ ~ \ \u2013 \u2014 \u2026 \u201e \u201c \u201d \u201a \u2018 \u2019 \u00ab \u00bb \u20ac
   THINK: 0.03,            // share of words before which the writer stops to think ...
   THINK_MIN: 0.3, THINK_MAX: 0.6, // ... for this long (seconds)
+  LIGHT: 0.5,             // share of every pause in sluglines, shots and transitions
   START: 0.8,             // empty page with the cursor before the first letter
   HOLD_OPEN: 6.0,         // the cursor below an open cue stays this long at the end
   HOLD_END: 6.0           // without an open cue, the cursor after the last line stays this long
@@ -122,25 +123,27 @@ function steps(rows, r){
       var start = c.c !== ' ' && (n === 0 || w.cs[n - 1].c === ' ');
       // a new word: the speed takes a small step, kept within 1 +- DRIFT
       if (r && start) sp = Math.min(1 + L.DRIFT, Math.max(1 - L.DRIFT, sp + (r() - 0.5) * L.DRIFT));
-      if (!fast){
+      // sluglines, shots and transitions: the same pauses, lighter (their capitals are typed with Caps Lock)
+      var light = w.k === 'S' || w.k === 'H' || w.k === 'T', f = light ? L.LIGHT : 1;
+      if (w.k !== 'C'){
         if (start && (n > 0 || !w.first)){
           // between words: a short gap, longer before a long word, now and then a stop to think (without a seed: its
           // average, so the scaled video stays as long as the plain one)
           var len = 0;
           while (n + len < w.cs.length && w.cs[n + len].c !== ' ') len++;
-          pause += vary(L.PAUSE_WORD + (len >= L.LONG_WORD ? L.PAUSE_LONG : 0));
-          pause += r ? (r() < L.THINK ? L.THINK_MIN + (L.THINK_MAX - L.THINK_MIN) * r() : 0) : L.THINK * (L.THINK_MIN + L.THINK_MAX) / 2;
+          pause += vary(f * (L.PAUSE_WORD + (len >= L.LONG_WORD ? L.PAUSE_LONG : 0)));
+          if (!light) pause += r ? (r() < L.THINK ? L.THINK_MIN + (L.THINK_MAX - L.THINK_MIN) * r() : 0) : L.THINK * (L.THINK_MIN + L.THINK_MAX) / 2;
         }
         // a modifier key: the hand moves before the character comes
-        var kp = keyPause(c.c);
-        if (kp) pause += vary(kp);
+        var kp = light && /[A-Z\u00c0-\u00de]/.test(c.c) ? 0 : keyPause(c.c);
+        if (kp) pause += vary(f * kp);
       }
       var dt = (1 / cps) * (r ? (1 - L.JITTER + 2 * L.JITTER * r()) / sp : 1);
       out.push([i, n + 1, pause + dt]);
       pause = 0;
-      if (!fast){
-        if (/[.?!]/.test(c.c) && !(w.cs[n + 1] && /[.?!]/.test(w.cs[n + 1].c))) pause = vary(L.PAUSE_SENTENCE);
-        else if (/[,;:\u2013\u2014]/.test(c.c)) pause = vary(L.PAUSE_COMMA);
+      if (w.k !== 'C'){
+        if (/[.?!]/.test(c.c) && !(w.cs[n + 1] && /[.?!]/.test(w.cs[n + 1].c))) pause = vary(f * L.PAUSE_SENTENCE);
+        else if (/[,;:\u2013\u2014]/.test(c.c)) pause = vary(f * L.PAUSE_COMMA);
       }
     });
     last = w.k;
