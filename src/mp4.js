@@ -16,15 +16,15 @@ export var LOOK = {
   W: 1080, H: 1920, FPS: 30,
   SIZE: 46,               // font size in px (the editor's 21 px, scaled for the phone)
   // row height in px by element: S slugline, A action, D dialogue, P parenthetical, C cue, H shot, T transition
-  LINES: {S:48, A:56, D:56, P:56, C:48, H:48, T:48},
-  BAND: 54,              // height of every coloured band (slugline bar, cue box, shot and transition blocks) and the cursor: the same everywhere, centred on its row (it may reach past a 48 px row)
+  LINES: {S:52, A:52, D:52, P:52, C:52, H:52, T:52},
+  BAND: 54,              // height of every coloured band (slugline bar, cue box, shot and transition blocks) and the cursor: the same everywhere, centred on its row (it may reach past a 52 px row)
   X: 96,                  // left edge of the text
   TEXT_W: 820,            // width of the text column (TikTok's buttons sit on the right)
   CURSOR_W: 4,            // width of the cursor
   TOP: 260,               // first row (below TikTok's top bar)
   MAX_Y: 1240,            // the row being typed stays above this line (TikTok's caption sits below it)
-  GAP: 28,               // space between two elements (half a row of action)
-  GAP_SCENE: 56,          // space before a slugline or a shot that follows other text (a whole row of action)
+  GAP: 26,               // space between two elements (half a row)
+  GAP_SCENE: 52,          // space before a slugline or a shot that follows other text (a whole row)
   SCROLL: 0.14,           // how quickly the view follows (share of the distance per frame)
   CPS: 18,                // characters per second in action and dialogue
   FAST: 1.8,              // sluglines, cues, shots and transitions are typed this much faster
@@ -35,6 +35,15 @@ export var LOOK = {
   PAUSE_COMMA: 0.12,      // after , ; : and a dash
   PAUSE_ELEMENT: 0.45,    // before the next element
   PAUSE_CUE: 0.25,        // between a cue and its dialogue
+  // Pauses inside a sentence (action, dialogue, parentheticals; sluglines, cues, shots and transitions stay fluent).
+  // The keys are those of a German Mac keyboard
+  PAUSE_WORD: 0.06,       // before every word but the first of an element
+  LONG_WORD: 8,           // a word of this many characters or more ...
+  PAUSE_LONG: 0.08,       // ... waits this much longer before it
+  PAUSE_SHIFT: 0.08,      // before a character typed with Shift: capitals and ! " $ % & / ( ) = ? * ' ; : _ > §
+  PAUSE_ALT: 0.15,        // before a character typed with Alt (Option): [ ] { } | @ ~ \ \u2013 \u2014 \u2026 \u201e \u201c \u201d \u201a \u2018 \u2019 \u00ab \u00bb \u20ac
+  THINK: 0.03,            // share of words before which the writer stops to think ...
+  THINK_MIN: 0.3, THINK_MAX: 0.6, // ... for this long (seconds)
   START: 0.8,             // empty page with the cursor before the first letter
   HOLD_OPEN: 6.0,         // the cursor below an open cue stays this long at the end
   HOLD_END: 6.0           // without an open cue, the cursor after the last line stays this long
@@ -90,9 +99,17 @@ function rng(seed){
 }
 // Events [row, n, t]: from time t on, row shows its first n characters and the cursor stands after them.
 // The rhythm is organic: the speed drifts from word to word, each character and each pause lasts a little more or less
-// than its length (LOOK.JITTER, DRIFT, VARY). Then every step is scaled so the typing takes exactly as long as it would
+// than its length (LOOK.JITTER, DRIFT, VARY); words, capitals and special characters cost a little extra (PAUSE_WORD,
+// PAUSE_SHIFT, PAUSE_ALT), and now and then the writer stops to think (THINK). Then every step is scaled so the typing takes exactly as long as it would
 // at the plain lengths: the video of a scene is always equally long, but each export (a new seed) has its own rhythm.
 // The same seed gives the same rhythm (for tests)
+var SHIFT = /[!"$%&\/()=?*';:_>\u00a7]/, ALT = /[\[\]{}|@~\\\u2013\u2014\u2026\u201e\u201c\u201d\u201a\u2018\u2019\u00ab\u00bb\u20ac]/;
+// What a character costs before it appears beyond its own time: a modifier key (Alt before Shift)
+function keyPause(c){
+  if (ALT.test(c)) return LOOK.PAUSE_ALT;
+  if (SHIFT.test(c) || (c !== c.toLowerCase() && c === c.toUpperCase())) return LOOK.PAUSE_SHIFT;
+  return 0;
+}
 function steps(rows, r){
   // pause: what the last character asks for (after a sentence or a comma), added to the next step, also across rows
   var L = LOOK, out = [], last = null, sp = 1, pause = 0;
@@ -102,8 +119,22 @@ function steps(rows, r){
     pause = 0;
     var fast = w.k === 'S' || w.k === 'C' || w.k === 'H' || w.k === 'T', cps = L.CPS * (fast ? L.FAST : 1);
     w.cs.forEach(function(c, n){
+      var start = c.c !== ' ' && (n === 0 || w.cs[n - 1].c === ' ');
       // a new word: the speed takes a small step, kept within 1 +- DRIFT
-      if (r && c.c !== ' ' && (n === 0 || w.cs[n - 1].c === ' ')) sp = Math.min(1 + L.DRIFT, Math.max(1 - L.DRIFT, sp + (r() - 0.5) * L.DRIFT));
+      if (r && start) sp = Math.min(1 + L.DRIFT, Math.max(1 - L.DRIFT, sp + (r() - 0.5) * L.DRIFT));
+      if (!fast){
+        if (start && (n > 0 || !w.first)){
+          // between words: a short gap, longer before a long word, now and then a stop to think (without a seed: its
+          // average, so the scaled video stays as long as the plain one)
+          var len = 0;
+          while (n + len < w.cs.length && w.cs[n + len].c !== ' ') len++;
+          pause += vary(L.PAUSE_WORD + (len >= L.LONG_WORD ? L.PAUSE_LONG : 0));
+          pause += r ? (r() < L.THINK ? L.THINK_MIN + (L.THINK_MAX - L.THINK_MIN) * r() : 0) : L.THINK * (L.THINK_MIN + L.THINK_MAX) / 2;
+        }
+        // a modifier key: the hand moves before the character comes
+        var kp = keyPause(c.c);
+        if (kp) pause += vary(kp);
+      }
       var dt = (1 / cps) * (r ? (1 - L.JITTER + 2 * L.JITTER * r()) / sp : 1);
       out.push([i, n + 1, pause + dt]);
       pause = 0;
