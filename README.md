@@ -2,7 +2,7 @@
 
 Editor code for scriptin Machine.
 
-The Bubble element htmlCapacitor (app fuel-social, page scriptin) holds only a small loader. It loads these files from Cloudflare Pages (project scriptin-capacitor, production branch `live`, domain scriptin.fuel.social):
+The Bubble element htmlCapacitor (app fuel-social, page scriptin) holds only a small loader. On version-test it loads the branch `main` from Cloudflare Pages (main.scriptin-capacitor.pages.dev); on live it loads the fixed commit `RELEASE` written in htmlCapacitor (jsDelivr). See `CLAUDE.md` for the release rules.
 
 - `capacitor.css`: editor styles
 - `capacitor.js`: editor script, built from `src/` with `npm run build` (one file, CodeMirror 6 included); commit it with the sources
@@ -12,7 +12,7 @@ The Bubble element htmlCapacitor (app fuel-social, page scriptin) holds only a s
 - `mp4.js`: the /mp4 export (the scene typed out as a 1080 x 1920 video for phones), built from `src/mp4.js` with `npm run build` (Mediabunny included, MPL-2.0, see `vendor/mediabunny.LICENSE`); loaded on the first /mp4, commit it with the sources. Look and timing are the values in `LOOK` at the top of `src/mp4.js`
 - `_headers`: lets fuel.social load the fonts and scripts (CORS)
 
-To release a change: run `npm test` (it builds `capacitor.js` first), commit, push to `main`. fuel.social/version-test/scriptin loads the branch `main` from Cloudflare Pages (main.scriptin-capacitor.pages.dev, rebuilt on every push, revalidated on every visit; no GitHub API, so no rate limit): reload there to test, in any browser. `?cap=<commit>` still loads one commit from jsDelivr in that tab only. To release to the live app, move `live` to the commit and push it. htmlCapacitor needs no change.
+To release a change: run `npm test` (it builds `capacitor.js` first), commit, push to `main`, then put the new commit into `RELEASE` in htmlCapacitor (Bubble, Main). fuel.social/version-test/scriptin loads `main` (rebuilt on every push, revalidated on every visit): reload there to test. `?cap=<commit>` loads one commit from jsDelivr in that tab only. A Bubble deploy (Main to Live) takes `RELEASE` live with everything else. The GitHub branch `live` is not used.
 
 ## Tests and performance
 
