@@ -1172,12 +1172,23 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       return put;
     } catch (e){ return ''; }
   }
+  // ?example=1 (the link «Hier ein Beispiel ↗» in the Guide, opened in a new tab): the example scene, from Bubble's App
+  // Text scriptin Example, which htmlCapacitor puts in <script type="text/plain" id="smExample"> in the page's language.
+  // Only when the address has no script link of its own. It opens like a new script: nothing is saved and no link is
+  // made until something is typed, and the copy in this browser is never written with it (see save), so a script
+  // without a link in another tab stays as it is. Returns the scene, or ''
+  var EXAMPLE = /[?&]example=1(?:&|$)/;
+  function exampleText(search, hash, el){
+    if (!EXAMPLE.test(search || '') || HASH.test(hash || '') || !el) return '';
+    return String(el.textContent || '').replace(/\r\n?/g, '\n').replace(/^\s+|\s+$/g, '');
+  }
   function init(){
     var host = document.getElementById('sm-editor');
     if (!host || host.getAttribute('data-ready')) return;
     host.setAttribute('data-ready', '1');
     // Bubble may still rewrite the address while it starts, so the link is taken from here, not read again later
-    var startLink = restoreLink() || (HASH.test(window.location.hash || '') ? window.location.hash : '');
+    var example = exampleText(window.location.search, window.location.hash, document.getElementById('smExample'));
+    var startLink = example ? '' : restoreLink() || (HASH.test(window.location.hash || '') ? window.location.hash : '');
     if (T.bg) host.style.setProperty('--sm-bg', T.bg);
     if (T.fg) host.style.setProperty('--sm-fg', T.fg);
     if (T.blue) host.style.setProperty('--sm-blue', T.blue);
@@ -1191,6 +1202,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     widthStyles();
     var saved = '';
     try { saved = window.localStorage.getItem(STORE_KEY) || ''; } catch (e){}
+    if (example) saved = example;
     // An address ending in #<token>.<key> opens a script from the database: start empty and read only until it has arrived
     var linked = !!startLink;
     // The editor grows with its text and has no scroll bar of its own: the browser page has the only one, and CodeMirror 6
@@ -1299,7 +1311,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     var activeCue = -1, clicked = false;
     // The copy in this browser is written when the page is idle (a long script takes a moment to write), at the latest
     // after a second; on leaving the page at once
-    function save(){ if (locked) return; try { window.localStorage.setItem(STORE_KEY, cm.getValue()); } catch (e){} }
+    // the example (?example=1) writes no copy until it has become a script of its own, with a link
+    function save(){ if (locked || (example && !(sync && sync.link()))) return; try { window.localStorage.setItem(STORE_KEY, cm.getValue()); } catch (e){} }
     function saveIdle(){ if (window.requestIdleCallback) window.requestIdleCallback(save, {timeout:1000}); else save(); }
     window.addEventListener('pagehide', save);
     var sync = makeSync(cm, saved, function(){ lockScript(); }, startLink);
@@ -1460,6 +1473,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     cm.smFuelLegalUrl = fuelLegalUrl;
     cm.smMp4Scene = mp4Scene; cm.smMp4Say = mp4Say; cm.smFileName = fileName;
     cm.smKeptLink = keptLink;
+    cm.smExampleText = exampleText;
     cm.smKeptCursor = keptCursor;
     // While publishing nothing changes the text (once locked, see the check at the end of init)
     cm.on('beforeChange', function(_cm, ch){
