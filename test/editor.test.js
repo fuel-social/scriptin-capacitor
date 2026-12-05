@@ -538,9 +538,9 @@ check('/pdf inside a paragraph stays text', '"" cursor 3:0');
   const toLang = () => { const ln = cm.getValue().split('\n').findIndex(l => /^(Seitenformat|Format|Formato|Page size):/.test(l)); cm.setCursor({line:ln, ch:3}); tab(); };
   const last = () => cm.getLine(cm.lastLine());
   k9(); toLang(); down();
-  eq2('Language to Italiano translates the transition', last(), '.t DISSOLVENZA IN ENTRATA:');
+  eq2('Language to Italiano translates the transition', last(), '.t DISSOLVENZA IN APERTURA:');
   cm.changeGeneration(true); down(); eq2('English', last(), '.t FADE IN:');
-  cm.execCommand('undo'); eq2('one Cmd+Z takes the language and the transition back', last() + ' / ' + cm.getValue().split('\n').find(l => /^(Lingua|Language|Sprache):/.test(l)), '.t DISSOLVENZA IN ENTRATA: / Lingua: Italiano');
+  cm.execCommand('undo'); eq2('one Cmd+Z takes the language and the transition back', last() + ' / ' + cm.getValue().split('\n').find(l => /^(Lingua|Language|Sprache):/.test(l)), '.t DISSOLVENZA IN APERTURA: / Lingua: Italiano');
   k9(); cm.setValue(DE + '.t MY OWN TRANSITION:'); k9(); toLang(); down();
   eq2('a transition of your own stays as typed', last(), '.t MY OWN TRANSITION:');
 }
@@ -558,7 +558,7 @@ check('/pdf inside a paragraph stays text', '"" cursor 3:0');
   down(); eq2('then OFF', cue(), ',ANNA (OFF),');
   down(); eq2('and WEITER again', cue(), ',ANNA (WEITER),');
   const ln = cm.getValue().split('\n').findIndex(l => /^Seitenformat:/.test(l)); cm.setCursor({line:ln, ch:3}); if (cm.getCursor().line !== ln){ k9(); cm.setCursor({line:ln, ch:3}); } tab(); down();
-  eq2('Language to Italiano: WEITER becomes CONT.', cue(), ',ANNA (CONT.),');
+  eq2('Language to Italiano: WEITER becomes SEGUE', cue(), ',ANNA (SEGUE),');
   down(); eq2("English: CONT'D", cue(), ",ANNA (CONT'D),");
 }
 
