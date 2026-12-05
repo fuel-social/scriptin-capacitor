@@ -620,10 +620,12 @@ cm.setValue('Action.\n/pdf'); eq2('/pdf inside a paragraph: not a command', /sm-
   eq2('Down on Modus: Nacht', cm.getLine(ln + 1), 'Modus: Nacht');
   eq2('Nacht: dark colours at once, the light blue for the shot cursor', bg(), '#323232 #009ECE');
   { const r = w.document.documentElement.style; eq2('Nacht: the menu gets the dark background, frame and foreground', ['--sm-page-bg', '--sm-page-frame', '--sm-page-fg'].map(v => r.getPropertyValue(v)).join(' '), '#323232 #454545 #DFDFDF'); }
+  { const r = w.document.documentElement.style; eq2('Nacht: the Guide gets the dark colorInactive (cue names, table lines)', r.getPropertyValue('--sm-page-inactive'), '#9B948D'); }
   // the logo follows through bubble_fn_mode (JavaScript to Bubble element j2bMode)
   const sent = []; w.bubble_fn_mode = v => sent.push(v);
   down(); down(); eq2('logo: Bubble gets light, then dark', sent.join(' '), 'light dark');
   down(); eq2('again: Tag', cm.getLine(ln + 1) + ' ' + bg(), 'Modus: Tag #F9F9F9 #81C7E3');
+  eq2('Tag: the Guide gets the light colorInactive', w.document.documentElement.style.getPropertyValue('--sm-page-inactive'), '#929BA4');
   down(); cm.setCursor({line:ln, ch:3}); tab(); cm.setCursor({line:ln - 1, ch:3}); tab(); down();
   eq2('Language to Italiano: Nacht becomes Notte', cm.getValue().split('\n').find(l => /^Modalità:/.test(l)), 'Modalità: Notte');
   cm.setValue('---\n\nTitle: A\n\n---\n\nAction.'); eq2('no Mode line: Day', bg(), '#F9F9F9 #81C7E3');
