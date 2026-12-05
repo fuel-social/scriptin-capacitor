@@ -2939,7 +2939,17 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // else; on the drop only an .fdx with Final Draft's XML is taken, anything else is ignored (and never opens in the tab)
     var dropBox = document.createElement('div'), dropDepth = 0, dropMsgTimer = null;
     dropBox.className = 'sm-drop';
-    var DROP_TEXT = 'Drop Final Draft file (.fdx) to import';
+    // The invitation, its line below and the language message in the page's language (?lang=), like /fuel and /mp4
+    var DROP_TEXTS = {
+      en:{main:'Drop Final Draft file (.fdx) to import', max:'{n} pages max', replaces:'replaces the current script',
+        language:'Only English, German and Italian<br>scripts can be imported'},
+      de:{main:'Final-Draft-Datei (.fdx) zum Importieren hier ablegen', max:'Max. {n} Seiten', replaces:'ersetzt das aktuelle Skript',
+        language:'Importieren lassen sich nur englische,<br>deutsche und italienische Skripte'},
+      it:{main:'Rilascia qui il file di Final Draft (.fdx) per importarlo', max:'Massimo {n} pagine', replaces:'sostituisce il copione attuale',
+        language:'Si possono importare solo copioni<br>in inglese, tedesco e italiano'}
+    };
+    function dropSay(key){ var T = DROP_TEXTS[uiLang()] || DROP_TEXTS.en; return T[key].replace('{n}', String(MAX_PAGES)); }
+    cm.smDropSay = dropSay;
     dropBox.innerHTML = '<div class="sm-drop-main"></div><div class="sm-drop-sub"></div>';
     host.appendChild(dropBox);
     function dragFiles(e){
@@ -2961,14 +2971,14 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (on) for (var hl = preEnd() + 1, hn = cm.lineCount(); hl < hn && !has; hl++) has = !isBlank(line(hl));
       host.classList.toggle('sm-drop-has', has);
       // the conditions in one smaller line: the page limit, and that a script there will be replaced
-      dropBox.lastChild.textContent = MAX_PAGES + ' pages max' + (has ? ' \u00b7 replaces the current script' : '');
+      dropBox.lastChild.textContent = dropSay('max') + (has ? ' \u00b7 ' + dropSay('replaces') : '');
       if (on){
         var r = host.getBoundingClientRect(), vh = window.innerHeight || 800;
         // centred between the frame lines, in the middle of the part of the editor in the window
         var top = Math.max(r.top, 0), bottom = Math.min(r.bottom, vh);
         dropBox.style.top = ((bottom > top ? (top + bottom) / 2 : vh / 2) - r.top) + 'px';
       }
-      dropBox.firstChild.innerHTML = msg || DROP_TEXT;
+      dropBox.firstChild.innerHTML = msg || dropSay('main');
       host.classList.toggle('sm-drop-msg', !!msg);
       if (msg) dropMsgTimer = setTimeout(function(){ dropShow(false); }, 2600);
     }
@@ -2999,7 +3009,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       dropShow(false);
       (f.text ? f.text() : new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(fr.result); }; fr.readAsText(f); })).then(function(xml){
         var r = importFdx(xml);
-        if (!r.ok && r.reason === 'language') dropShow(true, 'Only English, German and Italian<br>scripts can be imported');
+        if (!r.ok && r.reason === 'language') dropShow(true, dropSay('language'));
       }, function(){});
     }, true);
     // The title page always has an empty line right after the opening --- and right before the closing ---

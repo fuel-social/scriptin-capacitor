@@ -3,7 +3,7 @@
   "private": true,
   "description": "Editor code for scriptin Machine (loaded by the Bubble element htmlCapacitor via jsDelivr)",
   "scripts": {
-    "test": "npm run build && node test/pagination.test.js && node test/editor.test.js && PAGES_STEPS=300 node test/pages.test.js && node test/visual.test.js && node test/mp4.test.js && node test/example.test.js",
+    "test": "npm run build && node test/pagination.test.js && node test/editor.test.js && PAGES_STEPS=300 node test/pages.test.js && node test/visual.test.js && node test/mp4.test.js && node test/example.test.js && node test/i18n.test.js",
     "bench": "node test/bench.js",
     "build": "esbuild src/editor.js --define:BUILD=\\\"$(date -u +%Y%m%d-%H%M%S)\\\" --bundle --format=iife --minify --target=es2019 --legal-comments=none --outfile=capacitor.js && esbuild src/mp4.js --bundle --format=iife --minify --target=es2022 --legal-comments=none --outfile=mp4.js",
     "visual": "node test/visual.test.js",
