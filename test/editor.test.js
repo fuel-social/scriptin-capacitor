@@ -758,6 +758,8 @@ cm.setValue('Action.\n/pdf'); eq2('/pdf inside a paragraph: not a command', /sm-
 // Empty cues get a name on Reformat: the one who spoke before the last speaker, across scenes; one character: that one
 start(',MARIA,\nHallo.\n\n,THOMAS,\nHi.\n\n,,\nWie gehts?\n\n,,\nGut, danke.\n\n.e STREET - DAY\n\n,,\nUnd jetzt?'); reformatAll();
 eq2('Reformat fills empty cues alternately, across a scene change', cm.getValue().split('\n').filter(l => l.startsWith(',')).join(' '), ',MARIA, ,THOMAS, ,MARIA, ,THOMAS, ,MARIA,');
+start(',MARIA,\nHallo.\n\n,THOMAS,\nHi.\n\n,,\nWie gehts?\n\n,,\nGut, danke.');
+eq2('/pdf fills empty cues as Reformat does, the script stays as typed', cm.smPdfLayout().pages.flat().filter(r => r.kind === 'cue').map(r => r.s.trim()).join(' ') + ' | ' + cm.getValue().split('\n').filter(l => l.startsWith(',')).join(' '), 'MARIA THOMAS MARIA THOMAS | ,MARIA, ,THOMAS, ,, ,,');
 start(',ANNA,\nHallo.\n\n,,\nNoch da?'); reformatAll();
 eq2('only one character so far: that one', cm.getValue().split('\n').filter(l => l.startsWith(',')).join(' '), ',ANNA, ,ANNA,');
 start(',,\nHallo?\n\n,ANNA (V.O.),\nJa.\n\n,BEN,\nOkay.\n\n,(O.S.),\nHier.'); reformatAll();

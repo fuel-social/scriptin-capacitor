@@ -938,8 +938,10 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     if (!used) page();
     return doc;
   }
+  // What /pdf lays out: empty cues get names as with Reformat, as in /fdx, /fuel and /mp4 (/txt stays as typed)
+  function pdfLayout(text){ return layout(fillCues(text).text, true); }
   function exportPdf(text){
-    var lay = layout(text, true);
+    var lay = pdfLayout(text);
     return loadPdfKit().then(function(kit){ buildPdf(kit, lay).save(fileName(lay.title)); })
       .catch(function(e){ if (window.console) console.error('scriptin PDF export failed', e); });
   }
@@ -2916,6 +2918,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     cm.smImportFdx = importFdx;
     // for the tests: the Final Draft file /fdx would download
     cm.smFdx = function(){ return writeFdx(fdxDoc(cm.getValue())); };
+    cm.smPdfLayout = function(){ return pdfLayout(cm.getValue()); };
     // While a file is dragged over the window the script steps aside: only the frame lines stay, in colorBlue, with
     // the invitation between them (and, when there is a script, that it will be replaced). Browsers only tell what kind
     // of file it is on the drop, so the invitation shows for any single file the browser does not name as something
