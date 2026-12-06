@@ -712,7 +712,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   }
   // The editor's own /mp4 texts, in the language of the interface like the /fuel texts; {p} is the share done in percent
   var MP4_TEXT = {
-    en:{busy:'Creating video \u2026 {p}\u00a0%', unsupported:'This browser can\u2019t create videos. Try a current version of Chrome, Edge or Safari.', error:'The video couldn\u2019t be created. Type /mp4 to try again.'},
+    en:{busy:'Creating video \u2026 {p}\u00a0%', unsupported:'This browser can\u2019t create videos. Try a current version of Chrome, Edge, or Safari.', error:'The video couldn\u2019t be created. Type /mp4 to try again.'},
     de:{busy:'Video wird erstellt \u2026 {p}\u00a0%', unsupported:'Dieser Browser kann keine Videos erstellen. Versuch es mit einer aktuellen Version von Chrome, Edge oder Safari.', error:'Das Video konnte nicht erstellt werden. Tipp /mp4, um es noch einmal zu versuchen.'},
     it:{busy:'Creazione del video \u2026 {p}\u00a0%', unsupported:'Questo browser non pu\u00f2 creare video. Prova con una versione recente di Chrome, Edge o Safari.', error:'Non \u00e8 stato possibile creare il video. Scrivi /mp4 per riprovare.'}
   };
@@ -2942,7 +2942,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // The invitation, its line below and the language message in the page's language (?lang=), like /fuel and /mp4
     var DROP_TEXTS = {
       en:{main:'Drop Final Draft file (.fdx) to import', max:'{n} pages max', replaces:'replaces the current script',
-        language:'Only English, German and Italian<br>scripts can be imported'},
+        language:'Only English, German, and Italian<br>scripts can be imported'},
       de:{main:'Final-Draft-Datei (.fdx) zum Importieren hier ablegen', max:'Max. {n} Seiten', replaces:'ersetzt das aktuelle Skript',
         language:'Importieren lassen sich nur englische,<br>deutsche und italienische Skripte'},
       it:{main:'Rilascia qui il file di Final Draft (.fdx) per importarlo', max:'Massimo {n} pagine', replaces:'sostituisce il copione attuale',
