@@ -86,13 +86,13 @@ function open(opts){
   e.cm.setValue('');
   eq('empty script, no answer yet: no placeholder', ph(), '');
   e.w.smHostCode('yes');
-  eq('Bubble says yes: the placeholder behind its filled circle, in the language of the page', ph(), '● Il tuo accesso a fuel.social è attivo.');
+  eq('Bubble says yes: the placeholder with its arrow, in the language of the page', ph(), '→ Il tuo accesso a fuel.social è attivo.');
   eq('the yes is kept in this browser for the next visit', e.w.localStorage.getItem('scriptin.capacitor.hostOk'), CODE);
   eq('it is no text of the script', JSON.stringify(e.cm.getValue()), '""');
   e.cm.replaceRange('M', {line:0, ch:0}, null, '+input');
   eq('the first character takes it away', ph() + '|' + e.cm.getValue(), '|M');
   e.cm.setValue('');
-  eq('a script emptied again shows it again', ph(), '● Il tuo accesso a fuel.social è attivo.');
+  eq('a script emptied again shows it again', ph(), '→ Il tuo accesso a fuel.social è attivo.');
   e.cm.setValue(SCRIPT);
   eq('a script with text: none', ph(), '');
   e.cm.setValue('');
@@ -107,13 +107,13 @@ function open(opts){
   const ph = e => { const l = e.w.document.querySelector('.cm-line.sm-ready'); return l ? l.getAttribute('data-ready') : ''; };
   const kept = (code, ok) => w => { w.localStorage.setItem('scriptin.capacitor.hostCode', code); w.localStorage.setItem('scriptin.capacitor.hostOk', ok); w.bubble_fn_hostCode = () => {}; };
   let e = harness({ url: URL0, before: kept(CODE, CODE) });
-  eq('kept yes: the placeholder is there when the editor starts, no answer yet', ph(e) + ' ' + String(e.cm.smHost().ok), '● Your access to fuel.social is active. null');
+  eq('kept yes: the placeholder is there when the editor starts, no answer yet', ph(e) + ' ' + String(e.cm.smHost().ok), '→ Your access to fuel.social is active. null');
   e.w.smHostCode('no');
   eq('this visit\'s answer is no: the placeholder goes', ph(e), '');
   e = harness({ url: URL0, before: kept(CODE, 'otherCode99') });
   eq('a yes kept for another code: no placeholder until Bubble answers', ph(e), '');
   e.w.smHostCode('yes');
-  eq('then Bubble says yes', ph(e), '● Your access to fuel.social is active.');
+  eq('then Bubble says yes', ph(e), '→ Your access to fuel.social is active.');
   e = open({ url: URL0, before: kept(CODE, CODE) });
   eq('kept yes, but the script has text: no placeholder', ph(e), '');
   // /fuel still goes by this visit's answer alone: the first Enter asks for confirmation, the code is checked on the second
