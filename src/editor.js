@@ -168,14 +168,15 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // /fuel: the last save may take this long before publishing; without an answer from Bubble after FUEL_WAIT_MS in all,
   // nothing is locked and Enter tries again
   var FUEL_SAVE_MS = 15000, FUEL_WAIT_MS = 20000;
-  // /fuel is by invitation. A host code comes once with the address (?code=...) and is kept in this browser, together
+  // /fuel needs an access link (the writer's word for it; the link a host sends to followers is the invitation). Its
+  // host code comes once with the address (?code=...) and is kept in this browser, together
   // with a random id of this browser (the device). Both go to Bubble (bubble_fn_hostCode('<code>|<device>'): j2bHostCode
   // on the page scriptin runs host-code-check, which notes the device for the code) and Bubble answers
   // window.smHostCode('yes'|'no'). The server checks the code again when it publishes (publish-on-fuel), so the copy
   // in this browser opens nothing by itself. HOST_MAIL is where a code is asked for
   var HOST_CODE_KEY = 'scriptin.capacitor.hostCode', HOST_DEVICE_KEY = 'scriptin.capacitor.hostDevice';
   var HOST_CODE = /[?&]code=([A-Za-z0-9]{6,40})(?:&|$)/, HOST_STORED = /^[A-Za-z0-9]{6,40}$/, HOST_DEVICE = /^[a-f0-9]{32}$/;
-  var HOST_MAIL = 'info@fuel.social', HOST_MAIL_SUBJECT = 'Host code request';
+  var HOST_MAIL = 'info@fuel.social', HOST_MAIL_SUBJECT = 'Access link request';
   // the code in the address wins over the one kept in this browser (a new invitation replaces the old one)
   function hostCodeFrom(search, stored){
     var m = HOST_CODE.exec(search || '');
@@ -828,8 +829,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       name:'Press Enter again to publish this scene with your name, {author}, but without a title, on fuel.social and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. By pressing Enter again, you accept the [[terms:Terms of Use]] and acknowledge the [[privacy:Privacy Policy]]. Press any other key to cancel. To add a title, open the title page ({keys}).',
       none:'Press Enter again to publish this scene on fuel.social, without a title or your name, and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. By pressing Enter again, you accept the [[terms:Terms of Use]] and acknowledge the [[privacy:Privacy Policy]]. Press any other key to cancel. To add a title and your name, open the title page ({keys}).',
       error:'fuel.social couldn’t be reached. Press Enter to try again.',
-      invite:'Publishing on fuel.social is by invitation. To get a host code, write to [[mail]].',
-      badcode:'This host code isn’t valid. Check your invitation link, or write to [[mail]].'
+      invite:'You need an access link to publish on fuel.social. Ask for one at [[mail]].',
+      badcode:'Your access link isn’t valid. Ask for a new one at [[mail]].'
     },
     de:{
       both:'Drück noch einmal Enter, um «{title}» mit deinem Namen, {author}, auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen.',
@@ -837,8 +838,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       name:'Drück noch einmal Enter, um diese Szene mit deinem Namen, {author}, aber ohne Titel auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen. Den Titel trägst du im Kopfbereich ein ({keys}).',
       none:'Drück noch einmal Enter, um diese Szene ohne Titel und ohne deinen Namen auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen. Titel und Namen trägst du im Kopfbereich ein ({keys}).',
       error:'fuel.social ist nicht erreichbar. Drück Enter, um es noch einmal zu versuchen.',
-      invite:'Auf fuel.social veröffentlichst du auf Einladung. Einen Host-Code bekommst du unter [[mail]].',
-      badcode:'Dieser Host-Code ist nicht gültig. Prüf deinen Einladungslink oder schreib an [[mail]].'
+      invite:'Um auf fuel.social zu veröffentlichen, brauchst du einen eigenen Zugang. Schreib dafür an [[mail]].',
+      badcode:'Dein Zugangslink ist nicht gültig. Schreib für einen neuen an [[mail]].'
     },
     it:{
       both:'Premi di nuovo Invio per pubblicare la scena “{title}” con il tuo nome, {author}, su fuel.social e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premendo di nuovo Invio accetti i [[terms:Termini d’uso]] e prendi atto della [[privacy:Privacy Policy]]. Premi un altro tasto per annullare.',
@@ -846,8 +847,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       name:'Premi di nuovo Invio per pubblicare questa scena con il tuo nome, {author}, ma senza titolo, su fuel.social e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premendo di nuovo Invio accetti i [[terms:Termini d’uso]] e prendi atto della [[privacy:Privacy Policy]]. Premi un altro tasto per annullare. Per aggiungere un titolo, apri il frontespizio ({keys}).',
       none:'Premi di nuovo Invio per pubblicare questa scena su fuel.social, senza titolo e senza il tuo nome, e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premendo di nuovo Invio accetti i [[terms:Termini d’uso]] e prendi atto della [[privacy:Privacy Policy]]. Premi un altro tasto per annullare. Per aggiungere titolo e nome, apri il frontespizio ({keys}).',
       error:'fuel.social non è raggiungibile. Premi Invio per riprovare.',
-      invite:'Su fuel.social si pubblica su invito. Per ricevere un codice host, scrivi a [[mail]].',
-      badcode:'Questo codice host non è valido. Controlla il link d’invito o scrivi a [[mail]].'
+      invite:'Per pubblicare su fuel.social ti serve un link di accesso. Richiedilo a [[mail]].',
+      badcode:'Il tuo link di accesso non è valido. Richiedine uno nuovo a [[mail]].'
     }
   };
   function uiLang(){
@@ -1419,12 +1420,15 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // underlined links that open in a new tab, as below the input on m_join. A link never takes the focus (no Tab stop,
     // a press on it keeps the focus in the editor), so the next Enter still publishes and does not open the link again;
     // the click itself neither moves the cursor nor takes the confirmation away (the block ignores the editor's events)
-    function fuelNote(ln, parts){
+    // bad: a note that says /fuel did not work (no access link, a refused one, fuel.social not reached) is drawn in the
+    // theme's colorRed (--sm-red, which follows the script's mode like the blue); the confirmation stays blue
+    function fuelNote(ln, parts, bad){
       if (!fuelBox){
         fuelBox = document.createElement('div'); fuelBox.className = 'sm-fuel-note'; fuelBox.contentEditable = 'false';
         fuelBox.addEventListener('mousedown', function(e){ if (e.target && e.target.closest && e.target.closest('a')) e.preventDefault(); });
       }
       fuelBox.textContent = '';
+      fuelBox.classList.toggle('sm-fuel-bad', !!bad);
       parts.forEach(function(p){
         if (p.k === 'url'){ var u = document.createElement('span'); u.className = 'sm-fuel-url'; u.textContent = p.s; fuelBox.appendChild(u); }
         else if (p.k === 'link'){
@@ -1449,10 +1453,10 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     }
     function fuelEnter(ln){
       if (locked || fuelSt === 'sending') return;
-      // by invitation: without a host code, or with one the server has refused, the note says so and nothing is sent.
+      // without a host code, or with one the server has refused, the note says so and nothing is sent.
       // A refused code is asked about again meanwhile (it may have been switched on since), for the next Enter
       if (!hostCode || hostOk === false){
-        fuelSt = 'error'; fuelLn = ln; fuelNote(ln, fuelParts(hostCode ? 'badcode' : 'invite'));
+        fuelSt = 'error'; fuelLn = ln; fuelNote(ln, fuelParts(hostCode ? 'badcode' : 'invite'), true);
         if (hostCode) hostAsk(null);
         return;
       }
@@ -1486,7 +1490,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       clearTimeout(fuelTimer);
       if (locked) return;
       cm.setOption('readOnly', false);
-      if (say && fuelLn >= 0 && fuelLn < cm.lineCount()){ fuelSt = 'error'; fuelNote(fuelLn, fuelParts(say === true ? 'error' : say)); }
+      if (say && fuelLn >= 0 && fuelLn < cm.lineCount()){ fuelSt = 'error'; fuelNote(fuelLn, fuelParts(say === true ? 'error' : say), true); }
       else { fuelSt = 'idle'; cm.setBelow(-1, null); }
     }
     // ---- /mp4: the scene typed out as a video (src/mp4.js), downloaded as <title>.mp4 ----
