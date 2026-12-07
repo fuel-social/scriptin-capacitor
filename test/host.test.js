@@ -17,7 +17,9 @@ function open(opts){
   const note = () => { const n = w.document.querySelector('.sm-fuel-note'); return n ? n.textContent : ''; };
   const mail = () => [...w.document.querySelectorAll('.sm-fuel-note a.sm-fuel-link')].map(a => a.textContent + ' ' + a.getAttribute('href') + ' ' + a.tabIndex).join(' | ');
   const bad = () => { const n = w.document.querySelector('.sm-fuel-note'); return !!n && n.classList.contains('sm-fuel-bad'); };
-  return { w, cm, sent, enter, note, mail, bad, ro: () => cm.view.state.readOnly };
+  // the red /fuel line and the red ↵ in the margin: the line's text, and how many marks of how many are red
+  const red = () => [...w.document.querySelectorAll('.cm-line.sm-fuel-bad-line')].map(l => l.textContent).join('|') + ' ' + w.document.querySelectorAll('.sm-cmdmark.sm-fuel-bad').length + '/' + w.document.querySelectorAll('.sm-cmdmark').length;
+  return { w, cm, sent, enter, note, mail, bad, red, ro: () => cm.view.state.readOnly };
 }
 
 // No code at all: /fuel says an access link is needed, with the address to write to, in red; nothing is sent
@@ -29,16 +31,17 @@ function open(opts){
   e.enter();
   eq('no code: Enter on /fuel says an access link is needed', e.note(), 'You need an access link to publish on fuel.social. Ask for one at info@fuel.social.');
   eq('that note is marked as one that did not work (drawn in colorRed)', e.bad(), true);
+  eq('its /fuel line and that line\'s ↵ are red too', e.red(), '/fuel MARA 1/1');
   eq('the address is a mail link with a subject, and takes no Tab stop', e.mail(), 'info@fuel.social mailto:info@fuel.social?subject=Access%20link%20request -1');
   eq('fuel.social in the note is slanted, the mail address is not cut up', [...e.w.document.querySelectorAll('.sm-fuel-note .sm-fuel-url')].map(x => x.textContent).join(','), 'fuel.social');
   e.enter();
   eq('no code: a second Enter sends nothing, the script stays free', e.sent.length + ' ' + e.ro() + ' ' + (e.cm.getValue() === SCRIPT), '0 false true');
   e.cm.setCursor({line:2, ch:0});
-  eq('moving off the line takes the note away', e.note(), '');
+  eq('moving off the line takes the note away, and the red', e.note() + '|' + e.red(), '| 0/1');
   eq('no access link, German', e.cm.smFuelSay('invite', {}, 'de'), 'Um auf fuel.social zu veröffentlichen, brauchst du einen eigenen Zugang. Schreib dafür an info@fuel.social.');
   eq('no access link, Italian', e.cm.smFuelSay('invite', {}, 'it'), 'Per pubblicare su fuel.social ti serve un link di accesso. Richiedilo a info@fuel.social.');
-  eq('refused code in English', e.cm.smFuelSay('badcode', {}, 'en'), 'Your access link isn’t valid. Ask for a new one at info@fuel.social.');
-  eq('refused code in Italian', e.cm.smFuelSay('badcode', {}, 'it'), 'Il tuo link di accesso non è valido. Richiedine uno nuovo a info@fuel.social.');
+  eq('refused code in English', e.cm.smFuelSay('badcode', {}, 'en'), 'Your access link to fuel.social isn’t valid. Ask for a new one at info@fuel.social.');
+  eq('refused code in Italian', e.cm.smFuelSay('badcode', {}, 'it'), 'Il tuo link di accesso a fuel.social non è valido. Richiedine uno nuovo a info@fuel.social.');
   eq('a title with the mail mark stays plain text', e.cm.smFuelSay('both', {title:'[[mail]]', author:'A'}, 'en').indexOf('“[[mail]]”') > 0, true);
 }
 
@@ -51,18 +54,19 @@ function open(opts){
   eq('Bubble is asked when the page has loaded: code|device', asked.join(','), CODE + '|' + h.device);
   eq('until Bubble answers, nothing is known', String(h.ok), 'null');
   e.enter();
-  eq('no answer yet: the first Enter asks for confirmation as before, in blue', /^Drück noch einmal Enter/.test(e.note()) + ' ' + e.bad(), 'true false');
+  eq('no answer yet: the first Enter asks for confirmation as before, in blue', /^Drück noch einmal Enter/.test(e.note()) + ' ' + e.bad() + ' ' + e.red(), 'true false  0/1');
   e.cm.setCursor({line:2, ch:0});
   e.w.smHostCode('no');
   eq('Bubble says no', String(e.cm.smHost().ok), 'false');
   e.enter();
-  eq('refused code: Enter says so (German), in red', e.note() + ' ' + e.bad(), 'Dein Zugangslink ist nicht gültig. Schreib für einen neuen an info@fuel.social. true');
+  eq('refused code: the line and its ↵ are red', e.red(), '/fuel MARA 1/1');
+  eq('refused code: Enter says so (German), in red', e.note() + ' ' + e.bad(), 'Dein Zugang zu fuel.social ist nicht gültig. Schreib für einen neuen an info@fuel.social. true');
   eq('and the code is asked about again', asked.length, 2);
   e.enter();
   eq('refused code: nothing sent', e.sent.length + ' ' + e.ro(), '0 false');
   e.w.smHostCode('yes');
   e.enter();
-  eq('the code is switched on meanwhile: Enter asks for confirmation, blue again', /^Drück noch einmal Enter/.test(e.note()) + ' ' + e.bad(), 'true false');
+  eq('the code is switched on meanwhile: Enter asks for confirmation, blue again (line and ↵ too)', /^Drück noch einmal Enter/.test(e.note()) + ' ' + e.bad() + ' ' + e.red(), 'true false  0/1');
   const before = asked.length;
   e.enter();
   eq('second Enter: the code is asked about once more, nothing sent yet, read only', (asked.length - before) + ' ' + e.sent.length + ' ' + e.ro(), '1 0 true');
@@ -71,7 +75,7 @@ function open(opts){
   e.w.smFueled('no');
   e.enter(); e.enter();
   e.w.smHostCode('no');
-  eq('switched off since: no on the second Enter says so, sends nothing, gives the script back', e.note() + ' ' + e.sent.length + ' ' + e.ro(), 'Dein Zugangslink ist nicht gültig. Schreib für einen neuen an info@fuel.social. 1 false');
+  eq('switched off since: no on the second Enter says so, sends nothing, gives the script back', e.note() + ' ' + e.sent.length + ' ' + e.ro(), 'Dein Zugang zu fuel.social ist nicht gültig. Schreib für einen neuen an info@fuel.social. 1 false');
 }
 
 // An answer that comes after its try has ended sends nothing twice

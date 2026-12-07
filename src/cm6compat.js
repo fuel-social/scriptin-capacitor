@@ -736,10 +736,15 @@ export function createEditor(host, opts){
     hasFocus: function(){ return view.hasFocus; },
     getWrapperElement: function(){ return view.dom; },
     getInputField: function(){ return view.contentDOM; },
-    // show dom as a block below line ln (null: show none)
-    setBelow: function(ln, dom){
+    // show dom as a block below line ln (null: show none); lineCls (optional) is a class the line itself carries
+    // while the block is shown (it goes with the block, the editor's own line classes are not touched)
+    setBelow: function(ln, dom, lineCls){
       var deco = Decoration.none;
-      if (dom && ln >= 0 && ln < doc().lines) deco = Decoration.set([Decoration.widget({widget: new BelowWidget(dom), block: true, side: 1}).range(doc().line(ln + 1).to)]);
+      if (dom && ln >= 0 && ln < doc().lines){
+        var l = doc().line(ln + 1), list = [Decoration.widget({widget: new BelowWidget(dom), block: true, side: 1}).range(l.to)];
+        if (lineCls) list.push(Decoration.line({class: lineCls}).range(l.from));
+        deco = Decoration.set(list, true);
+      }
       operation(function(){ apply({effects: setBelowFx.of(deco)}); });
     },
     setOption: function(name, value){

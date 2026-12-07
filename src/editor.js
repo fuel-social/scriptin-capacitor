@@ -830,7 +830,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       none:'Press Enter again to publish this scene on fuel.social, without a title or your name, and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. By pressing Enter again, you accept the [[terms:Terms of Use]] and acknowledge the [[privacy:Privacy Policy]]. Press any other key to cancel. To add a title and your name, open the title page ({keys}).',
       error:'fuel.social couldn’t be reached. Press Enter to try again.',
       invite:'You need an access link to publish on fuel.social. Ask for one at [[mail]].',
-      badcode:'Your access link isn’t valid. Ask for a new one at [[mail]].'
+      badcode:'Your access link to fuel.social isn’t valid. Ask for a new one at [[mail]].'
     },
     de:{
       both:'Drück noch einmal Enter, um «{title}» mit deinem Namen, {author}, auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen.',
@@ -839,7 +839,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       none:'Drück noch einmal Enter, um diese Szene ohne Titel und ohne deinen Namen auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen. Titel und Namen trägst du im Kopfbereich ein ({keys}).',
       error:'fuel.social ist nicht erreichbar. Drück Enter, um es noch einmal zu versuchen.',
       invite:'Um auf fuel.social zu veröffentlichen, brauchst du einen eigenen Zugang. Schreib dafür an [[mail]].',
-      badcode:'Dein Zugangslink ist nicht gültig. Schreib für einen neuen an [[mail]].'
+      badcode:'Dein Zugang zu fuel.social ist nicht gültig. Schreib für einen neuen an [[mail]].'
     },
     it:{
       both:'Premi di nuovo Invio per pubblicare la scena “{title}” con il tuo nome, {author}, su fuel.social e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premendo di nuovo Invio accetti i [[terms:Termini d’uso]] e prendi atto della [[privacy:Privacy Policy]]. Premi un altro tasto per annullare.',
@@ -848,7 +848,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       none:'Premi di nuovo Invio per pubblicare questa scena su fuel.social, senza titolo e senza il tuo nome, e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premendo di nuovo Invio accetti i [[terms:Termini d’uso]] e prendi atto della [[privacy:Privacy Policy]]. Premi un altro tasto per annullare. Per aggiungere titolo e nome, apri il frontespizio ({keys}).',
       error:'fuel.social non è raggiungibile. Premi Invio per riprovare.',
       invite:'Per pubblicare su fuel.social ti serve un link di accesso. Richiedilo a [[mail]].',
-      badcode:'Il tuo link di accesso non è valido. Richiedine uno nuovo a [[mail]].'
+      badcode:'Il tuo link di accesso a fuel.social non è valido. Richiedine uno nuovo a [[mail]].'
     }
   };
   function uiLang(){
@@ -1421,7 +1421,16 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // a press on it keeps the focus in the editor), so the next Enter still publishes and does not open the link again;
     // the click itself neither moves the cursor nor takes the confirmation away (the block ignores the editor's events)
     // bad: a note that says /fuel did not work (no access link, a refused one, fuel.social not reached) is drawn in the
-    // theme's colorRed (--sm-red, which follows the script's mode like the blue); the confirmation stays blue
+    // theme's colorRed (--sm-red, which follows the script's mode like the blue), and so are its /fuel line and that
+    // line's ↵ in the margin while the note shows; the confirmation stays blue
+    function fuelMark(ln){
+      if (!cmdLayer) return;
+      [].forEach.call(cmdLayer.children, function(el){ el.classList.remove('sm-fuel-bad'); });
+      if (ln < 0) return;
+      for (var k = 0; k < cmdStarts.length; k++) if (cmdStarts[k].line === ln && cmdLayer.children[k]) cmdLayer.children[k].classList.add('sm-fuel-bad');
+    }
+    // takes the note away, and the red with it
+    function fuelClear(){ cm.setBelow(-1, null); fuelMark(-1); }
     function fuelNote(ln, parts, bad){
       if (!fuelBox){
         fuelBox = document.createElement('div'); fuelBox.className = 'sm-fuel-note'; fuelBox.contentEditable = 'false';
@@ -1441,9 +1450,10 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         }
         else fuelBox.appendChild(document.createTextNode(p.s));
       });
-      cm.setBelow(ln, fuelBox);
+      cm.setBelow(ln, fuelBox, bad ? 'sm-fuel-bad-line' : '');
+      fuelMark(bad ? ln : -1);
     }
-    function fuelHide(){ if (fuelSt === 'confirm' || fuelSt === 'error') fuelSt = 'idle'; cm.setBelow(-1, null); }
+    function fuelHide(){ if (fuelSt === 'confirm' || fuelSt === 'error') fuelSt = 'idle'; fuelClear(); }
     function fuelConfirm(ln){
       var sc = fuelScene(cm.getValue());
       var keys = isMac() ? 'Cmd+Option+9' : 'Ctrl+Shift+9';
@@ -1465,7 +1475,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     }
     function fuelSend(ln){
       var role = CMD_FUEL.exec(line(ln))[1].trim(), my = ++fuelTry;
-      fuelSt = 'sending'; fuelLn = ln; cm.setBelow(-1, null);
+      fuelSt = 'sending'; fuelLn = ln; fuelClear();
       cm.setOption('readOnly', true);
       clearTimeout(fuelTimer);
       fuelTimer = setTimeout(function(){ fuelFail(true); }, FUEL_WAIT_MS);
@@ -1491,7 +1501,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (locked) return;
       cm.setOption('readOnly', false);
       if (say && fuelLn >= 0 && fuelLn < cm.lineCount()){ fuelSt = 'error'; fuelNote(fuelLn, fuelParts(say === true ? 'error' : say), true); }
-      else { fuelSt = 'idle'; cm.setBelow(-1, null); }
+      else { fuelSt = 'idle'; fuelClear(); }
     }
     // ---- /mp4: the scene typed out as a video (src/mp4.js), downloaded as <title>.mp4 ----
     // Nothing is published or locked. While the video is made, the share done shows below the /mp4 line (in the place
@@ -1539,7 +1549,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     function lockScript(){
       clearTimeout(fuelTimer);
       if (fuelSt === 'sending' && fuelLn >= 0 && fuelLn < cm.lineCount() && CMD_FUEL.test(line(fuelLn))){ fuelOwn = true; try { put('', {line:fuelLn, ch:0}, {line:fuelLn, ch:line(fuelLn).length}); } finally { fuelOwn = false; } }
-      locked = true; fuelSt = 'locked'; cm.setBelow(-1, null);
+      locked = true; fuelSt = 'locked'; fuelClear();
       lockedText = cm.getValue(); lockedNext = null;
       cm.clearHistory();
       clearTimeout(saveTimer);
