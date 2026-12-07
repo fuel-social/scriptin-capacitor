@@ -921,6 +921,25 @@ eq2('Enter after the / of /Test makes a new line', JSON.stringify(cm.getValue())
   r = imp('long'); eq2('a long script: only the first three pages', r.cut + ' ' + (cm.smPages().full.length + 1), 'true 3');
   eq2('a long script: A4 from the file', pre('Page size'), 'A4'); }
 
+// Enter in an empty script (nothing but empty lines below the title page) does nothing: with the title page hidden the
+// lines would pile up, hidden, above the cursor, and the first letter would land that many lines down
+{
+  const TP = ['---', '', '→ TITLE PAGE', 'Title: ', 'Author: ', '', '→ SETTINGS', 'Page size: A4', 'Language: English', 'Autocomplete: On', 'Mode: Day', '', '---', '', ''].join('\n');
+  cm.setValue(''); cm.setCursor({line:0, ch:0}); enter(); enter(); enter();
+  eq2('empty script: Enter adds nothing', JSON.stringify(cm.getValue()) + ' ' + cm.getCursor().line, '"" 0');
+  cm.setValue(TP); cm.setCursor({line:cm.lastLine(), ch:0});
+  const t0 = cm.getValue(), l0 = cm.getCursor().line;
+  enter(); enter(); enter(); enter();
+  eq2('empty script below a title page: four Enters add nothing, the cursor stays', (cm.getValue() === t0) + ' ' + (cm.getCursor().line === l0), 'true true');
+  type('a');
+  eq2('the first letter then lands on that same line', (cm.getValue() === t0 + 'a') + ' ' + (cm.getCursor().line === l0), 'true true');
+  cm.setValue('\n\n'); cm.setCursor({line:1, ch:0}); enter();
+  eq2('only empty lines: Enter adds nothing either', JSON.stringify(cm.getValue()), '"\\n\\n"');
+  cm.setValue('\nAction.'); cm.setCursor({line:0, ch:0}); enter();
+  eq2('an empty line above the first paragraph: Enter still moves the paragraph down', JSON.stringify(cm.getValue()), '"\\n\\nAction."');
+  cm.setValue('Action.\n\n'); cm.setCursor({line:2, ch:0}); enter();
+  eq2('an empty line below text: Enter still adds a line', JSON.stringify(cm.getValue()), '"Action.\\n\\n\\n"');
+}
 // /fuel, what goes to the server: marked plain text, the script language as en_us/de_de/it_it, title and author
 {
   const tp = '---\n\n→ TITLE PAGE\nTitle: Bottleneck\nAuthor: Fabrizio\n\n→ SETTINGS\nPage size: A4\nLanguage: Deutsch\nAutocomplete: On\nTyping: Standard\nMode: Day\n\n---\n\n';

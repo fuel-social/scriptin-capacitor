@@ -2026,9 +2026,18 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // Enter at the end of a slugline, shot, transition, action or dialogue line starts a new paragraph (an empty line
     // between); in a cue or a parenthetical it moves on to the dialogue; in a note or in the middle of a line it is a plain
     // new line, and Shift+Enter always is one
+    // nothing but empty lines below the title page
+    function scriptEmpty(){
+      for (var k = preEnd() + 1, n = cm.lineCount(); k < n; k++) if (!isBlank(line(k))) return false;
+      return true;
+    }
     function enter(){
       var cur = cm.getCursor(), ln = cur.line, s = line(ln);
       if (isPreLn(ln) && ln < preEnd() && !cm.somethingSelected()){ preStep(ln, true); return; }
+      // An empty script (nothing but empty lines below the title page): Enter does nothing. With the title page hidden,
+      // every empty line of an empty script but the last is hidden too (see viewRanges), so each Enter would leave the
+      // cursor where it is while the lines pile up above it, and the first letter would land that many lines down
+      if (isBlank(s) && ln > preEnd() && !cm.somethingSelected() && scriptEmpty()) return;
       // /pdf, /txt, /fdx or /mp4 alone on a line (its own paragraph) and Enter: the line is emptied again and the file downloads; export
       // commands start with a slash, as a dot or a comma at the start of a line always means formatting
       if (!cm.somethingSelected() && ln > preEnd() && isCmdLn(ln)){
