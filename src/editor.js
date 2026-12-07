@@ -1416,21 +1416,23 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       w.forEach(function(cb){ cb(hostOk); });
       hostHint();
     };
-    // Once Bubble has said yes to the code, an empty script says so where the first letter will go: a placeholder at
-    // the cursor, with the arrow of the title page's headings (in line with them), in the script's own type and in
-    // the inactive colour (grey: it is no heading and no command). It is no text (not saved, not exported, the cursor stays where it is) and goes with the first
+    // Once Bubble has said yes to the code, an empty script says so where the first letter will go: a placeholder in
+    // the script's own type and in the inactive colour (grey, as placeholders are). With the cursor on its line it
+    // stands a space after the cursor; with the cursor elsewhere (in the title page, Cmd+Option+9) it starts where the
+    // cursor was, at the left edge like every other line. It is no text (not saved, not exported, the cursor stays where it is) and goes with the first
     // character typed; a script emptied again shows it again. A yes from the last visit shows it at once (hostKnown),
     // so it is there before anyone types; a no in this visit's answer takes it away again
-    var hintLn = -1;
+    var hintLn = -1, hintCur = false;
     function hostHint(){
-      var ln = -1;
+      var ln = -1, cur = false;
       if ((hostOk === true || (hostOk === null && hostKnown)) && !locked && scriptEmpty()){
         var c = cm.getCursor().line;
-        ln = c > preEnd() ? c : cm.lastLine();
+        cur = c > preEnd();
+        ln = cur ? c : cm.lastLine();
       }
-      if (ln === hintLn) return;
-      hintLn = ln;
-      cm.setLineMark(ln, 'sm-ready', ln < 0 ? null : {'data-ready': '\u2192 ' + fuelSay('ready')});
+      if (ln === hintLn && cur === hintCur) return;
+      hintLn = ln; hintCur = cur;
+      cm.setLineMark(ln, cur ? 'sm-ready sm-ready-cur' : 'sm-ready', ln < 0 ? null : {'data-ready': fuelSay('ready')});
     }
     cm.on('changes', hostHint);
     cm.on('cursorActivity', hostHint);
