@@ -112,6 +112,8 @@
    About text (GTPressuraRegular_21_Index_Body: GT Pressura Regular 21/32), the half leading taken off the gap above;
    not text, not saved, not exported */
 #sm-editor .sm-fuel-note{padding:calc(var(--sm-lh,21px) - 5.5px) 16px 0;font-family:'GTPressuraRegular',sans-serif;font-size:21px;line-height:32px;text-wrap:pretty;color:var(--sm-blue);white-space:normal;user-select:none;cursor:default}
+/* an empty script with a host code Bubble has said yes to: the placeholder right after the cursor (see hostHint); it takes no room */
+#sm-editor .cm-line.sm-ready::before{content:attr(data-ready);position:absolute;color:var(--sm-inactive);white-space:nowrap;pointer-events:none;user-select:none;-webkit-user-select:none}
 /* a /fuel note that says it did not work, its /fuel line and that line's ↵: the theme's colorRed (blue where a theme has none) */
 #sm-editor .sm-fuel-note.sm-fuel-bad{color:var(--sm-red,var(--sm-blue))}
 #sm-editor .cm-line.sm-t-cmd.sm-fuel-bad-line,#sm-editor .sm-scenenum.sm-cmdmark.sm-fuel-bad{color:var(--sm-red,var(--sm-blue))}

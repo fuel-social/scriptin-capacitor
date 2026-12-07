@@ -78,6 +78,28 @@ function open(opts){
   eq('switched off since: no on the second Enter says so, sends nothing, gives the script back', e.note() + ' ' + e.sent.length + ' ' + e.ro(), 'Dein Zugang zu fuel.social ist nicht gültig. Schreib für einen neuen an info@fuel.social. 1 false');
 }
 
+// With a code Bubble has said yes to, an empty script says so in a placeholder on the cursor's line; it is no text and
+// goes with the first character typed
+{
+  const e = open({ url: URL0 + '?code=' + CODE + '&lang=it_it', before: w => { w.bubble_fn_hostCode = () => {}; } });
+  const ph = () => { const l = e.w.document.querySelector('.cm-line.sm-ready'); return l ? l.getAttribute('data-ready') : ''; };
+  e.cm.setValue('');
+  eq('empty script, no answer yet: no placeholder', ph(), '');
+  e.w.smHostCode('yes');
+  eq('Bubble says yes: the placeholder, in the language of the page', ph(), 'Puoi pubblicare su fuel.social.');
+  eq('it is no text of the script', JSON.stringify(e.cm.getValue()), '""');
+  e.cm.replaceRange('M', {line:0, ch:0}, null, '+input');
+  eq('the first character takes it away', ph() + '|' + e.cm.getValue(), '|M');
+  e.cm.setValue('');
+  eq('a script emptied again shows it again', ph(), 'Puoi pubblicare su fuel.social.');
+  e.cm.setValue(SCRIPT);
+  eq('a script with text: none', ph(), '');
+  e.cm.setValue('');
+  e.w.smHostCode('no');
+  eq('Bubble says no: none', ph(), '');
+  eq('the placeholder in English and German', e.cm.smFuelSay('ready', {}, 'en') + ' | ' + e.cm.smFuelSay('ready', {}, 'de'), 'You can publish on fuel.social. | Du kannst auf fuel.social veröffentlichen.');
+}
+
 // An answer that comes after its try has ended sends nothing twice
 {
   const asked = [];

@@ -24,6 +24,7 @@ var noHistory = Annotation.define();      // changes that do not go into the und
 var setHidden = StateEffect.define();     // the collapsed (hidden) ranges, given anew
 var redraw = StateEffect.define();        // line classes or tokens changed: draw the visible lines again
 var setBelowFx = StateEffect.define();    // the block shown below one line (or none), given anew
+var setLineMarkFx = StateEffect.define(); // a class and attributes one line carries (or none), given anew
 
 // A block of the editor's own below a line (the /fuel confirmation): not text, not saved, not selectable
 class BelowWidget extends WidgetType {
@@ -36,6 +37,17 @@ var belowField = StateField.define({
   create: function(){ return Decoration.none; },
   update: function(v, tr){
     for (var i = 0; i < tr.effects.length; i++) if (tr.effects[i].is(setBelowFx)) return tr.effects[i].value;
+    return tr.docChanged ? v.map(tr.changes) : v;
+  },
+  provide: function(f){ return EditorView.decorations.from(f); }
+});
+
+// One line marked by the editor with a class and attributes of its own (the placeholder of an empty script): not text,
+// and apart from the editor's line classes
+var lineMarkField = StateField.define({
+  create: function(){ return Decoration.none; },
+  update: function(v, tr){
+    for (var i = 0; i < tr.effects.length; i++) if (tr.effects[i].is(setLineMarkFx)) return tr.effects[i].value;
     return tr.docChanged ? v.map(tr.changes) : v;
   },
   provide: function(f){ return EditorView.decorations.from(f); }
@@ -636,6 +648,7 @@ export function createEditor(host, opts){
       EditorState.transactionFilter.of(filter),
       hiddenField,
       belowField,
+      lineMarkField,
       drawPlugin,
       Prec.lowest(wrapperDecos),
       update,
@@ -746,6 +759,12 @@ export function createEditor(host, opts){
         deco = Decoration.set(list, true);
       }
       operation(function(){ apply({effects: setBelowFx.of(deco)}); });
+    },
+    // give line ln a class and attributes of the editor's own (ln < 0: none)
+    setLineMark: function(ln, cls, attrs){
+      var deco = Decoration.none;
+      if (ln >= 0 && ln < doc().lines) deco = Decoration.set([Decoration.line({class: cls, attributes: attrs || {}}).range(doc().line(ln + 1).from)]);
+      operation(function(){ apply({effects: setLineMarkFx.of(deco)}); });
     },
     setOption: function(name, value){
       if (name === 'readOnly') apply({effects: readOnlyComp.reconfigure(EditorState.readOnly.of(!!value))});
