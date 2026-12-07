@@ -174,7 +174,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // on the page scriptin runs host-code-check, which notes the device for the code) and Bubble answers
   // window.smHostCode('yes'|'no'). The server checks the code again when it publishes (publish-on-fuel), so the copy
   // in this browser opens nothing by itself. HOST_MAIL is where a code is asked for
-  var HOST_CODE_KEY = 'scriptin.capacitor.hostCode', HOST_DEVICE_KEY = 'scriptin.capacitor.hostDevice';
+  var HOST_CODE_KEY = 'scriptin.capacitor.hostCode', HOST_DEVICE_KEY = 'scriptin.capacitor.hostDevice', HOST_OK_KEY = 'scriptin.capacitor.hostOk';
   var HOST_CODE = /[?&]code=([A-Za-z0-9]{6,40})(?:&|$)/, HOST_STORED = /^[A-Za-z0-9]{6,40}$/, HOST_DEVICE = /^[a-f0-9]{32}$/;
   var HOST_MAIL = 'info@fuel.social', HOST_MAIL_SUBJECT = 'Access link request';
   // the code in the address wins over the one kept in this browser (a new invitation replaces the old one)
@@ -1389,7 +1389,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // ---- Host code (see HOST_CODE_KEY) ----
     // hostOk: null until Bubble has answered, then true or false. The code is asked about once when the page has loaded
     // (that is when a new device is noted for it) and again on every /fuel
-    var hostCode = '', hostDevice = '', hostOk = null, hostWait = [], hostTimer = null, hostTries = 0;
+    // hostKnown: Bubble said yes to this very code the last time (kept in this browser as HOST_OK_KEY). It only lets the
+    // placeholder of an empty script show at once, before the answer of this visit is in; /fuel goes by hostOk alone
+    var hostCode = '', hostDevice = '', hostOk = null, hostKnown = false, hostWait = [], hostTimer = null, hostTries = 0;
     (function(){
       var stored = '';
       try { stored = window.localStorage.getItem(HOST_CODE_KEY) || ''; } catch (e){}
@@ -1397,6 +1399,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (hostCode && hostCode !== stored){ try { window.localStorage.setItem(HOST_CODE_KEY, hostCode); } catch (e){} }
       try { hostDevice = window.localStorage.getItem(HOST_DEVICE_KEY) || ''; } catch (e){}
       if (!HOST_DEVICE.test(hostDevice)){ hostDevice = hostDeviceNew(); try { window.localStorage.setItem(HOST_DEVICE_KEY, hostDevice); } catch (e){} }
+      try { hostKnown = !!hostCode && window.localStorage.getItem(HOST_OK_KEY) === hostCode; } catch (e){}
     })();
     // Asks Bubble about the code; cb (if any) gets true or false with the answer. False when Bubble cannot be asked
     // (the bridge is not there, or not yet); cb then stays in line for the next answer
@@ -1408,23 +1411,26 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     }
     window.smHostCode = function(ok){
       hostOk = String(ok).trim() === 'yes';
+      try { if (hostOk && hostCode) window.localStorage.setItem(HOST_OK_KEY, hostCode); else window.localStorage.removeItem(HOST_OK_KEY); } catch (e){}
       var w = hostWait; hostWait = [];
       w.forEach(function(cb){ cb(hostOk); });
       hostHint();
     };
-    // Once Bubble has said yes to the code, an empty script says so where the first letter will go: a placeholder right
-    // after the cursor, in the script's own type, in the inactive colour. It is no text (not saved, not exported, the
-    // cursor stays where it is) and goes with the first character typed; a script emptied again shows it again
+    // Once Bubble has said yes to the code, an empty script says so where the first letter will go: a placeholder a
+    // space after the cursor, with the arrow of the title page's headings, in the script's own type and in blue (the
+    // colour of /fuel). It is no text (not saved, not exported, the cursor stays where it is) and goes with the first
+    // character typed; a script emptied again shows it again. A yes from the last visit shows it at once (hostKnown),
+    // so it is there before anyone types; a no in this visit's answer takes it away again
     var hintLn = -1;
     function hostHint(){
       var ln = -1;
-      if (hostOk === true && !locked && scriptEmpty()){
+      if ((hostOk === true || (hostOk === null && hostKnown)) && !locked && scriptEmpty()){
         var c = cm.getCursor().line;
         ln = c > preEnd() ? c : cm.lastLine();
       }
       if (ln === hintLn) return;
       hintLn = ln;
-      cm.setLineMark(ln, 'sm-ready', ln < 0 ? null : {'data-ready': fuelSay('ready')});
+      cm.setLineMark(ln, 'sm-ready', ln < 0 ? null : {'data-ready': '\u2192 ' + fuelSay('ready')});
     }
     cm.on('changes', hostHint);
     cm.on('cursorActivity', hostHint);
@@ -2537,6 +2543,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // has exactly its size and place and moves with the text while the page scrolls (Safari scrolls smoothly). With
     // inView, nothing happens while the cursor is outside the window (the page is not scrolled to it)
     function pulseCursor(inView){
+      // not over the placeholder of an empty script (see hostHint): the cursor is where the eye already is
+      if (hintLn >= 0) return;
       var cur = cm.cursorElement();
       if (!cur) return;
       if (inView){ var r = cur.getBoundingClientRect(); if (!r.height || r.bottom <= 0 || r.top >= (window.innerHeight || 0)) return; }
@@ -3683,6 +3691,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     refresh(); // the text from this browser is hidden and coloured at once too
     measureBand();
     paginatePages();
+    hostHint(); // a yes from the last visit: the placeholder of an empty script is there at once
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ cm.refresh(); measureBand(); placePages(); });
     // The italic face only loads once italic text is drawn; until then the browser measures a fallback, so load it up front
     // and measure again, or lines with *italic* would wrap differently from the printed page

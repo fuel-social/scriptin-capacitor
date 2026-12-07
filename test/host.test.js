@@ -86,18 +86,39 @@ function open(opts){
   e.cm.setValue('');
   eq('empty script, no answer yet: no placeholder', ph(), '');
   e.w.smHostCode('yes');
-  eq('Bubble says yes: the placeholder, in the language of the page', ph(), 'Puoi pubblicare su fuel.social.');
+  eq('Bubble says yes: the placeholder with its arrow, in the language of the page', ph(), '→ Puoi pubblicare su fuel.social.');
+  eq('the yes is kept in this browser for the next visit', e.w.localStorage.getItem('scriptin.capacitor.hostOk'), CODE);
   eq('it is no text of the script', JSON.stringify(e.cm.getValue()), '""');
   e.cm.replaceRange('M', {line:0, ch:0}, null, '+input');
   eq('the first character takes it away', ph() + '|' + e.cm.getValue(), '|M');
   e.cm.setValue('');
-  eq('a script emptied again shows it again', ph(), 'Puoi pubblicare su fuel.social.');
+  eq('a script emptied again shows it again', ph(), '→ Puoi pubblicare su fuel.social.');
   e.cm.setValue(SCRIPT);
   eq('a script with text: none', ph(), '');
   e.cm.setValue('');
   e.w.smHostCode('no');
-  eq('Bubble says no: none', ph(), '');
+  eq('Bubble says no: none, and the kept yes is gone', ph() + '|' + e.w.localStorage.getItem('scriptin.capacitor.hostOk'), '|null');
   eq('the placeholder in English and German', e.cm.smFuelSay('ready', {}, 'en') + ' | ' + e.cm.smFuelSay('ready', {}, 'de'), 'You can publish on fuel.social. | Du kannst auf fuel.social veröffentlichen.');
+}
+
+// A yes from the last visit shows the placeholder at once, before this visit's answer is in; a no takes it away. A yes
+// kept for another code does not count
+{
+  const ph = e => { const l = e.w.document.querySelector('.cm-line.sm-ready'); return l ? l.getAttribute('data-ready') : ''; };
+  const kept = (code, ok) => w => { w.localStorage.setItem('scriptin.capacitor.hostCode', code); w.localStorage.setItem('scriptin.capacitor.hostOk', ok); w.bubble_fn_hostCode = () => {}; };
+  let e = harness({ url: URL0, before: kept(CODE, CODE) });
+  eq('kept yes: the placeholder is there when the editor starts, no answer yet', ph(e) + ' ' + String(e.cm.smHost().ok), '→ You can publish on fuel.social. null');
+  e.w.smHostCode('no');
+  eq('this visit\'s answer is no: the placeholder goes', ph(e), '');
+  e = harness({ url: URL0, before: kept(CODE, 'otherCode99') });
+  eq('a yes kept for another code: no placeholder until Bubble answers', ph(e), '');
+  e.w.smHostCode('yes');
+  eq('then Bubble says yes', ph(e), '→ You can publish on fuel.social.');
+  e = open({ url: URL0, before: kept(CODE, CODE) });
+  eq('kept yes, but the script has text: no placeholder', ph(e), '');
+  // /fuel still goes by this visit's answer alone: the first Enter asks for confirmation, the code is checked on the second
+  e.enter();
+  eq('kept yes does not stand in for the answer at /fuel', /^Press Enter again/.test(e.note()) + ' ' + String(e.cm.smHost().ok), 'true null');
 }
 
 // An answer that comes after its try has ended sends nothing twice
