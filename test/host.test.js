@@ -1,0 +1,110 @@
+// /fuel is by invitation: the host code from the address (?code=...) or from this browser, the device id, what Bubble
+// is asked (bubble_fn_hostCode) and what the editor does with its answer (window.smHostCode). Run with: npm test
+const harness = require('./harness');
+let fails = 0;
+function eq(label, got, want){ const ok = got === want; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + label + (ok ? '' : ' -> ' + JSON.stringify(got) + '   wanted ' + JSON.stringify(want))); }
+const URL0 = 'https://fuel.social/version-test/scriptin';
+const SCRIPT = '.i HOUSE - DAY\n\nShe waits.\n\n/fuel MARA';
+const CODE = 'k7Qm2xVp9T';
+// one editor with its helpers: enter() on the /fuel line, the note below it, what went to Bubble
+function open(opts){
+  const { w, cm } = harness(opts);
+  const sent = [];
+  w.bubble_fn_fuel = v => sent.push(JSON.parse(v));
+  cm.smSync.ready = cb => cb('t'.repeat(32));
+  cm.setValue(SCRIPT);
+  const enter = () => { cm.setCursor({line:4, ch:10}); cm.triggerOnKeyDown({ type:'keydown', keyCode:13, key:'Enter', preventDefault(){}, stopPropagation(){} }); };
+  const note = () => { const n = w.document.querySelector('.sm-fuel-note'); return n ? n.textContent : ''; };
+  const mail = () => [...w.document.querySelectorAll('.sm-fuel-note a.sm-fuel-link')].map(a => a.textContent + ' ' + a.getAttribute('href') + ' ' + a.tabIndex).join(' | ');
+  return { w, cm, sent, enter, note, mail, ro: () => cm.view.state.readOnly };
+}
+
+// No code at all: /fuel says it is by invitation, with the address to write to; nothing is sent
+{
+  const e = open({ url: URL0 });
+  const h = e.cm.smHost();
+  eq('no code: none kept', h.code + '|' + e.w.localStorage.getItem('scriptin.capacitor.hostCode'), '|null');
+  eq('the device id is made once and kept in this browser', /^[a-f0-9]{32}$/.test(h.device) + ' ' + (e.w.localStorage.getItem('scriptin.capacitor.hostDevice') === h.device), 'true true');
+  e.enter();
+  eq('no code: Enter on /fuel says it is by invitation', e.note(), 'Publishing on fuel.social is by invitation. To get a host code, write to info@fuel.social.');
+  eq('the address is a mail link with a subject, and takes no Tab stop', e.mail(), 'info@fuel.social mailto:info@fuel.social?subject=Host%20code%20request -1');
+  eq('fuel.social in the note is slanted, the mail address is not cut up', [...e.w.document.querySelectorAll('.sm-fuel-note .sm-fuel-url')].map(x => x.textContent).join(','), 'fuel.social');
+  e.enter();
+  eq('no code: a second Enter sends nothing, the script stays free', e.sent.length + ' ' + e.ro() + ' ' + (e.cm.getValue() === SCRIPT), '0 false true');
+  e.cm.setCursor({line:2, ch:0});
+  eq('moving off the line takes the note away', e.note(), '');
+  eq('invitation in German', e.cm.smFuelSay('invite', {}, 'de'), 'Auf fuel.social veröffentlichst du auf Einladung. Einen Host-Code bekommst du unter info@fuel.social.');
+  eq('invitation in Italian', e.cm.smFuelSay('invite', {}, 'it'), 'Su fuel.social si pubblica su invito. Per ricevere un codice host, scrivi a info@fuel.social.');
+  eq('refused code in English', e.cm.smFuelSay('badcode', {}, 'en'), 'This host code isn’t valid. Check your invitation link, or write to info@fuel.social.');
+  eq('refused code in Italian', e.cm.smFuelSay('badcode', {}, 'it'), 'Questo codice host non è valido. Controlla il link d’invito o scrivi a info@fuel.social.');
+  eq('a title with the mail mark stays plain text', e.cm.smFuelSay('both', {title:'[[mail]]', author:'A'}, 'en').indexOf('“[[mail]]”') > 0, true);
+}
+
+// The code comes with the address: kept in this browser, Bubble is asked at once with the device id; no, then yes
+{
+  const asked = [];
+  const e = open({ url: URL0 + '?code=' + CODE + '&lang=de_de', before: w => { w.bubble_fn_hostCode = v => asked.push(v); } });
+  const h = e.cm.smHost();
+  eq('code from the address: kept in this browser', h.code + '|' + e.w.localStorage.getItem('scriptin.capacitor.hostCode'), CODE + '|' + CODE);
+  eq('Bubble is asked when the page has loaded: code|device', asked.join(','), CODE + '|' + h.device);
+  eq('until Bubble answers, nothing is known', String(h.ok), 'null');
+  e.enter();
+  eq('no answer yet: the first Enter asks for confirmation as before', /^Drück noch einmal Enter/.test(e.note()), true);
+  e.cm.setCursor({line:2, ch:0});
+  e.w.smHostCode('no');
+  eq('Bubble says no', String(e.cm.smHost().ok), 'false');
+  e.enter();
+  eq('refused code: Enter says so (German)', e.note(), 'Dieser Host-Code ist nicht gültig. Prüf deinen Einladungslink oder schreib an info@fuel.social.');
+  eq('and the code is asked about again', asked.length, 2);
+  e.enter();
+  eq('refused code: nothing sent', e.sent.length + ' ' + e.ro(), '0 false');
+  e.w.smHostCode('yes');
+  e.enter();
+  eq('the code is switched on meanwhile: Enter asks for confirmation', /^Drück noch einmal Enter/.test(e.note()), true);
+  const before = asked.length;
+  e.enter();
+  eq('second Enter: the code is asked about once more, nothing sent yet, read only', (asked.length - before) + ' ' + e.sent.length + ' ' + e.ro(), '1 0 true');
+  e.w.smHostCode('yes');
+  eq('yes: the scene goes to Bubble with the code', e.sent.length + ' ' + (e.sent[0] || {}).code + ' ' + (e.sent[0] || {}).role, '1 ' + CODE + ' MARA');
+  e.w.smFueled('no');
+  e.enter(); e.enter();
+  e.w.smHostCode('no');
+  eq('switched off since: no on the second Enter says so, sends nothing, gives the script back', e.note() + ' ' + e.sent.length + ' ' + e.ro(), 'Dieser Host-Code ist nicht gültig. Prüf deinen Einladungslink oder schreib an info@fuel.social. 1 false');
+}
+
+// An answer that comes after its try has ended sends nothing twice
+{
+  const asked = [];
+  const e = open({ url: URL0 + '?code=' + CODE, before: w => { w.bubble_fn_hostCode = v => asked.push(v); } });
+  e.w.smHostCode('yes');
+  e.enter(); e.enter();
+  e.w.smFueled('no');
+  e.enter(); e.enter();
+  e.w.smHostCode('yes');
+  eq('two tries, one answer: sent once', e.sent.length, 1);
+}
+
+// The code kept in this browser is used without one in the address; a new one in the address replaces it; a
+// malformed one is not taken
+{
+  const keep = w => w.localStorage.setItem('scriptin.capacitor.hostCode', 'oldCode123');
+  let e = open({ url: URL0, before: keep });
+  eq('kept code, none in the address', e.cm.smHost().code, 'oldCode123');
+  // a page without the bridge (no j2bHostCode): the scene is sent at once with the code, the server decides
+  e.enter(); e.enter();
+  eq('no bridge: sent at once with the code', e.sent.length + ' ' + (e.sent[0] || {}).code, '1 oldCode123');
+  e = open({ url: URL0 + '?lang=en_us&code=' + CODE, before: keep });
+  eq('a new code in the address replaces the kept one', e.cm.smHost().code + '|' + e.w.localStorage.getItem('scriptin.capacitor.hostCode'), CODE + '|' + CODE);
+  e = open({ url: URL0 + '?code=ab', before: keep });
+  eq('a code that is too short is not taken', e.cm.smHost().code, 'oldCode123');
+  e = open({ url: URL0 + '?code=abc%20def1', before: keep });
+  eq('nor one with other characters', e.cm.smHost().code, 'oldCode123');
+  e = open({ url: URL0 + '?barcode=' + CODE });
+  eq('another parameter that ends in code is not the code', e.cm.smHost().code, '');
+  const dev = e.cm.smHost().device;
+  e = open({ url: URL0, before: w => w.localStorage.setItem('scriptin.capacitor.hostDevice', dev) });
+  eq('the device id stays the same on the next visit', e.cm.smHost().device, dev);
+}
+
+console.log(fails ? fails + ' FAILED' : 'all passed');
+process.exit(fails ? 1 : 0);

@@ -18,6 +18,8 @@ To release a change: run `npm test` (it builds `capacitor.js` first), commit, pu
 
 `npm test` runs the pagination tests, the editor tests (simulated keys in jsdom) and a random edit test (`test/pages.test.js`): hundreds of random edits on a long script, after each one the incremental page count, line classes, hidden runs, cue and slugline index and export command marks must equal a full recomputation.
 
+`test/host.test.js` covers the host code: /fuel is by invitation. The code comes once with the address (`?code=...`), is kept in this browser with a random device id, and Bubble is asked about it through `bubble_fn_hostCode('<code>|<device>')` (j2bHostCode on the page scriptin runs `host-code-check` and answers `window.smHostCode('yes'|'no')`) when the page has loaded and again on every /fuel; the scene goes to `publish-on-fuel` with the code, which checks it once more. Without a code, or with a refused one, the note below the /fuel line says so and nothing is sent.
+
 `npm run mp4` (also part of `npm test`) types /mp4 in a real Chromium, renders a one page scene and checks the download (H.264, 1080 x 1920, 30 fps, its length); `MP4_OUT=<folder>` keeps the video and a few frames.
 
 `npm run visual` (also part of `npm test`) opens the editor in a real Chromium (Playwright) and measures every colour band and the cursor in many situations (selections over sluglines, shots, transitions, cues, several rows, emphasis): same height and top in every row, on whole device pixels, one piece per row, the text always above the bands. A release only goes out when it passes.

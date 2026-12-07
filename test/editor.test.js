@@ -1,5 +1,6 @@
 // Simulated typing in a jsdom CodeMirror: completion, Tab, Reformat. Run with: npm test
-const { w, cm } = require('./harness')();
+// a host code is kept in this browser, so /fuel publishes (test/host.test.js has the cases without one)
+const { w, cm } = require('./harness')({ before: w => w.localStorage.setItem('scriptin.capacitor.hostCode', 'k7Qm2xVp9T') });
 setTimeout(main, 100);
 function main(){
 const type = cm.type;
@@ -1016,7 +1017,7 @@ let mp4Check = () => {};// /mp4: the scene typed out as a video. What it types (
   cm.setCursor({line:4, ch:10}); enter(); enter();
   eq2('second Enter: sent to Bubble', sent.length, 1);
   const pl = JSON.parse(sent[0] || '{}');
-  eq2('the six values', [pl.token, pl.role, pl.scene_text, pl.language, pl.title, pl.author].join('|'), 't'.repeat(32) + '|MARA|S INT. HOUSE - DAY\nA She waits.|en_us||');
+  eq2('the six values and the host code', [pl.token, pl.role, pl.scene_text, pl.language, pl.title, pl.author, pl.code].join('|'), 't'.repeat(32) + '|MARA|S INT. HOUSE - DAY\nA She waits.|en_us|||k7Qm2xVp9T');
   eq2('while publishing: read only, no confirmation', ro() + ' ' + JSON.stringify(note()), 'true ""');
   cm.replaceRange('x', {line:2, ch:0}, null, '+input'); eq2('while publishing: the text cannot change', cm.getValue(), script);
   w.smFueled('no');
