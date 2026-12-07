@@ -829,7 +829,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       name:'Press Enter again to publish this scene with your name, {author}, but without a title, on fuel.social and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. By pressing Enter again, you accept the [[terms:Terms of Use]] and acknowledge the [[privacy:Privacy Policy]]. Press any other key to cancel. To add a title, open the title page ({keys}).',
       none:'Press Enter again to publish this scene on fuel.social, without a title or your name, and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. By pressing Enter again, you accept the [[terms:Terms of Use]] and acknowledge the [[privacy:Privacy Policy]]. Press any other key to cancel. To add a title and your name, open the title page ({keys}).',
       error:'fuel.social couldn’t be reached. Press Enter to try again.',
-      ready:'You can publish on fuel.social.',
+      ready:'Your access to fuel.social is active.',
       invite:'You need an access link to publish on fuel.social. Ask for one at [[mail]].',
       badcode:'Your access link to fuel.social isn’t valid. Ask for a new one at [[mail]].'
     },
@@ -839,7 +839,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       name:'Drück noch einmal Enter, um diese Szene mit deinem Namen, {author}, aber ohne Titel auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen. Den Titel trägst du im Kopfbereich ein ({keys}).',
       none:'Drück noch einmal Enter, um diese Szene ohne Titel und ohne deinen Namen auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen. Titel und Namen trägst du im Kopfbereich ein ({keys}).',
       error:'fuel.social ist nicht erreichbar. Drück Enter, um es noch einmal zu versuchen.',
-      ready:'Du kannst auf fuel.social veröffentlichen.',
+      ready:'Dein Zugang zu fuel.social ist aktiv.',
       invite:'Um auf fuel.social zu veröffentlichen, brauchst du einen eigenen Zugang. Schreib dafür an [[mail]].',
       badcode:'Dein Zugang zu fuel.social ist nicht gültig. Schreib für einen neuen an [[mail]].'
     },
@@ -849,7 +849,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       name:'Premi di nuovo Invio per pubblicare questa scena con il tuo nome, {author}, ma senza titolo, su fuel.social e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premendo di nuovo Invio accetti i [[terms:Termini d’uso]] e prendi atto della [[privacy:Privacy Policy]]. Premi un altro tasto per annullare. Per aggiungere un titolo, apri il frontespizio ({keys}).',
       none:'Premi di nuovo Invio per pubblicare questa scena su fuel.social, senza titolo e senza il tuo nome, e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premendo di nuovo Invio accetti i [[terms:Termini d’uso]] e prendi atto della [[privacy:Privacy Policy]]. Premi un altro tasto per annullare. Per aggiungere titolo e nome, apri il frontespizio ({keys}).',
       error:'fuel.social non è raggiungibile. Premi Invio per riprovare.',
-      ready:'Puoi pubblicare su fuel.social.',
+      ready:'Il tuo accesso a fuel.social è attivo.',
       invite:'Per pubblicare su fuel.social ti serve un link di accesso. Richiedilo a [[mail]].',
       badcode:'Il tuo link di accesso a fuel.social non è valido. Richiedine uno nuovo a [[mail]].'
     }
