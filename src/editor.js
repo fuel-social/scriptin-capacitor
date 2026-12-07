@@ -1416,9 +1416,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       w.forEach(function(cb){ cb(hostOk); });
       hostHint();
     };
-    // Once Bubble has said yes to the code, an empty script says so where the first letter will go: a placeholder a
-    // space after the cursor, with the arrow of the title page's headings, in the script's own type and in blue (the
-    // colour of /fuel). It is no text (not saved, not exported, the cursor stays where it is) and goes with the first
+    // Once Bubble has said yes to the code, an empty script says so where the first letter will go: a placeholder at
+    // the cursor, with the arrow of the title page's headings (in line with them), in the script's own type and in
+    // blue (the colour of /fuel). It is no text (not saved, not exported, the cursor stays where it is) and goes with the first
     // character typed; a script emptied again shows it again. A yes from the last visit shows it at once (hostKnown),
     // so it is there before anyone types; a no in this visit's answer takes it away again
     var hintLn = -1;
