@@ -18,8 +18,11 @@ export var LOOK = {
   // row height in px by element: S slugline, A action, D dialogue, P parenthetical, C cue, H shot, T transition
   LINES: {S:52, A:52, D:52, P:52, C:52, H:52, T:52},
   BAND: 54,              // height of every coloured band (slugline bar, cue box, shot and transition blocks) and the cursor: the same everywhere, centred on its row (it may reach past a 52 px row)
-  X: 96,                  // left edge of the text
-  TEXT_W: 820,            // width of the text column (TikTok's buttons sit on the right)
+  X: 162,                 // left edge of the text
+  // width of the text column. With its bars (12 px on each side) the column is 780 px wide and stands in the middle:
+  // 150 px stay free on each side, for TikTok's buttons on the right and for tall phones that cut the sides off
+  // (Substack fills the height and loses about 100 px on each side)
+  TEXT_W: 756,
   CURSOR_W: 4,            // width of the cursor
   TOP: 260,               // first row (below TikTok's top bar)
   MAX_Y: 1240,            // the row being typed stays above this line (TikTok's caption sits below it)

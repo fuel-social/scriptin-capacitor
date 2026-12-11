@@ -94,7 +94,8 @@ const server = http.createServer((req, res) => {
     // No hairline inside a slugline bar in any frame: one column through the bars (right of the text, inside the
     // bar), every pixel of it read; between two dark runs there must be no light gap of one to three pixels
     try {
-      const col = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', 'crop=2:1920:904:0', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 28 });
+      // x 920: past the text column (it ends at 918) and inside the bar (it ends at 930)
+      const col = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', 'crop=2:1920:920:0', '-f', 'rawvideo', '-pix_fmt', 'gray', '-'], { maxBuffer: 1 << 28 });
       let seams = 0, frames = 0;
       for (let f = 0; f + 3840 <= col.length; f += 3840, frames++){
         let lastDark = -100, seam = false;
