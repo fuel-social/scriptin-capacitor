@@ -29,24 +29,24 @@ export var LOOK = {
   GAP: 52,               // space between two elements (a whole row)
   GAP_SCENE: 78,          // space before a slugline or a shot that follows other text (one and a half rows)
   SCROLL: 0.14,           // how quickly the view follows (share of the distance per frame)
-  CPS: 26,                // characters per second in action and dialogue
+  CPS: 32.5,              // characters per second in action and dialogue
   FAST: 1.8,              // sluglines, cues, shots and transitions are typed this much faster
   JITTER: 0.4,            // each character takes between 1 - JITTER and 1 + JITTER of its time
   DRIFT: 0.2,             // the typing speed drifts from word to word between 1 - DRIFT and 1 + DRIFT of CPS
   VARY: 0.3,              // every pause lasts between 1 - VARY and 1 + VARY of its length
-  PAUSE_SENTENCE: 0.35,   // after . ? ! (seconds)
-  PAUSE_COMMA: 0.12,      // after , ; : and a dash
-  PAUSE_ELEMENT: 0.45,    // before the next element
-  PAUSE_CUE: 0.25,        // between a cue and its dialogue
+  PAUSE_SENTENCE: 0.28,   // after . ? ! (seconds)
+  PAUSE_COMMA: 0.096,     // after , ; : and a dash
+  PAUSE_ELEMENT: 0.36,    // before the next element
+  PAUSE_CUE: 0.2,         // between a cue and its dialogue
   // Pauses inside a sentence (action, dialogue, parentheticals; in sluglines, shots and transitions LIGHT of them, no
   // stop to think and no Shift for their capitals; cues stay fluent). The keys are those of a German Mac keyboard
-  PAUSE_WORD: 0.06,       // before every word but the first of an element
+  PAUSE_WORD: 0.048,      // before every word but the first of an element
   LONG_WORD: 8,           // a word of this many characters or more ...
-  PAUSE_LONG: 0.08,       // ... waits this much longer before it
-  PAUSE_SHIFT: 0.08,      // before a character typed with Shift: capitals and ! " $ % & / ( ) = ? * ' ; : _ > §
-  PAUSE_ALT: 0.15,        // before a character typed with Alt (Option): [ ] { } | @ ~ \ \u2013 \u2014 \u2026 \u201e \u201c \u201d \u201a \u2018 \u2019 \u00ab \u00bb \u20ac
+  PAUSE_LONG: 0.064,      // ... waits this much longer before it
+  PAUSE_SHIFT: 0.064,     // before a character typed with Shift: capitals and ! " $ % & / ( ) = ? * ' ; : _ > §
+  PAUSE_ALT: 0.12,        // before a character typed with Alt (Option): [ ] { } | @ ~ \ \u2013 \u2014 \u2026 \u201e \u201c \u201d \u201a \u2018 \u2019 \u00ab \u00bb \u20ac
   THINK: 0.03,            // share of words before which the writer stops to think ...
-  THINK_MIN: 0.3, THINK_MAX: 0.6, // ... for this long (seconds)
+  THINK_MIN: 0.24, THINK_MAX: 0.48, // ... for this long (seconds)
   LIGHT: 0.5,             // share of every pause in sluglines, shots and transitions
   START: 0.8,             // empty page with the cursor before the first letter
   HOLD_OPEN: 6.0,         // the cursor below an open cue stays this long at the end
