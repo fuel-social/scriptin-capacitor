@@ -38,14 +38,15 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // Note: paragraph starting with //, belongs to the element above it; blue, hidden and shown with Cmd+Option+6 (Ctrl+Shift+6).
   // An AI paragraph (an answer to @ai, see AI_PARA) is a note too: never printed, hidden with the notes, a Note in /fdx
   var NOTE = /^(?:\/\/|\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/)/i;
-  // @ai (see the scriptin @ai protocol): three fixed commands. At the end of an action or dialogue paragraph (after a
-  // space or a punctuation mark) @ai notes and @ai versions, alone in a paragraph of its own @ai notes and @ai proof.
-  // Enter sends the script to the relay (AI_URL, a Cloudflare Worker that checks the host code's reads in Bubble and asks
-  // Claude); the answer streams into an AI paragraph below the paragraph (where the command stood for the whole script),
-  // labelled /AI NOTES · 17 left/ and drawn in blue like every note. It never changes the script by itself
+  // @ai (see the scriptin @ai protocol): three fixed commands, each alone in a paragraph of its own like every other
+  // command and element. @ai notes and @ai versions are about the action or dialogue paragraph above them, @ai proof
+  // (and @ai notes with nothing above it) about the whole script. Enter sends the script to the relay (AI_URL, a
+  // Cloudflare Worker that checks the host code's reads in Bubble and asks Claude); the answer streams into an AI
+  // paragraph where the command stood: its label (/AI NOTES · 17 left/), an en dash on a line of its own, the answer,
+  // all in blue like every note. It never changes the script by itself
   var AI_URL = 'https://ai.fuel.social/';
-  var AI_END = ['notes', 'versions'], AI_ALONE = ['notes', 'proof'];
-  var AI_CMD = /@ai (notes|versions|proof)\s*$/, AI_BEFORE = /[\s.,;:!?…"'“”‘’«»)\]–—-]$/;
+  var AI_CMDS = ['notes', 'versions', 'proof'];
+  var AI_CMD = /^@ai (notes|versions|proof)\s*$/;
   // an AI paragraph's label (group 1: the command), and a label with nothing after it yet (the answer is on its way);
   // written in capitals (/AI NOTES · 17 left/), read in any case (earlier answers have /ai notes/)
   var AI_PARA = /^\/ai (notes|versions|proof)(?: ·[^\/]*)?\/\s*/i, AI_WAIT = /^\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/\s*$/i;
@@ -60,8 +61,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     return (dlg && AI_VERSIONS.test(hs) ? (/^\s*\(/.test(s) ? 'sm-t-par' : 'sm-t-dlg') : 'sm-t-act') + ' sm-t-note sm-t-ai';
   }
   var AI_VERSIONS = /^\/ai versions\b/i;
-  // The three versions one below the other, an en dash on a line of its own between them; numbers or dashes Claude puts
-  // in front of them (1. 2. 3., - ...) or between them go. While the answer streams in, what has come so far
+  // The three versions one below the other, an en dash on a line of its own between them (and above the first one, see
+  // aiText); numbers or dashes Claude puts in front of them (1. 2. 3., - ...) or between them go. While the answer
+  // streams in, what has come so far
   function aiVersions(t){
     var out = [], cur = [];
     t.split('\n').forEach(function(l){
@@ -74,8 +76,6 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     if (cur.length) out.push(cur.join('\n'));
     return out.join('\n–\n');
   }
-  // between the label and the answer: the three versions begin on a line of their own, everything else follows the label
-  function aiSep(cmd){ return cmd === 'versions' ? '\n' : ' '; }
   // The answer as it goes into the AI paragraph: no empty lines (they would end the paragraph), no space at either end
   function aiClean(raw){ return raw.replace(/^\s+/, '').replace(/[ \t]*\n\s*/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\s+$/, ''); }
   // An answer cut off at the length limit loses its unfinished last sentence
@@ -495,9 +495,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var s0 = i, ps = [];
       while (i < n && get(i).trim() !== '' && !isMark(get(i))) ps.push(get(i++));
       var h = ps[0], el = {pos:{line:s0, ch:0}, space:SPACE_OTHER, keep:false, split:false, cue:false, brk:false, runs:[], kind:'act'}, d, m;
-      // notes are never printed, and neither is an export command alone in its paragraph, typed out or on its way
+      // notes are never printed, and neither is an export command (or an @ai command) alone in its paragraph, typed out or on its way
       // (/, /p, /pd, /pdf ...): they take no room, so the page limit never keeps one from being written
-      if (NOTE.test(h) || (ps.length === 1 && (CMD_TYPING.test(h) || FUEL_ANY.test(h)))) continue;
+      if (NOTE.test(h) || (ps.length === 1 && (CMD_TYPING.test(h) || FUEL_ANY.test(h) || AI_CMD.test(h)))) continue;
       el.brk = brk; brk = false;
       if ((d = slugDelta(h, L)) >= 0){
         speaker = null;
@@ -732,7 +732,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (s.trim() === '' || isMark(s)){ i++; continue; }
       var j = i;
       while (j < n && get(j).trim() !== '' && !isMark(get(j))) j++;
-      if (!(j === i + 1 && (CMD_EXPORT.test(s) || FUEL_ANY.test(s)))){
+      if (!(j === i + 1 && (CMD_EXPORT.test(s) || FUEL_ANY.test(s) || AI_CMD.test(s)))){
         any = true;
         if (!NOTE.test(s)){
           print = true;
@@ -831,7 +831,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var p = [];
       while (i < lines.length && lines[i].trim() !== '' && !isMark(lines[i])) p.push(lines[i++]);
       var h = p[0], rest = p.slice(1).join(' '), m;
-      if (p.length === 1 && (CMD_TYPING.test(h) || CMD_EXPORT.test(h) || FUEL_ANY.test(h))) continue;
+      if (p.length === 1 && (CMD_TYPING.test(h) || CMD_EXPORT.test(h) || FUEL_ANY.test(h) || AI_CMD.test(h))) continue;
       if (NOTE.test(h) || ACT.test(h)) continue;
       if ((m = h.match(/^\.(IE|EI|I|E)(\s+|$)/i))) add('S', L.slug[m[1].toUpperCase()] + ' ' + h.slice(m[0].length) + ' ' + rest, true);
       else if (SHOT.test(h)) add('H', h.replace(/^\.s\s*/i, '') + ' ' + rest, true);
@@ -952,15 +952,16 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var p = [];
       while (i < lines.length && lines[i].trim() !== '' && !isMark(lines[i])) p.push(lines[i++]);
       var h = p[0], rest = p.slice(1).join(' '), m;
-      if ((CMD_EXPORT.test(h) || FUEL_ANY.test(h)) && p.length === 1) continue;
+      if ((CMD_EXPORT.test(h) || FUEL_ANY.test(h) || AI_CMD.test(h)) && p.length === 1) continue;
       if ((m = h.match(/^\.(IE|EI|I|E)(\s+|$)/i))) add('Scene Heading', L.slug[m[1].toUpperCase()] + ' ' + h.slice(m[0].length) + ' ' + rest, true);
       else if ((m = h.match(/^\.act_(new|end)\s*/i))) add(/new/i.test(m[1]) ? 'New Act' : 'End of Act', h.slice(m[0].length) + ' ' + rest, true);
       else if (SHOT.test(h)) add('Shot', h.replace(/^\.s\s*/i, '') + ' ' + rest, true);
       else if (TRANS.test(h)) add('Transition', h.replace(/^\.t\s*/i, '') + ' ' + rest, true);
       else if (NOTE.test(h)){
         // an AI paragraph is a Note that says which command wrote it: AI NOTES:, AI VERSIONS:, AI PROOF:
-        var am = AI_PARA.exec(h);
-        add('Note', am ? 'AI ' + am[1].toUpperCase() + ': ' + h.slice(am[0].length) + ' ' + rest : h.replace(/^\/\/\s*/, '') + ' ' + rest, false);
+        var am = AI_PARA.exec(h), body = am ? [h.slice(am[0].length)].concat(p.slice(1)) : null;
+        while (body && body.length && /^\s*–?\s*$/.test(body[0])) body.shift();
+        add('Note', am ? 'AI ' + am[1].toUpperCase() + ': ' + body.join(' ') : h.replace(/^\/\/\s*/, '') + ' ' + rest, false);
       }
       else if ((m = h.match(/^,([^,]*),(.*)$/))){
         add('Character', m[1], true);
@@ -1353,7 +1354,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       emphRuns(s, 0, out);
       // a recognised @ai command is blue like the export commands, so Enter is known to send it
       var ai = s.indexOf('@ai ') >= 0 ? aiCheck(n, s) : null;
-      if (ai) out.push([ai.at, ai.end, 'cm-smai']);
+      if (ai) out.push([0, ai.end, 'cm-smai']);
       return out;
     }
     // the marks are drawn now that the editor exists (they need the text); the cursor is in the editor at once
@@ -1727,13 +1728,12 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       }
     }, true);
     // ---- @ai (see AI_URL and the scriptin @ai protocol) ----
-    // Typing @ after a space or a punctuation mark at the end of an action or dialogue paragraph, or alone at the start
-    // of an empty paragraph, completes to @ai notes; Up/Down then step through the commands that place allows (like .t),
-    // Backspace takes the completion back to a plain @. anna@ stays as typed. Enter on a recognised (magenta) command
-    // sends the whole script, the command taken out and the paragraph asked about between <<TARGET>> marks, with the
-    // host code and this browser's device id: the relay uses one of the code's reads. The command goes, an AI paragraph
-    // comes (below the paragraph and its notes, or where the command stood) and the answer streams into it; its label
-    // shows the reads left. All of it is one step for Cmd+Z. One request at a time; without a host code, with no reads
+    // Typing @ at the start of an empty paragraph completes to @ai notes (@ai proof where notes cannot stand); Up/Down
+    // then step through the commands that place allows (like .t), Backspace takes the completion back to a plain @. An @
+    // anywhere else (the end of a line, anna@) stays as typed. Enter on a recognised (blue) command sends the whole
+    // script, the command taken out and the paragraph asked about between <<TARGET>> marks, with the host code and this
+    // browser's device id: the relay uses one of the code's reads. The command becomes the AI paragraph and the answer
+    // streams into it; its label shows the reads left. All of it is one step for Cmd+Z. One request at a time; without a host code, with no reads
     // left or when the relay cannot be reached the command stays and a note below it says so
     var aiBusy = false, aiComp = null, aiBox = null, aiShown = false, aiLn = -1, aiSeq = 0, AI_WAIT_MS = 120000;
     var AI_TEXT = {
@@ -1742,49 +1742,63 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       it:{nocode:'Per usare @ai ti serve un link di accesso con letture. Richiedilo a info@fuel.social.', noreads:'Il tuo link di accesso non ha più letture @ai. Richiedine altre a info@fuel.social.', error:'L’IA non è raggiungibile. Premi Invio per riprovare.', busy:'Un momento: l’IA sta ancora rispondendo.'}
     };
     function aiSay(key){ return (AI_TEXT[uiLang()] || AI_TEXT.en)[key]; }
-    // A recognised command on line ln if its text were s (s is the line itself or the line about to be): {cmd, alone,
-    // at, end} or null. Only on the last line of its paragraph, below the title page, not in a locked script
+    // A recognised command on line ln if its text were s (the line itself, or the line about to be): {cmd, h, e, end}
+    // with h..e the paragraph it is about (h < 0: the whole script), or null. Alone in a paragraph of its own below the
+    // title page, not in a locked script
     function aiCheck(ln, s){
-      if (locked || ln <= preEnd() || ln >= cm.lineCount()) return null;
+      if (locked || ln <= preEnd() || ln >= cm.lineCount() || !paraStart(ln)) return null;
       var m = AI_CMD.exec(s);
       if (!m || !(ln + 1 >= cm.lineCount() || isBlank(line(ln + 1)))) return null;
-      var cmd = m[1], before = s.slice(0, m.index), end = m.index + 4 + cmd.length;
-      if (before === '') return paraStart(ln) && AI_ALONE.indexOf(cmd) >= 0 ? {cmd:cmd, alone:true, at:0, end:end} : null;
-      if (isBlank(before) || AI_END.indexOf(cmd) < 0 || !AI_BEFORE.test(before)) return null;
-      var t = paraType(paraHead(ln), preEnd()).type;
-      return t === 'action' || t === 'dialog' ? {cmd:cmd, alone:false, at:m.index, end:end} : null;
+      var cmd = m[1], end = 4 + cmd.length;
+      if (cmd === 'proof') return {cmd:cmd, h:-1, e:-1, end:end};
+      var o = aiOwner(ln);
+      if (!o) return cmd === 'notes' ? {cmd:cmd, h:-1, e:-1, end:end} : null;
+      return o.type === 'action' || o.type === 'dialog' ? {cmd:cmd, h:o.h, e:o.e, end:end} : null;
     }
     function aiCmdOn(ln){ return aiCheck(ln, line(ln)); }
-    // @ typed at the end of line: completed to @ai notes where a command can stand
+    // the paragraph above line ln that is no note (notes and AI paragraphs in between belong to it): {h, e, type}, or
+    // null when there is none below the title page
+    function aiOwner(ln){
+      var te = preEnd(), j = ln - 1;
+      while (j > te){
+        while (j > te && isBlank(line(j))) j--;
+        if (j <= te) return null;
+        var h = paraHead(j);
+        if (!isNoteHead(h)) return {h:h, e:j, type:paraType(h, te).type};
+        j = h - 1;
+      }
+      return null;
+    }
+    // the commands line ln can hold, in the order Up/Down step through them
+    function aiChoices(ln){ return AI_CMDS.filter(function(c){ return !!aiCheck(ln, '@ai ' + c); }); }
+    // @ typed alone at the start of an empty paragraph: completed to the first command that place allows
     function aiComplete(at){
-      var ln = at.line, s = line(ln);
-      if (cm.somethingSelected() || s.charAt(at.ch) !== '@' || at.ch + 1 !== s.length) return;
-      var ac = aiCheck(ln, s + 'ai notes');
-      if (!ac) return;
-      put('ai notes', {line:ln, ch:s.length});
-      caret(ln, ac.end);
-      aiComp = {ln:ln, at:ac.at, v:cm.version()};
+      var ln = at.line, list;
+      if (cm.somethingSelected() || at.ch !== 0 || line(ln) !== '@' || !(list = aiChoices(ln)).length) return;
+      put('ai ' + list[0], {line:ln, ch:1});
+      caret(ln, 4 + list[0].length);
+      aiComp = {ln:ln, v:cm.version()};
     }
     // the completion just made, with the cursor still at its end and nothing changed since: the command, or null
     function aiFresh(){
       if (!aiComp || cm.somethingSelected() || aiComp.v !== cm.version()) return null;
       var c = cm.getCursor(), ac = c.line === aiComp.ln ? aiCmdOn(c.line) : null;
-      return ac && c.ch === ac.end && ac.at === aiComp.at ? ac : null;
+      return ac && c.ch === ac.end ? ac : null;
     }
     function aiArrow(dir){
       var ac = aiFresh();
       if (!ac) return false;
-      var list = ac.alone ? AI_ALONE : AI_END, next = list[(list.indexOf(ac.cmd) + dir + list.length) % list.length];
-      put('@ai ' + next, {line:aiComp.ln, ch:ac.at}, {line:aiComp.ln, ch:ac.end});
-      caret(aiComp.ln, ac.at + 4 + next.length);
+      var list = aiChoices(aiComp.ln), next = list[(list.indexOf(ac.cmd) + dir + list.length) % list.length];
+      put('@ai ' + next, {line:aiComp.ln, ch:0}, {line:aiComp.ln, ch:ac.end});
+      caret(aiComp.ln, 4 + next.length);
       aiComp.v = cm.version();
       return true;
     }
     function aiUncomplete(){
       var ac = aiFresh();
       if (!ac) return false;
-      put('@', {line:aiComp.ln, ch:ac.at}, {line:aiComp.ln, ch:ac.end});
-      caret(aiComp.ln, ac.at + 1);
+      put('@', {line:aiComp.ln, ch:0}, {line:aiComp.ln, ch:ac.end});
+      caret(aiComp.ln, 1);
       aiComp = null;
       return true;
     }
@@ -1805,40 +1819,23 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       // the answer is a note: it shows in the whole script with the notes on
       if (view !== 1) setView(1);
       if (notesOff) toggleNotes();
-      var s = line(ln), n = cm.lineCount(), te = preEnd(), h = ac.alone ? ln : paraHead(ln);
-      var keep = s.slice(0, ac.at).replace(/\s+$/, ''), sep = s.slice(keep.length, ac.at), L = [];
-      for (var k = 0; k < n; k++) L.push(k === ln ? keep : line(k));
-      if (!ac.alone){ L[h] = '<<TARGET>>' + L[h]; L[ln] = L[ln] + '<</TARGET>>'; }
+      var s = line(ln), n = cm.lineCount(), te = preEnd(), L = [];
+      for (var k = 0; k < n; k++) L.push(k === ln ? '' : line(k));
+      if (ac.h >= 0){ L[ac.h] = '<<TARGET>>' + L[ac.h]; L[ac.e] = L[ac.e] + '<</TARGET>>'; }
       var script = L.join('\n');
-      // below the paragraph come the notes and AI paragraphs that belong to it, then the new one
-      var P = ln;
-      if (!ac.alone) for (;;){
-        var j = P + 1;
-        while (j < n && isBlank(line(j))) j++;
-        if (j >= n || !isNoteHead(j)) break;
-        P = j;
-        while (P + 1 < n && !isBlank(line(P + 1))) P++;
-      }
-      var id = ++aiSeq, st = {cmd:ac.cmd, alone:ac.alone, label:aiLabel(ac.cmd), origin:'*ai' + id, sep:sep, raw:'', done:'', stop:null, err:false, wrote:false, over:false, timer:null, mark:null, tmark:null, reader:null};
+      var id = ++aiSeq, st = {cmd:ac.cmd, label:aiLabel(ac.cmd), origin:'*ai' + id, raw:'', done:'', stop:null, err:false, wrote:false, over:false, timer:null, mark:null, reader:null};
       aiBusy = true; aiComp = null;
+      // the command becomes the AI paragraph; the cursor goes to the end of the paragraph above
       cm.operation(function(){
-        if (ac.alone){
-          cm.replaceRange(st.label, {line:ln, ch:0}, {line:ln, ch:s.length}, st.origin);
-          st.mark = cm.markText({line:ln, ch:0}, {line:ln, ch:st.label.length}, {inclusiveLeft:true, inclusiveRight:true});
-          var pl = ln - 1;
-          while (pl > te && isBlank(line(pl))) pl--;
-          if (pl > te) caret(pl, line(pl).length); else caret(ln, 0);
-        } else {
-          cm.replaceRange('', {line:ln, ch:keep.length}, {line:ln, ch:s.length}, st.origin);
-          cm.replaceRange('\n\n' + st.label, {line:P, ch:line(P).length}, null, st.origin);
-          st.mark = cm.markText({line:P + 2, ch:0}, {line:P + 2, ch:st.label.length}, {inclusiveLeft:true, inclusiveRight:true});
-          st.tmark = cm.markText({line:ln, ch:0}, {line:ln, ch:keep.length}, {});
-          caret(ln, keep.length);
-        }
+        cm.replaceRange(st.label, {line:ln, ch:0}, {line:ln, ch:s.length}, st.origin);
+        st.mark = cm.markText({line:ln, ch:0}, {line:ln, ch:st.label.length}, {inclusiveLeft:true, inclusiveRight:true});
+        var pl = ln - 1;
+        while (pl > te && isBlank(line(pl))) pl--;
+        if (pl > te) caret(pl, line(pl).length); else caret(ln, 0);
       });
       st.timeout = setTimeout(function(){ if (st.reader && st.reader.cancel) try { st.reader.cancel(); } catch (e){} aiFail(st, 'error'); }, AI_WAIT_MS);
       var env = /^\/version-test(\/|$)/.test(window.location.pathname || '') ? 'test' : 'live';
-      var body = JSON.stringify({env:env, code:hostCode, device:hostDevice, command:ac.cmd, scope:ac.alone ? 'script' : 'paragraph', script:script});
+      var body = JSON.stringify({env:env, code:hostCode, device:hostDevice, command:ac.cmd, scope:ac.h >= 0 ? 'paragraph' : 'script', script:script});
       if (typeof window.fetch !== 'function'){ aiFail(st, 'error'); return; }
       window.fetch(AI_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body:body}).then(function(r){
         if (st.over) return;
@@ -1877,7 +1874,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       }
       return pump();
     }
-    // where the answer begins: right after the label (and the space or line break after it)
+    // where the answer begins: right after the label (and the line break after it)
     function aiTextFrom(st, pos){ return cm.posFromIndex(cm.indexFromPos(pos.from) + st.label.length); }
     // puts text into the AI paragraph after its label: only what is new when it goes on from what is there
     function aiWrite(st, text){
@@ -1885,7 +1882,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (!pos || !text) return;
       if (st.done && text.indexOf(st.done) === 0){
         if (text.length > st.done.length) cm.replaceRange(text.slice(st.done.length), pos.to, null, st.origin);
-      } else cm.replaceRange(aiSep(st.cmd) + text, aiTextFrom(st, pos), pos.to, st.origin);
+      } else cm.replaceRange('\n' + text, aiTextFrom(st, pos), pos.to, st.origin);
       st.done = text; st.wrote = true;
     }
     function aiRelabel(st, label){
@@ -1896,8 +1893,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       cm.replaceRange(label, pos.from, to, st.origin);
       st.label = label;
     }
-    // the answer as it goes into the AI paragraph so far (the versions one below the other, see aiVersions)
-    function aiText(st){ var t = aiClean(st.raw); return st.cmd === 'versions' ? aiVersions(t) : t; }
+    // the answer as it goes into the AI paragraph so far, below an en dash on a line of its own (the versions one below
+    // the other, see aiVersions)
+    function aiText(st){ var t = aiClean(st.raw); if (st.cmd === 'versions') t = aiVersions(t); return t ? '–\n' + t : ''; }
     function aiFinish(st){
       clearTimeout(st.timer); st.timer = null;
       var text = aiText(st);
@@ -1911,27 +1909,17 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       st.over = true;
       clearTimeout(st.timer); clearTimeout(st.timeout);
       if (st.mark) st.mark.clear();
-      if (st.tmark) st.tmark.clear();
       aiBusy = false;
     }
-    // Nothing came: the AI paragraph goes and the command comes back where it was, with a note below it. Some text came
+    // Nothing came: the AI paragraph becomes the command again, with a note below it. Some text came
     // before it broke off: it stays, without its unfinished last sentence
     function aiFail(st, key){
       if (st.over) return;
       if (st.wrote){ st.err = true; aiFinish(st); return; }
       var pos = st.mark && st.mark.find(), back = -1;
       if (pos){
-        cm.operation(function(){
-          if (st.alone){
-            cm.replaceRange('@ai ' + st.cmd, {line:pos.from.line, ch:0}, pos.to, st.origin);
-            back = pos.from.line;
-          } else {
-            var a = pos.from.line;
-            if (a >= 2) cm.replaceRange('', {line:a - 2, ch:line(a - 2).length}, pos.to, st.origin);
-            var t = st.tmark && st.tmark.find();
-            if (t){ cm.replaceRange(st.sep + '@ai ' + st.cmd, t.to, null, st.origin); back = t.to.line; }
-          }
-        });
+        cm.replaceRange('@ai ' + st.cmd, {line:pos.from.line, ch:0}, pos.to, st.origin);
+        back = pos.from.line;
       }
       aiEnd(st);
       if (back >= 0){ caret(back, line(back).length); if (key) aiNote(back, key); }
