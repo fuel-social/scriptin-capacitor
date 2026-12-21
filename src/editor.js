@@ -2102,7 +2102,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         var s = i;
         while (i < n && !isBlank(line(i)) && !(i > s && i - 1 === te)) i++;
         var t = paraType(s, te);
-        out.push({s:s, e:i - 1, type:t.type, name:t.name, scene:-1, owner:null, ai:t.type === 'note' && AI_PARA.test(line(s))});
+        out.push({s:s, e:i - 1, type:t.type, name:t.name, scene:-1, owner:null});
       }
       // A note belongs to the nearest element above it that is not a note
       for (var q = 0, own = null; q < out.length; q++){
@@ -2121,10 +2121,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       for (k = 0; k < out.length; k++){
         if (out[k].type === 'slug') keepOf[out[k].s] = out[k].keep = view <= 2 || !!has[out[k].s] || out[k].s === curScene;
       }
-      // A note shows only together with its scene's slugline; a note before the first slugline only in view 1. An AI
-      // paragraph (an answer to @ai) only in view 1: the views 2 to 4 show the script itself
+      // A note shows only together with its scene's slugline; a note before the first slugline only in view 1
       for (k = 0; k < out.length; k++){
-        if (out[k].type === 'note') out[k].keep = view === 1 || (!out[k].ai && out[k].scene >= 0 && !!keepOf[out[k].scene]);
+        if (out[k].type === 'note') out[k].keep = view === 1 || (out[k].scene >= 0 && !!keepOf[out[k].scene]);
       }
       return out;
     }
