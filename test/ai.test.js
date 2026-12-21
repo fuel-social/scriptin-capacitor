@@ -52,20 +52,24 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('a command right below a line (no new paragraph) is no command', smai(e, 6), '');
 
   e.cm.setValue(SCRIPT + '\n\n'); e.cm.setCursor({ line:7, ch:0 }); e.cm.type('@');
-  eq('@ at the start of an empty paragraph completes to @ai notes', e.cm.getLine(7) + ' ' + e.at(), '@ai notes 7:9');
-  eq('the command is marked (cm-smai, blue)', smai(e, 7), '@ai notes');
-  e.down(); eq('Down: @ai versions', e.cm.getLine(7), '@ai versions');
+  eq('@ at the start of an empty paragraph below dialogue completes to @ai notes ↑', e.cm.getLine(7) + ' ' + e.at(), '@ai notes ↑ 7:11');
+  eq('the command is marked (cm-smai, blue)', smai(e, 7), '@ai notes ↑');
+  e.down(); eq('Down: @ai versions ↑', e.cm.getLine(7), '@ai versions ↑');
+  e.down(); eq('Down: @ai notes (the whole script)', e.cm.getLine(7), '@ai notes');
   e.down(); eq('Down: @ai proof', e.cm.getLine(7), '@ai proof');
-  e.down(); eq('Down: back to @ai notes', e.cm.getLine(7), '@ai notes');
+  e.down(); eq('Down: back to @ai notes ↑', e.cm.getLine(7), '@ai notes ↑');
   e.up(); eq('Up: @ai proof', e.cm.getLine(7) + ' ' + e.at(), '@ai proof 7:9');
   e.back(); eq('Backspace right after: a plain @', e.cm.getLine(7) + ' ' + e.at(), '@ 7:1');
   eq('a plain @ is no command', smai(e, 7), '');
 
   e.cm.setValue('.i KITCHEN – DAY\n\n'); e.cm.setCursor({ line:2, ch:0 }); e.cm.type('@');
-  eq('below a slugline only the whole script: @ai proof', e.cm.getLine(2), '@ai proof');
-  e.down(); eq('and Down stays there', e.cm.getLine(2), '@ai proof');
-  e.cm.setValue('.i KITCHEN – DAY\n\n@ai versions');
-  eq('@ai versions below a slugline is no command', smai(e, 2), '');
+  eq('below a slugline only the whole script: @ai notes', e.cm.getLine(2), '@ai notes');
+  e.down(); eq('and Down: @ai proof', e.cm.getLine(2), '@ai proof');
+  e.down(); eq('and back: @ai notes', e.cm.getLine(2), '@ai notes');
+  e.cm.setValue('.i KITCHEN – DAY\n\n@ai versions ↑\n\n@ai notes ↑');
+  eq('@ai versions ↑ and @ai notes ↑ below a slugline are no commands', smai(e, 2) + smai(e, 4), '');
+  e.cm.setValue('She waits.\n\n@ai versions\n\n@ai proof ↑');
+  eq('@ai versions without ↑ and @ai proof with ↑ are no commands', smai(e, 2) + smai(e, 4), '');
   e.cm.setValue('She waits. @ai rewrite\n\n@ai rewrite');
   eq('anything else after @ai is plain text', smai(e, 0) + smai(e, 2), '');
 }
@@ -85,7 +89,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
 {
   const e = open(true);
   const calls = relay(e.w, { left: 17, events: sse(['The line ', 'does its job.\n\n', 'Anna leaves.']) });
-  e.cm.setValue(SCRIPT + '\n\n// Anna is tired.\n\n@ai notes'); e.cm.setCursor({ line:9, ch:9 }); e.enter();
+  e.cm.setValue(SCRIPT + '\n\n// Anna is tired.\n\n@ai notes ↑'); e.cm.setCursor({ line:9, ch:11 }); e.enter();
   const b = calls[0] && calls[0].body;
   eq('one request to the relay', calls.length + ' ' + (calls[0] && calls[0].url), '1 https://ai.fuel.social/');
   eq('with env, code, device, command and scope', [b.env, b.code, /^[a-f0-9]{32}$/.test(b.device), b.command, b.scope].join(' '), 'test AITEST01 true notes paragraph');
@@ -101,11 +105,11 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('an AI paragraph takes no room on the pages', JSON.stringify(e.cm.smPdfLayout().pages.map(p => p.length)), '[4]');
   eq('/fdx: a Note that says which command wrote it', /<Paragraph Type="Note"[^>]*>\s*<Text>AI NOTES: The line does its job. Anna leaves.<\/Text>/.test(e.cm.smFdx()), true);
   e.undo();
-  eq('one Cmd+Z takes the answer back and brings the command back', e.cm.getValue(), SCRIPT + '\n\n// Anna is tired.\n\n@ai notes');
+  eq('one Cmd+Z takes the answer back and brings the command back', e.cm.getValue(), SCRIPT + '\n\n// Anna is tired.\n\n@ai notes ↑');
   eq('a command paragraph is never printed', JSON.stringify(e.cm.smPdfLayout().pages.map(p => p.length)), '[4]');
 
   // versions of the same paragraph, past an earlier AI paragraph (an older lower case label)
-  e.cm.setValue(SCRIPT + '\n\n/ai notes · 16 left/ First answer.\n\n@ai versions'); e.cm.setCursor({ line:9, ch:12 }); e.enter();
+  e.cm.setValue(SCRIPT + '\n\n/ai notes · 16 left/ First answer.\n\n@ai versions ↑'); e.cm.setCursor({ line:9, ch:14 }); e.enter();
   await wait(200);
   eq('versions: where the command stood, an en dash below the label', lines(e, 7), '/ai notes · 16 left/ First answer.||/AI VERSIONS · ↑ ANNA · 17 reads left/|–|The line does its job.|Anna leaves.');
   eq('sent as versions of the dialogue above', calls[1].body.command + ' ' + calls[1].body.scope + ' ' + /<<TARGET>>,ANNA,/.test(calls[1].body.script), 'versions paragraph true');
@@ -116,7 +120,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
 {
   const e = open(true);
   relay(e.w, { left: 5, events: sse(['1. Right. So do we make people with burns wait while you run a trial?\n', '2. Right. Seven kilos.', ' Tell me what they buy us.\n3', '. So. Who waits?']) });
-  e.cm.setValue(SCRIPT + '\n\n@ai versions'); e.cm.setCursor({ line:7, ch:12 }); e.enter();
+  e.cm.setValue(SCRIPT + '\n\n@ai versions ↑'); e.cm.setCursor({ line:7, ch:14 }); e.enter();
   await wait(250);
   eq('numbers become an en dash on a line of its own above and between the versions; the label names the character', lines(e, 7), '/AI VERSIONS · ↑ ANNA · 5 reads left/|–|Right. So do we make people with burns wait while you run a trial?|–|Right. Seven kilos. Tell me what they buy us.|–|So. Who waits?');
   eq('after dialogue: the versions are as wide as dialogue, the label as wide as action', [7, 8, 9].map(i => e.cm.lineClass(i, 'text')).join(' / '), 'sm-t-act sm-t-note sm-t-ai / sm-t-dlg sm-t-note sm-t-ai / sm-t-dlg sm-t-note sm-t-ai');
@@ -124,12 +128,12 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('the classes after the change are those of a full pass', JSON.stringify(c.inc) === JSON.stringify(c.full), true);
 
   relay(e.w, { left: 4, events: sse(['-\nShe waits for it.\n-\nShe waits.\n-\nNothing.']) });
-  e.cm.setValue('.i KITCHEN – DAY\n\nShe waits.\n\n@ai versions'); e.cm.setCursor({ line:4, ch:12 }); e.enter();
+  e.cm.setValue('.i KITCHEN – DAY\n\nShe waits.\n\n@ai versions ↑'); e.cm.setCursor({ line:4, ch:14 }); e.enter();
   await wait(250);
   eq('dashes on their own lines become one en dash above and between the versions; action: ↑ ACTION', lines(e, 4), '/AI VERSIONS · ↑ ACTION · 4 reads left/|–|She waits for it.|–|She waits.|–|Nothing.');
   eq('after action: as wide as action', e.cm.lineClass(6, 'text'), 'sm-t-act sm-t-note sm-t-ai');
   relay(e.w, { left: 3, events: sse(['Yes.']) });
-  e.cm.setValue('.i ROOM – DAY\n\n,*TOM* (V.O.),\nNo.\n\n@ai versions'); e.cm.setCursor({ line:5, ch:12 }); e.enter();
+  e.cm.setValue('.i ROOM – DAY\n\n,*TOM* (V.O.),\nNo.\n\n@ai versions ↑'); e.cm.setCursor({ line:5, ch:14 }); e.enter();
   await wait(200);
   eq('the name without its marks and extension', e.cm.getLine(5), '/AI VERSIONS · ↑ TOM · 3 reads left/');
   e.cm.setValue('.i ROOM – DAY\n\n,ANNA,\nNo.\n\n// mine\n\n/AI VERSIONS · ANNA · 3 reads left/\n–\nYes.\n–\n(quietly)\nMaybe.');
@@ -161,10 +165,14 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   e.cm.setValue('@ai notes\n\n' + SCRIPT); e.cm.setCursor({ line:0, ch:9 });
   relay(e.w, { left: 2, events: sse(['A story about seven kilos.']) }); e.enter();
   await wait(200);
-  eq('@ai notes with nothing above it: notes on the whole script', lines(e, 0, 3), '/AI NOTES · SCRIPT · 2 reads left/|–|A story about seven kilos.');
+  eq('@ai notes at the top: notes on the whole script', lines(e, 0, 3), '/AI NOTES · SCRIPT · 2 reads left/|–|A story about seven kilos.');
+  const c2 = relay(e.w, { left: 2, events: sse(['A story about seven kilos.']) });
+  e.cm.setValue(SCRIPT + '\n\n@ai notes'); e.cm.setCursor({ line:7, ch:9 }); e.enter();
+  await wait(200);
+  eq('@ai notes at the end, below dialogue: still the whole script', lines(e, 7, 8) + ' ' + c2[0].body.scope + ' ' + c2[0].body.script.indexOf('TARGET'), '/AI NOTES · SCRIPT · 2 reads left/ script -1');
   relay(e.w, { left: 2, events: sse(['Gut.']) });
   const cmdAt = () => e.cm.getValue().split('\n').findIndex(l => /^@ai /.test(l)), label = () => e.cm.getValue().split('\n').find(l => /^\/AI /.test(l));
-  e.cm.setValue('---\nTitle: Test\nLanguage: Deutsch\n---\n\nSie wartet.\n\n@ai notes'); e.cm.setCursor({ line:cmdAt(), ch:9 }); e.enter();
+  e.cm.setValue('---\nTitle: Test\nLanguage: Deutsch\n---\n\nSie wartet.\n\n@ai notes ↑'); e.cm.setCursor({ line:cmdAt(), ch:11 }); e.enter();
   await wait(200);
   eq('a German script: the label in German after the command', label(), '/AI NOTES · ↑ HANDLUNG · noch 2 Reads/');
   relay(e.w, { left: 1, events: sse(['Bene.']) });

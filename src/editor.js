@@ -39,14 +39,14 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // An AI paragraph (an answer to @ai, see AI_PARA) is a note too: never printed, hidden with the notes, a Note in /fdx
   var NOTE = /^(?:\/\/|\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/)/i;
   // @ai (see the scriptin @ai protocol): three fixed commands, each alone in a paragraph of its own like every other
-  // command and element. @ai notes and @ai versions are about the action or dialogue paragraph above them, @ai proof
-  // (and @ai notes with nothing above it) about the whole script. Enter sends the script to the relay (AI_URL, a
+  // command and element. The arrow says what they are about: @ai notes ↑ and @ai versions ↑ the action or dialogue
+  // paragraph above, @ai notes and @ai proof the whole script, wherever they stand. Enter sends the script to the relay (AI_URL, a
   // Cloudflare Worker that checks the host code's reads in Bubble and asks Claude); the answer streams into an AI
   // paragraph where the command stood: its label (/AI NOTES · 17 reads left/), an en dash on a line of its own, the answer,
   // all in blue like every note. It never changes the script by itself
   var AI_URL = 'https://ai.fuel.social/';
-  var AI_CMDS = ['notes', 'versions', 'proof'];
-  var AI_CMD = /^@ai (notes|versions|proof)\s*$/;
+  var AI_CMDS = ['notes ↑', 'versions ↑', 'notes', 'proof'];
+  var AI_CMD = /^@ai (notes|versions|proof)( ↑)?\s*$/;
   // an AI paragraph's label (group 1: the command), and a label with nothing after it yet (the answer is on its way);
   // written in capitals, read in any case (earlier answers have /ai notes/). After the command comes what it is about:
   // ↑ and the character for dialogue above (↑ ANNA), ↑ ACTION for action above, SCRIPT for notes on the whole script
@@ -1748,8 +1748,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       }
     }, true);
     // ---- @ai (see AI_URL and the scriptin @ai protocol) ----
-    // Typing @ at the start of an empty paragraph completes to @ai notes (@ai proof where notes cannot stand); Up/Down
-    // then step through the commands that place allows (like .t), Backspace takes the completion back to a plain @. An @
+    // Typing @ at the start of an empty paragraph completes to @ai notes ↑ (@ai notes where there is no action or
+    // dialogue above); Up/Down then step through the commands that place allows (like .t), Backspace takes the completion back to a plain @. An @
     // anywhere else (the end of a line, anna@) stays as typed. Enter on a recognised (blue) command sends the whole
     // script, the command taken out and the paragraph asked about between <<TARGET>> marks, with the host code and this
     // browser's device id: the relay uses one of the code's reads. The command becomes the AI paragraph and the answer
@@ -1762,29 +1762,31 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       it:{nocode:'Per usare @ai ti serve un link di accesso con letture. Richiedilo a info@fuel.social.', noreads:'Il tuo link di accesso non ha più letture @ai. Richiedine altre a info@fuel.social.', error:'L’IA non è raggiungibile. Premi Invio per riprovare.', busy:'Un momento: l’IA sta ancora rispondendo.'}
     };
     function aiSay(key){ return (AI_TEXT[uiLang()] || AI_TEXT.en)[key]; }
-    // A recognised command on line ln if its text were s (the line itself, or the line about to be): {cmd, h, e, end}
-    // with h..e the paragraph it is about (h < 0: the whole script), or null. Alone in a paragraph of its own below the
-    // title page, not in a locked script
+    // A recognised command on line ln if its text were s (the line itself, or the line about to be): {cmd, up, h, e, end,
+    // type} with h..e the paragraph it is about (h < 0: the whole script), or null. Alone in a paragraph of its own
+    // below the title page, not in a locked script. With ↑ (notes, versions): the action or dialogue paragraph above;
+    // without (notes, proof): the whole script
     function aiCheck(ln, s){
       if (locked || ln <= preEnd() || ln >= cm.lineCount() || !paraStart(ln)) return null;
       var m = AI_CMD.exec(s);
       if (!m || !(ln + 1 >= cm.lineCount() || isBlank(line(ln + 1)))) return null;
-      var cmd = m[1], end = 4 + cmd.length;
-      if (cmd === 'proof') return {cmd:cmd, h:-1, e:-1, end:end};
+      var cmd = m[1], up = !!m[2], end = 4 + cmd.length + (up ? 2 : 0);
+      if (!up) return cmd === 'versions' ? null : {cmd:cmd, up:false, h:-1, e:-1, end:end};
+      if (cmd === 'proof') return null;
       var o = aiOwner(ln);
-      if (!o) return cmd === 'notes' ? {cmd:cmd, h:-1, e:-1, end:end} : null;
-      return o.type === 'action' || o.type === 'dialog' ? {cmd:cmd, h:o.h, e:o.e, end:end, type:o.type} : null;
+      return o && (o.type === 'action' || o.type === 'dialog') ? {cmd:cmd, up:true, h:o.h, e:o.e, end:end, type:o.type} : null;
     }
     function aiCmdOn(ln){ return aiCheck(ln, line(ln)); }
-    // the paragraph above line ln that is no note (notes and AI paragraphs in between belong to it): {h, e, type}, or
-    // null when there is none below the title page
+    // the paragraph above line ln that is no note and no @ai command (notes and AI paragraphs in between belong to it):
+    // {h, e, type}, or null when there is none below the title page
     function aiOwner(ln){
       var te = preEnd(), j = ln - 1;
       while (j > te){
         while (j > te && isBlank(line(j))) j--;
         if (j <= te) return null;
         var h = paraHead(j);
-        if (!isNoteHead(h)) return {h:h, e:j, type:paraType(h, te).type};
+        // notes, AI paragraphs and other @ai commands in between are skipped
+        if (!isNoteHead(h) && !(h === j && AI_CMD.test(line(h)))) return {h:h, e:j, type:paraType(h, te).type};
         j = h - 1;
       }
       return null;
@@ -1808,7 +1810,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     function aiArrow(dir){
       var ac = aiFresh();
       if (!ac) return false;
-      var list = aiChoices(aiComp.ln), next = list[(list.indexOf(ac.cmd) + dir + list.length) % list.length];
+      var list = aiChoices(aiComp.ln), now = line(aiComp.ln).slice(4, ac.end), next = list[(list.indexOf(now) + dir + list.length) % list.length];
       put('@ai ' + next, {line:aiComp.ln, ch:0}, {line:aiComp.ln, ch:ac.end});
       caret(aiComp.ln, 4 + next.length);
       aiComp.v = cm.version();
@@ -1848,7 +1850,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (ac.h < 0) who = ac.cmd === 'notes' ? W.script : '';
       else if (ac.type === 'dialog'){ cp = cueParts(ac.h); var nm = cp ? noMarks(cp.name).replace(/\//g, ' ').replace(/\s+/g, ' ').trim().toUpperCase() : ''; who = '↑' + (nm ? ' ' + nm : ''); }
       else who = '↑ ' + W.action;
-      var id = ++aiSeq, st = {cmd:ac.cmd, who:who, code:code, label:aiLabel(ac.cmd, null, who, code), origin:'*ai' + id, raw:'', done:'', stop:null, err:false, wrote:false, over:false, timer:null, mark:null, reader:null};
+      var id = ++aiSeq, st = {cmd:ac.cmd, up:ac.up, who:who, code:code, label:aiLabel(ac.cmd, null, who, code), origin:'*ai' + id, raw:'', done:'', stop:null, err:false, wrote:false, over:false, timer:null, mark:null, reader:null};
       aiBusy = true; aiComp = null;
       // the command becomes the AI paragraph; the cursor goes to the end of the paragraph above
       cm.operation(function(){
@@ -1943,7 +1945,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (st.wrote){ st.err = true; aiFinish(st); return; }
       var pos = st.mark && st.mark.find(), back = -1;
       if (pos){
-        cm.replaceRange('@ai ' + st.cmd, {line:pos.from.line, ch:0}, pos.to, st.origin);
+        cm.replaceRange('@ai ' + st.cmd + (st.up ? ' ↑' : ''), {line:pos.from.line, ch:0}, pos.to, st.origin);
         back = pos.from.line;
       }
       aiEnd(st);
