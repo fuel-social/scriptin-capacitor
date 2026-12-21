@@ -49,8 +49,11 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // an AI paragraph's label (group 1: the command), and a label with nothing after it yet (the answer is on its way)
   var AI_PARA = /^\/ai (notes|versions|proof)(?: ·[^\/]*)?\/\s*/, AI_WAIT = /^\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/\s*$/;
   function aiLabel(cmd, left){ return '/ai ' + cmd + (left === undefined || left === null ? '' : ' · ' + left + ' left') + '/'; }
-  // the AI paragraph classes of a line whose paragraph begins with hs (isHead: the line is that first line)
-  function aiClass(hs, isHead){ return AI_PARA.test(hs) ? ' sm-t-ai' + (isHead && AI_WAIT.test(hs) ? ' sm-ai-wait' : '') : ''; }
+  // the AI paragraph classes of a line whose paragraph begins with hs (isHead: the line is that first line; more: the
+  // paragraph goes on below it). A label with nothing after it and nothing below it is still waiting for its answer
+  function aiClass(hs, isHead, more){ return AI_PARA.test(hs) ? ' sm-t-ai' + (isHead && !more && AI_WAIT.test(hs) ? ' sm-ai-wait' : '') : ''; }
+  // between the label and the answer: the three versions begin on a line of their own, everything else follows the label
+  function aiSep(cmd){ return cmd === 'versions' ? '\n' : ' '; }
   // The answer as it goes into the AI paragraph: no empty lines (they would end the paragraph), no space at either end
   function aiClean(raw){ return raw.replace(/^\s+/, '').replace(/[ \t]*\n\s*/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\s+$/, ''); }
   // An answer cut off at the length limit loses its unfinished last sentence
@@ -1816,7 +1819,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       }
       return pump();
     }
-    // where the answer begins: right after the label (and its space)
+    // where the answer begins: right after the label (and the space or line break after it)
     function aiTextFrom(st, pos){ return cm.posFromIndex(cm.indexFromPos(pos.from) + st.label.length); }
     // puts text into the AI paragraph after its label: only what is new when it goes on from what is there
     function aiWrite(st, text){
@@ -1824,7 +1827,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (!pos || !text) return;
       if (st.done && text.indexOf(st.done) === 0){
         if (text.length > st.done.length) cm.replaceRange(text.slice(st.done.length), pos.to, null, st.origin);
-      } else cm.replaceRange(' ' + text, aiTextFrom(st, pos), pos.to, st.origin);
+      } else cm.replaceRange(aiSep(st.cmd) + text, aiTextFrom(st, pos), pos.to, st.origin);
       st.done = text; st.wrote = true;
     }
     function aiRelabel(st, label){
@@ -2959,7 +2962,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
           want('wrap', 'sm-l-slug' + (head && sceneNoted(i) ? ' sm-n-note' : ''));
           want('text', head ? 'sm-t-s' + Math.min(slugDelta(s, lang), 12) : 'sm-t-act');
         }
-        else if (isNoteLn(i)){ var nh = paraHead(i); want('text', 'sm-t-act sm-t-note' + aiClass(line(nh), nh === i)); }
+        else if (isNoteLn(i)){ var nh = paraHead(i); want('text', 'sm-t-act sm-t-note' + aiClass(line(nh), nh === i, i + 1 < cm.lineCount() && !isBlank(line(i + 1)))); }
         else if (isActLn(i)) want('text', isActHead(i) ? 'sm-t-acth' : 'sm-t-act');
         else if (isShotLn(i)) want('text', 'sm-t-act sm-t-shot');
         else if (isTransLn(i)) want('text', 'sm-t-trans');
@@ -3008,7 +3011,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
           want('wrap', 'sm-l-slug' + (isHead && noted[i] ? ' sm-n-note' : ''));
           want('text', isHead ? 'sm-t-s' + Math.min(slugDelta(s, lang), 12) : 'sm-t-act');
         }
-        else if (NOTE.test(hs)) want('text', 'sm-t-act sm-t-note' + aiClass(hs, h0 === i));
+        else if (NOTE.test(hs)) want('text', 'sm-t-act sm-t-note' + aiClass(hs, h0 === i, i + 1 < n && T[i + 1].trim() !== ''));
         else if (ACT.test(hs)) want('text', h0 === i ? 'sm-t-acth' : 'sm-t-act');
         else if (SHOT.test(hs)) want('text', 'sm-t-act sm-t-shot');
         else if (TRANS.test(hs)) want('text', 'sm-t-trans');

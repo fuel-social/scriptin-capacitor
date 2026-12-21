@@ -120,7 +120,9 @@ const SCRIPT = '.i KITCHEN – DAY\n\nShe waits.\n\n,ANNA,\nYou two work it out.
   // a second answer on the same paragraph goes below the first
   e.cm.setValue(SCRIPT + '\n\n/ai notes · 16 left/ First answer.'); e.cm.setCursor({ line:5, ch:20 }); e.cm.type('@'); e.down(); e.enter();
   await wait(200);
-  eq('versions: below the earlier AI paragraph', e.cm.getValue().split('\n').slice(7).join('|'), '/ai notes · 16 left/ First answer.||/ai versions · 17 left/ The line does its job.|Anna leaves.');
+  eq('versions: below the earlier AI paragraph, the versions on a line of their own', e.cm.getValue().split('\n').slice(7).join('|'), '/ai notes · 16 left/ First answer.||/ai versions · 17 left/|The line does its job.|Anna leaves.');
+  eq('the label alone on its line is not waiting any more', e.cm.lineClass(9, 'text'), 'sm-t-act sm-t-note sm-t-ai');
+  eq('/fdx: AI VERSIONS:', /<Text>AI VERSIONS: The line does its job. Anna leaves.<\/Text>/.test(e.cm.smFdx()), true);
   eq('sent as versions', calls[1].body.command + ' ' + calls[1].body.scope, 'versions paragraph');
 }
 
