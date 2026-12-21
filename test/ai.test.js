@@ -174,7 +174,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   const cmdAt = () => e.cm.getValue().split('\n').findIndex(l => /^@ai /.test(l)), label = () => e.cm.getValue().split('\n').find(l => /^\/AI /.test(l));
   e.cm.setValue('---\nTitle: Test\nLanguage: Deutsch\n---\n\nSie wartet.\n\n@ai notes ↑'); e.cm.setCursor({ line:cmdAt(), ch:11 }); e.enter();
   await wait(200);
-  eq('a German script: the label in German after the command', label(), '/AI NOTES · ↑ HANDLUNG · noch 2 Reads/');
+  eq('a German script: the label in German after the command', label(), '/AI NOTES · ↑ HANDLUNG · noch 2 KI-Lektorate/');
   relay(e.w, { left: 1, events: sse(['Bene.']) });
   e.cm.setValue('---\nTitle: Test\nLanguage: Italiano\n---\n\n@ai notes\n\nAspetta.'); e.cm.setCursor({ line:cmdAt(), ch:9 }); e.enter();
   await wait(200);
