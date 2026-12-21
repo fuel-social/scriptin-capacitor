@@ -50,9 +50,30 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // written in capitals (/AI NOTES · 17 left/), read in any case (earlier answers have /ai notes/)
   var AI_PARA = /^\/ai (notes|versions|proof)(?: ·[^\/]*)?\/\s*/i, AI_WAIT = /^\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/\s*$/i;
   function aiLabel(cmd, left){ return '/AI ' + cmd.toUpperCase() + (left === undefined || left === null ? '' : ' · ' + left + ' left') + '/'; }
-  // the AI paragraph classes of a line whose paragraph begins with hs (isHead: the line is that first line; more: the
-  // paragraph goes on below it). A label with nothing after it and nothing below it is still waiting for its answer
-  function aiClass(hs, isHead, more){ return AI_PARA.test(hs) ? ' sm-t-ai' + (isHead && !more && AI_WAIT.test(hs) ? ' sm-ai-wait' : '') : ''; }
+  // The classes of line s in a note whose first line is hs (isHead: s is that first line; more: the paragraph goes on
+  // below s; dlg: the note belongs to a dialogue block). An AI paragraph is a note with sm-t-ai; a label with nothing
+  // after it and nothing below it is still waiting for its answer. The versions of a line of dialogue are as wide as
+  // dialogue (a parenthetical as a parenthetical), versions of action as wide as action
+  function noteClass(hs, s, isHead, more, dlg){
+    if (!AI_PARA.test(hs)) return 'sm-t-act sm-t-note';
+    if (isHead) return 'sm-t-act sm-t-note sm-t-ai' + (!more && AI_WAIT.test(hs) ? ' sm-ai-wait' : '');
+    return (dlg && AI_VERSIONS.test(hs) ? (/^\s*\(/.test(s) ? 'sm-t-par' : 'sm-t-dlg') : 'sm-t-act') + ' sm-t-note sm-t-ai';
+  }
+  var AI_VERSIONS = /^\/ai versions\b/i;
+  // The three versions one below the other, an en dash on a line of its own between them; numbers or dashes Claude puts
+  // in front of them (1. 2. 3., - ...) or between them go. While the answer streams in, what has come so far
+  function aiVersions(t){
+    var out = [], cur = [];
+    t.split('\n').forEach(function(l){
+      l = l.trim();
+      if (!l) return;
+      var only = /^(?:[-–—•*_=]+|\d+[.)]?)$/.test(l), m = /^(?:\d+[.)]|[-–—•*])\s+/.exec(l);
+      if (only || m){ if (cur.length){ out.push(cur.join('\n')); cur = []; } if (only) return; l = l.slice(m[0].length); }
+      cur.push(l);
+    });
+    if (cur.length) out.push(cur.join('\n'));
+    return out.join('\n–\n');
+  }
   // between the label and the answer: the three versions begin on a line of their own, everything else follows the label
   function aiSep(cmd){ return cmd === 'versions' ? '\n' : ' '; }
   // The answer as it goes into the AI paragraph: no empty lines (they would end the paragraph), no space at either end
@@ -1850,7 +1871,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
             else if (d.type === 'message_delta' && d.delta && d.delta.stop_reason) st.stop = d.delta.stop_reason;
             else if (d.type === 'error') st.err = true;
           });
-          if (!st.timer) st.timer = setTimeout(function(){ st.timer = null; if (!st.over) aiWrite(st, aiClean(st.raw)); }, 60);
+          if (!st.timer) st.timer = setTimeout(function(){ st.timer = null; if (!st.over) aiWrite(st, aiText(st)); }, 60);
           return pump();
         });
       }
@@ -1875,9 +1896,11 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       cm.replaceRange(label, pos.from, to, st.origin);
       st.label = label;
     }
+    // the answer as it goes into the AI paragraph so far (the versions one below the other, see aiVersions)
+    function aiText(st){ var t = aiClean(st.raw); return st.cmd === 'versions' ? aiVersions(t) : t; }
     function aiFinish(st){
       clearTimeout(st.timer); st.timer = null;
-      var text = aiClean(st.raw);
+      var text = aiText(st);
       if (!text){ aiFail(st, 'error'); return; }
       if (st.stop === 'max_tokens' || st.err) text = aiWhole(text);
       st.done = '';
@@ -2942,8 +2965,20 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       }
       return false;
     }
+    // Does the note whose first line is nh belong to a dialogue block (the nearest paragraph above it that is no note)?
+    function ownerDialog(nh){
+      var te = preEnd(), j = nh - 1;
+      while (j > te){
+        while (j > te && isBlank(line(j))) j--;
+        if (j <= te) return false;
+        var h = paraHead(j);
+        if (!isNoteHead(h)) return !!cueParts(h);
+        j = h - 1;
+      }
+      return false;
+    }
     // The lines whose classes can change when the lines a to b do: their whole paragraphs, the empty lines on either
-    // side, and the slugline heading the scene
+    // side, the notes right below them (an AI paragraph is as wide as what it belongs to) and the slugline heading the scene
     function decoRange(a, b){
       var n = cm.lineCount(), last = n - 1;
       a = Math.max(0, Math.min(a, last)); b = Math.max(a, Math.min(b, last));
@@ -2951,6 +2986,11 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       while (a > 0 && isBlank(line(a - 1))) a--;
       while (b < last && !isBlank(line(b + 1))) b++;
       while (b < last && isBlank(line(b + 1))) b++;
+      while (b < last && isNoteHead(b + 1)){
+        b++;
+        while (b < last && !isBlank(line(b + 1))) b++;
+        while (b < last && isBlank(line(b + 1))) b++;
+      }
       var sl = a;
       while (sl > 0 && !(paraStart(sl) && slugDelta(line(sl)) >= 0)) sl--;
       return {a:a, b:b, slug:sl};
@@ -2999,7 +3039,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
           want('wrap', 'sm-l-slug' + (head && sceneNoted(i) ? ' sm-n-note' : ''));
           want('text', head ? 'sm-t-s' + Math.min(slugDelta(s, lang), 12) : 'sm-t-act');
         }
-        else if (isNoteLn(i)){ var nh = paraHead(i); want('text', 'sm-t-act sm-t-note' + aiClass(line(nh), nh === i, i + 1 < cm.lineCount() && !isBlank(line(i + 1)))); }
+        else if (isNoteLn(i)){ var nh = paraHead(i); want('text', noteClass(line(nh), s, nh === i, i + 1 < cm.lineCount() && !isBlank(line(i + 1)), nh !== i && AI_VERSIONS.test(line(nh)) && ownerDialog(nh))); }
         else if (isActLn(i)) want('text', isActHead(i) ? 'sm-t-acth' : 'sm-t-act');
         else if (isShotLn(i)) want('text', 'sm-t-act sm-t-shot');
         else if (isTransLn(i)) want('text', 'sm-t-trans');
@@ -3010,17 +3050,20 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       }
       // The whole script in one pass: every line read once, each paragraph's first line looked at once, and the notes of
       // each scene collected on the way; gives the same classes as classes(), which the line ranges use
-      var T = null, H = null, noted = null;
+      var T = null, H = null, noted = null, DLG = null;
       if (!todo){
-        T = []; H = []; noted = {};
+        T = []; H = []; noted = {}; DLG = {};
         cm.eachLine(function(h){ T.push(h.text); });
-        var head = 0, scene = -1;
+        var head = 0, scene = -1, cue = false;
         for (var k = 0; k < n; k++){
           if (k === 0 || T[k - 1].trim() === '' || k - 1 === te) head = k;
           H[k] = head;
           if (head === k && k > te && T[k].trim() !== ''){
             if (slugDelta(T[k]) >= 0) scene = k;
             else if (NOTE.test(T[k]) && !isMark(T[k]) && scene >= 0) noted[scene] = 1;
+            // a note belongs to the paragraph above it that is no note (see ownerDialog)
+            if (NOTE.test(T[k]) && !isMark(T[k])) DLG[k] = cue;
+            else cue = /^,([^,]*),(.*)$/.test(T[k]);
           }
         }
       }
@@ -3048,7 +3091,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
           want('wrap', 'sm-l-slug' + (isHead && noted[i] ? ' sm-n-note' : ''));
           want('text', isHead ? 'sm-t-s' + Math.min(slugDelta(s, lang), 12) : 'sm-t-act');
         }
-        else if (NOTE.test(hs)) want('text', 'sm-t-act sm-t-note' + aiClass(hs, h0 === i, i + 1 < n && T[i + 1].trim() !== ''));
+        else if (NOTE.test(hs)) want('text', noteClass(hs, s, h0 === i, i + 1 < n && T[i + 1].trim() !== '', !!DLG[h0]));
         else if (ACT.test(hs)) want('text', h0 === i ? 'sm-t-acth' : 'sm-t-act');
         else if (SHOT.test(hs)) want('text', 'sm-t-act sm-t-shot');
         else if (TRANS.test(hs)) want('text', 'sm-t-trans');

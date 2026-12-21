@@ -126,6 +126,31 @@ const SCRIPT = '.i KITCHEN – DAY\n\nShe waits.\n\n,ANNA,\nYou two work it out.
   eq('sent as versions', calls[1].body.command + ' ' + calls[1].body.scope, 'versions paragraph');
 }
 
+// ---- versions: one below the other, an en dash between them; as wide as dialogue after dialogue ----
+{
+  const e = open(true);
+  relay(e.w, { left: 5, events: sse(['1. Right. So do we make people with burns wait while you run a trial?\n', '2. Right. Seven kilos.', ' Tell me what they buy us.\n3', '. So. Who waits?']) });
+  e.cm.setValue(SCRIPT); e.cm.setCursor({ line:5, ch:20 }); e.cm.type('@'); e.down(); e.enter();
+  await wait(250);
+  eq('numbers become an en dash on a line of its own between the versions', e.cm.getValue().split('\n').slice(7).join('|'), '/AI VERSIONS · 5 left/|Right. So do we make people with burns wait while you run a trial?|–|Right. Seven kilos. Tell me what they buy us.|–|So. Who waits?');
+  eq('after dialogue: the versions are as wide as dialogue, the label as wide as action', [7, 8, 9].map(i => e.cm.lineClass(i, 'text')).join(' / '), 'sm-t-act sm-t-note sm-t-ai / sm-t-dlg sm-t-note sm-t-ai / sm-t-dlg sm-t-note sm-t-ai');
+  const c = e.cm.smClasses();
+  eq('the classes after the change are those of a full pass', JSON.stringify(c.inc) === JSON.stringify(c.full), true);
+
+  relay(e.w, { left: 4, events: sse(['-\nShe waits for it.\n-\nShe waits.\n-\nNothing.']) });
+  e.cm.setValue(SCRIPT); e.cm.setCursor({ line:2, ch:10 }); e.cm.type('@'); e.down(); e.enter();
+  await wait(250);
+  eq('dashes on their own lines become one en dash between the versions', e.cm.getValue().split('\n').slice(4, 10).join('|'), '/AI VERSIONS · 4 left/|She waits for it.|–|She waits.|–|Nothing.');
+  eq('after action: as wide as action', e.cm.lineClass(5, 'text'), 'sm-t-act sm-t-note sm-t-ai');
+  e.cm.setValue('.i ROOM – DAY\n\n,ANNA,\nNo.\n\n// mine\n\n/AI VERSIONS · 3 left/\nYes.\n–\n(quietly)\nMaybe.');
+  e.cm.setCursor({ line:3, ch:3 });
+  const d = e.cm.smClasses();
+  eq('after a note of the dialogue too, a parenthetical as wide as one; a full pass agrees', d.full.slice(8).join(' / ') + ' ' + (JSON.stringify(d.inc) === JSON.stringify(d.full)), '|sm-t-dlg sm-t-note sm-t-ai / |sm-t-dlg sm-t-note sm-t-ai / |sm-t-par sm-t-note sm-t-ai / |sm-t-dlg sm-t-note sm-t-ai true');
+  e.cm.replaceRange('', { line:2, ch:0 }, { line:3, ch:0 });
+  const f = e.cm.smClasses();
+  eq('the cue gone: the versions become as wide as action, at once', f.inc[7] + ' ' + (JSON.stringify(f.inc) === JSON.stringify(f.full)), '|sm-t-act sm-t-note sm-t-ai true');
+}
+
 // ---- the whole script: the answer stands where the command stood ----
 {
   const e = open(true);
