@@ -48,10 +48,21 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   var AI_CMDS = ['notes', 'versions', 'proof'];
   var AI_CMD = /^@ai (notes|versions|proof)\s*$/;
   // an AI paragraph's label (group 1: the command), and a label with nothing after it yet (the answer is on its way);
-  // written in capitals (/AI NOTES · 17 reads left/; versions of dialogue name the character: /AI VERSIONS · ANNA · 2 reads left/),
-  // read in any case (earlier answers have /ai notes/)
+  // written in capitals, read in any case (earlier answers have /ai notes/). After the command comes what it is about:
+  // ↑ and the character for dialogue above (↑ ANNA), ↑ ACTION for action above, SCRIPT for notes on the whole script
+  // (nothing for proof, always the whole script), then the reads left: /AI NOTES · ↑ ANNA · 2 reads left/. ACTION,
+  // SCRIPT and the reads left in the script's language (Language: on the title page), like INT./EXT. in print
   var AI_PARA = /^\/ai (notes|versions|proof)(?: ·[^\/]*)?\/\s*/i, AI_WAIT = /^\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/\s*$/i;
-  function aiLabel(cmd, left, who){ return '/AI ' + cmd.toUpperCase() + (who ? ' · ' + who : '') + (left === undefined || left === null ? '' : ' · ' + left + (left === 1 ? ' read' : ' reads') + ' left') + '/'; }
+  var AI_WORDS = {
+    en:{action:'ACTION', script:'SCRIPT', left:['{n} read left', '{n} reads left']},
+    de:{action:'HANDLUNG', script:'DREHBUCH', left:['noch {n} Read', 'noch {n} Reads']},
+    it:{action:'AZIONE', script:'SCENEGGIATURA', left:['ancora {n} lettura', 'ancora {n} letture']}
+  };
+  function aiWords(code){ return AI_WORDS[code] || AI_WORDS.en; }
+  function aiLabel(cmd, left, who, code){
+    var W = aiWords(code), n = left === undefined || left === null ? '' : W.left[left === 1 ? 0 : 1].replace('{n}', String(left));
+    return '/AI ' + cmd.toUpperCase() + (who ? ' · ' + who : '') + (n ? ' · ' + n : '') + '/';
+  }
   // The classes of line s in a note whose first line is hs (isHead: s is that first line; more: the paragraph goes on
   // below s; dlg: the note belongs to a dialogue block). An AI paragraph is a note with sm-t-ai; a label with nothing
   // after it and nothing below it is still waiting for its answer. The versions of a line of dialogue are as wide as
@@ -1824,9 +1835,12 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       for (var k = 0; k < n; k++) L.push(k === ln ? '' : line(k));
       if (ac.h >= 0){ L[ac.h] = '<<TARGET>>' + L[ac.h]; L[ac.e] = L[ac.e] + '<</TARGET>>'; }
       var script = L.join('\n');
-      // versions of dialogue name the character in the label (no extension, no marks, no slash: it would end the label)
-      var cp = ac.cmd === 'versions' && ac.type === 'dialog' ? cueParts(ac.h) : null, who = cp ? noMarks(cp.name).replace(/\//g, ' ').replace(/\s+/g, ' ').trim().toUpperCase() : '';
-      var id = ++aiSeq, st = {cmd:ac.cmd, who:who, label:aiLabel(ac.cmd, null, who), origin:'*ai' + id, raw:'', done:'', stop:null, err:false, wrote:false, over:false, timer:null, mark:null, reader:null};
+      // what the answer is about, for its label (the character without extension, marks or slash: a slash would end the label)
+      var code = langIn(line, te).code, W = aiWords(code), who = '', cp;
+      if (ac.h < 0) who = ac.cmd === 'notes' ? W.script : '';
+      else if (ac.type === 'dialog'){ cp = cueParts(ac.h); var nm = cp ? noMarks(cp.name).replace(/\//g, ' ').replace(/\s+/g, ' ').trim().toUpperCase() : ''; who = '↑' + (nm ? ' ' + nm : ''); }
+      else who = '↑ ' + W.action;
+      var id = ++aiSeq, st = {cmd:ac.cmd, who:who, code:code, label:aiLabel(ac.cmd, null, who, code), origin:'*ai' + id, raw:'', done:'', stop:null, err:false, wrote:false, over:false, timer:null, mark:null, reader:null};
       aiBusy = true; aiComp = null;
       // the command becomes the AI paragraph; the cursor goes to the end of the paragraph above
       cm.operation(function(){
@@ -1844,7 +1858,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         if (st.over) return;
         if (!r.ok || !r.body){ aiFail(st, r.status === 402 ? 'noreads' : 'error'); return; }
         var left = r.headers && r.headers.get ? r.headers.get('X-AI-Left') : null;
-        if (left !== null && left !== '' && !isNaN(Number(left))) aiRelabel(st, aiLabel(st.cmd, Number(left), st.who));
+        if (left !== null && left !== '' && !isNaN(Number(left))) aiRelabel(st, aiLabel(st.cmd, Number(left), st.who, st.code));
         return aiRead(st, r.body.getReader());
       }).catch(function(e){
         if (window.console) console.error('scriptin @ai failed', e);
