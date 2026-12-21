@@ -102,6 +102,26 @@ start('// a note'); enter(); doc('Enter in a note: plain new line', '// a note\n
   doc('Backspace on a single empty line is a normal backspace', 'One.\nTwo. @0:4');
 }
 
+// Enter at the end of a note above a slugline, then Down: the empty line right above the slugline. The double space stays
+// where it is wherever the cursor goes (the slugline does not jump), the cursor never sits on the bar, Backspace there
+// does not pull the slugline into the note, and typing there starts a paragraph of its own
+{
+  const N = '// BACKGROUND: algae.', S = '.i PENRYN PHARMA - MORNING';
+  const bs = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:8, key:'Backspace', preventDefault(){}, stopPropagation(){} });
+  const sp = () => [0, 1, 2, 3].map(i => /sm-sp2/.test(cm.getLineHandle(i).wrapClass || '') ? 2 : 1).join('');
+  cm.setValue(N + '\n\n' + S + '\n\nAction.'); cm.setCursor({line:0, ch:N.length}); enter();
+  doc('Enter at the end of a note: plain new line', N + '\n\n\n' + S + '\n\nAction. @1:0');
+  const a = sp(); cm.setCursor({line:2, ch:0}); const b = sp();
+  eq2('double space on the empty line right above the slugline, cursor on the line below the note', a, '1121');
+  eq2('and the same with the cursor right above the slugline', b, '1121');
+  bs(); doc('Backspace right above the slugline: one line back, the slugline stays apart', N + '\n\n' + S + '\n\nAction. @1:0');
+  cm.setValue(N + '\n\n\n' + S); cm.setCursor({line:2, ch:0}); type('H');
+  doc('typing right above the slugline: a paragraph of its own', N + '\n\nH\n\n' + S + ' @2:1');
+  eq2('the slugline stays a slugline', /sm-l-slug/.test(cm.getLineHandle(4).wrapClass || ''), true);
+  cm.triggerOnKeyDown({ type:'keydown', keyCode:90, key:'z', ctrlKey:true, preventDefault(){}, stopPropagation(){} }); doc('one Cmd+Z takes the letter and the empty line back', N + '\n\n\n' + S + ' @2:0');
+  cm.setValue('One.\n\n\nTwo.'); cm.setCursor({line:1, ch:0}); type('x'); doc('typing right below a paragraph goes on with it, as before', 'One.\nx\n\nTwo. @1:1');
+}
+
 // Enter in a cue works like Tab: on to the dialogue line, completion kept, missing comma added
 start(',JOHN,'); cm.setCursor({line:0, ch:5}); enter(); doc('Enter between name and closing comma goes to the dialogue line', ',JOHN,\n @1:0');
 start(',JOHN'); enter(); doc('Enter after a name without closing comma adds it', ',JOHN,\n @1:0');

@@ -1383,8 +1383,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     host.smCM = cm;
     // ?dbg in the address: a small box at the bottom left with the build, the cursor line as the text holds it and as
     // the page shows it, and the last keys and inputs (whether they were stopped); for checking a browser by eye
-    // For now also on version-test without ?dbg (to see what Safari sends on Enter at the end of a note); to be taken out again
-    if (/[?&]dbg\b/.test(location.search) || /^\/version-test(\/|$)/.test(location.pathname || '')) (function(){
+    if (/[?&]dbg\b/.test(location.search)) (function(){
       var box = document.createElement('div'), ev = [];
       box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;max-width:96vw;background:#000;color:#0f0;font:12px/1.4 monospace;padding:6px 8px;white-space:pre-wrap;pointer-events:none';
       document.body.appendChild(box);
@@ -2493,7 +2492,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var cur = cm.getCursor(), ln = cur.line;
       if (aiUncomplete()) return;
       if (delPair(-1)) return;
-      if (!cm.somethingSelected() && cur.ch === 0 && ln >= 2 && isBlank(line(ln)) && isBlank(line(ln - 1)) && !isBlank(line(ln - 2)) && !hid[ln - 1] && !hid[ln - 2]){
+      if (!cm.somethingSelected() && cur.ch === 0 && ln >= 2 && isBlank(line(ln)) && isBlank(line(ln - 1)) && !isBlank(line(ln - 2)) && !hid[ln - 1] && !hid[ln - 2] && (ln + 1 >= cm.lineCount() || isBlank(line(ln + 1)))){
         put('', {line:ln - 2, ch:line(ln - 2).length}, {line:ln, ch:0});
         cyc = null;
         return;
@@ -2977,6 +2976,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // Typed , and ( : take the character back out, apply the shortcut, or put it back; other characters may add the slug/shot space or complete a name
     cm.on('inputRead', function(_cm, ch){
       if (ch.text.length !== 1) return;
+      ownPara(ch);
       if (isActiveLn(cm.getCursor().line)) activeCue = cm.getCursor().line;
       var t = ch.text[0];
       if (t === '@'){ aiComplete(ch.from); return; }
@@ -2992,13 +2992,24 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var r = t === ',' ? comma() : openParen();
       if (r === CodeMirror.Pass){ put(t, at, at); caret(at.line, at.ch + 1); }
     });
+    // Typing on an empty line with an empty line above it and a paragraph right below it (a slugline, say) starts a
+    // paragraph of its own: an empty line goes in after the new text, so the paragraph below stays what it was. Part of
+    // the same step, so one Cmd+Z takes both back
+    function ownPara(ch){
+      var ln = ch.from.line, s = line(ln);
+      if (ch.from.ch !== 0 || isBlank(s) || s.length !== ch.text[0].length || cm.somethingSelected()) return;
+      if (ln - 1 <= preEnd() || !isBlank(line(ln - 1)) || ln + 1 >= cm.lineCount() || isBlank(line(ln + 1))) return;
+      put('\n', {line:ln, ch:s.length});
+      caret(ln, s.length);
+    }
     // Right aligned transition lines change where characters sit, so CodeMirror is told to measure again when they change
     var transKey = '', spacedFor = -1;
     // A new paragraph about to be written: the cursor on an empty line with another empty line above it (what Enter and Tab
     // make); it counts as a paragraph for the spacing, so nothing moves once typing starts. -1 if there is none
     function slotLine(){
+      // an empty line right above a paragraph is no place for a new one (what is typed there joins that paragraph)
       var c = cm.getCursor().line;
-      return (c > 0 && isBlank(line(c)) && isBlank(line(c - 1))) ? c : -1;
+      return (c > 0 && isBlank(line(c)) && isBlank(line(c - 1)) && (c + 1 >= cm.lineCount() || isBlank(line(c + 1)))) ? c : -1;
     }
     cm.on('cursorActivity', function(){
       var sl = slotLine();
@@ -3077,10 +3088,11 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         // Final Draft spacing: two empty lines before a slugline or a shot, one before everything else; the writer
         // types one, so the empty line right above a slugline is shown at double height
         // An empty line holding the cursor is a paragraph being written, so the spacing does not jump once typing starts
-        if (empty(i) && !hid[i] && i > 0 && !empty(i - 1)){
-          var nx = i + 1;
-          while (nx < n && empty(nx)) nx++;
-          if (nx < n && nx !== curLn && (isSlugHead(nx) || isShotHead(nx) || isActHead(nx)) && i - 1 > te) want('wrap', 'sm-sp2');
+        // The double height goes to the empty line right above the slugline, so a cursor on it never sits on the bar
+        if (empty(i) && !hid[i] && i > 0 && i + 1 < n && (isSlugHead(i + 1) || isShotHead(i + 1) || isActHead(i + 1))){
+          var st = i;
+          while (st > 0 && empty(st - 1)) st--;
+          if (st - 1 > te) want('wrap', 'sm-sp2');
         }
         if (hid[i] || isBlank(s)) return {w:W, x:X};
         // A finished export command (/pdf alone in its paragraph) shows in colorRed, so Enter is known to run it
@@ -3130,10 +3142,10 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         function want(where, cls){ if (where === 'wrap') W = W ? W + ' ' + cls : cls; else X = X ? X + ' ' + cls : cls; }
         if (i <= topGone) return {w:'sm-gone', x:''};
         var s = T[i], blank = s.trim() === '';
-        if (emptyF(i) && !hid[i] && i > 0 && !emptyF(i - 1)){
-          var nx = i + 1;
-          while (nx < n && emptyF(nx)) nx++;
-          if (nx < n && nx !== curLn && H[nx] === nx && (slugDelta(T[nx]) >= 0 || SHOT.test(T[nx]) || ACT.test(T[nx])) && i - 1 > te) want('wrap', 'sm-sp2');
+        if (emptyF(i) && !hid[i] && i > 0 && i + 1 < n && H[i + 1] === i + 1 && T[i + 1].trim() !== '' && (slugDelta(T[i + 1]) >= 0 || SHOT.test(T[i + 1]) || ACT.test(T[i + 1]))){
+          var st = i;
+          while (st > 0 && emptyF(st - 1)) st--;
+          if (st - 1 > te) want('wrap', 'sm-sp2');
         }
         if (hid[i] || blank) return {w:W, x:X};
         var h0 = H[i], hs = T[h0];
