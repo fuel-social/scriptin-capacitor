@@ -48,9 +48,10 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   var AI_CMDS = ['notes', 'versions', 'proof'];
   var AI_CMD = /^@ai (notes|versions|proof)\s*$/;
   // an AI paragraph's label (group 1: the command), and a label with nothing after it yet (the answer is on its way);
-  // written in capitals (/AI NOTES · 17 left/), read in any case (earlier answers have /ai notes/)
+  // written in capitals (/AI NOTES · 17 left/; versions of dialogue name the character: /AI VERSIONS · ANNA · 2 left/),
+  // read in any case (earlier answers have /ai notes/)
   var AI_PARA = /^\/ai (notes|versions|proof)(?: ·[^\/]*)?\/\s*/i, AI_WAIT = /^\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/\s*$/i;
-  function aiLabel(cmd, left){ return '/AI ' + cmd.toUpperCase() + (left === undefined || left === null ? '' : ' · ' + left + ' left') + '/'; }
+  function aiLabel(cmd, left, who){ return '/AI ' + cmd.toUpperCase() + (who ? ' · ' + who : '') + (left === undefined || left === null ? '' : ' · ' + left + ' left') + '/'; }
   // The classes of line s in a note whose first line is hs (isHead: s is that first line; more: the paragraph goes on
   // below s; dlg: the note belongs to a dialogue block). An AI paragraph is a note with sm-t-ai; a label with nothing
   // after it and nothing below it is still waiting for its answer. The versions of a line of dialogue are as wide as
@@ -1753,7 +1754,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (cmd === 'proof') return {cmd:cmd, h:-1, e:-1, end:end};
       var o = aiOwner(ln);
       if (!o) return cmd === 'notes' ? {cmd:cmd, h:-1, e:-1, end:end} : null;
-      return o.type === 'action' || o.type === 'dialog' ? {cmd:cmd, h:o.h, e:o.e, end:end} : null;
+      return o.type === 'action' || o.type === 'dialog' ? {cmd:cmd, h:o.h, e:o.e, end:end, type:o.type} : null;
     }
     function aiCmdOn(ln){ return aiCheck(ln, line(ln)); }
     // the paragraph above line ln that is no note (notes and AI paragraphs in between belong to it): {h, e, type}, or
@@ -1823,7 +1824,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       for (var k = 0; k < n; k++) L.push(k === ln ? '' : line(k));
       if (ac.h >= 0){ L[ac.h] = '<<TARGET>>' + L[ac.h]; L[ac.e] = L[ac.e] + '<</TARGET>>'; }
       var script = L.join('\n');
-      var id = ++aiSeq, st = {cmd:ac.cmd, label:aiLabel(ac.cmd), origin:'*ai' + id, raw:'', done:'', stop:null, err:false, wrote:false, over:false, timer:null, mark:null, reader:null};
+      // versions of dialogue name the character in the label (no extension, no marks, no slash: it would end the label)
+      var cp = ac.cmd === 'versions' && ac.type === 'dialog' ? cueParts(ac.h) : null, who = cp ? noMarks(cp.name).replace(/\//g, ' ').replace(/\s+/g, ' ').trim().toUpperCase() : '';
+      var id = ++aiSeq, st = {cmd:ac.cmd, who:who, label:aiLabel(ac.cmd, null, who), origin:'*ai' + id, raw:'', done:'', stop:null, err:false, wrote:false, over:false, timer:null, mark:null, reader:null};
       aiBusy = true; aiComp = null;
       // the command becomes the AI paragraph; the cursor goes to the end of the paragraph above
       cm.operation(function(){
@@ -1841,7 +1844,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         if (st.over) return;
         if (!r.ok || !r.body){ aiFail(st, r.status === 402 ? 'noreads' : 'error'); return; }
         var left = r.headers && r.headers.get ? r.headers.get('X-AI-Left') : null;
-        if (left !== null && left !== '' && !isNaN(Number(left))) aiRelabel(st, aiLabel(st.cmd, Number(left)));
+        if (left !== null && left !== '' && !isNaN(Number(left))) aiRelabel(st, aiLabel(st.cmd, Number(left), st.who));
         return aiRead(st, r.body.getReader());
       }).catch(function(e){
         if (window.console) console.error('scriptin @ai failed', e);

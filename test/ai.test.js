@@ -107,7 +107,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   // versions of the same paragraph, past an earlier AI paragraph (an older lower case label)
   e.cm.setValue(SCRIPT + '\n\n/ai notes · 16 left/ First answer.\n\n@ai versions'); e.cm.setCursor({ line:9, ch:12 }); e.enter();
   await wait(200);
-  eq('versions: where the command stood, an en dash below the label', lines(e, 7), '/ai notes · 16 left/ First answer.||/AI VERSIONS · 17 left/|–|The line does its job.|Anna leaves.');
+  eq('versions: where the command stood, an en dash below the label', lines(e, 7), '/ai notes · 16 left/ First answer.||/AI VERSIONS · ANNA · 17 left/|–|The line does its job.|Anna leaves.');
   eq('sent as versions of the dialogue above', calls[1].body.command + ' ' + calls[1].body.scope + ' ' + /<<TARGET>>,ANNA,/.test(calls[1].body.script), 'versions paragraph true');
   eq('/fdx: AI VERSIONS:', /<Text>AI VERSIONS: The line does its job. Anna leaves.<\/Text>/.test(e.cm.smFdx()), true);
 }
@@ -118,7 +118,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   relay(e.w, { left: 5, events: sse(['1. Right. So do we make people with burns wait while you run a trial?\n', '2. Right. Seven kilos.', ' Tell me what they buy us.\n3', '. So. Who waits?']) });
   e.cm.setValue(SCRIPT + '\n\n@ai versions'); e.cm.setCursor({ line:7, ch:12 }); e.enter();
   await wait(250);
-  eq('numbers become an en dash on a line of its own above and between the versions', lines(e, 7), '/AI VERSIONS · 5 left/|–|Right. So do we make people with burns wait while you run a trial?|–|Right. Seven kilos. Tell me what they buy us.|–|So. Who waits?');
+  eq('numbers become an en dash on a line of its own above and between the versions; the label names the character', lines(e, 7), '/AI VERSIONS · ANNA · 5 left/|–|Right. So do we make people with burns wait while you run a trial?|–|Right. Seven kilos. Tell me what they buy us.|–|So. Who waits?');
   eq('after dialogue: the versions are as wide as dialogue, the label as wide as action', [7, 8, 9].map(i => e.cm.lineClass(i, 'text')).join(' / '), 'sm-t-act sm-t-note sm-t-ai / sm-t-dlg sm-t-note sm-t-ai / sm-t-dlg sm-t-note sm-t-ai');
   const c = e.cm.smClasses();
   eq('the classes after the change are those of a full pass', JSON.stringify(c.inc) === JSON.stringify(c.full), true);
@@ -126,9 +126,13 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   relay(e.w, { left: 4, events: sse(['-\nShe waits for it.\n-\nShe waits.\n-\nNothing.']) });
   e.cm.setValue('.i KITCHEN – DAY\n\nShe waits.\n\n@ai versions'); e.cm.setCursor({ line:4, ch:12 }); e.enter();
   await wait(250);
-  eq('dashes on their own lines become one en dash above and between the versions', lines(e, 4), '/AI VERSIONS · 4 left/|–|She waits for it.|–|She waits.|–|Nothing.');
+  eq('dashes on their own lines become one en dash above and between the versions; action: no name', lines(e, 4), '/AI VERSIONS · 4 left/|–|She waits for it.|–|She waits.|–|Nothing.');
   eq('after action: as wide as action', e.cm.lineClass(6, 'text'), 'sm-t-act sm-t-note sm-t-ai');
-  e.cm.setValue('.i ROOM – DAY\n\n,ANNA,\nNo.\n\n// mine\n\n/AI VERSIONS · 3 left/\n–\nYes.\n–\n(quietly)\nMaybe.');
+  relay(e.w, { left: 3, events: sse(['Yes.']) });
+  e.cm.setValue('.i ROOM – DAY\n\n,*TOM* (V.O.),\nNo.\n\n@ai versions'); e.cm.setCursor({ line:5, ch:12 }); e.enter();
+  await wait(200);
+  eq('the name without its marks and extension', e.cm.getLine(5), '/AI VERSIONS · TOM · 3 left/');
+  e.cm.setValue('.i ROOM – DAY\n\n,ANNA,\nNo.\n\n// mine\n\n/AI VERSIONS · ANNA · 3 left/\n–\nYes.\n–\n(quietly)\nMaybe.');
   e.cm.setCursor({ line:3, ch:3 });
   const d = e.cm.smClasses();
   eq('after a note of the dialogue too, a parenthetical as wide as one; a full pass agrees', d.full.slice(8).join(' / ') + ' ' + (JSON.stringify(d.inc) === JSON.stringify(d.full)), '|sm-t-dlg sm-t-note sm-t-ai / |sm-t-dlg sm-t-note sm-t-ai / |sm-t-dlg sm-t-note sm-t-ai / |sm-t-par sm-t-note sm-t-ai / |sm-t-dlg sm-t-note sm-t-ai true');
