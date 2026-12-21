@@ -913,8 +913,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       none:'Drück noch einmal Enter, um diese Szene ohne Titel und ohne deinen Namen auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen. Titel und Namen trägst du im Kopfbereich ein ({keys}).',
       error:'fuel.social ist nicht erreichbar. Drück Enter, um es noch einmal zu versuchen.',
       ready:'Dein Zugang zu fuel.social ist aktiv.',
-      readyAi:'Dein Zugang zu fuel.social ist aktiv, inklusive {n} AI-Reads.',
-      readyAi1:'Dein Zugang zu fuel.social ist aktiv, inklusive 1 AI-Read.',
+      readyAi:'Dein Zugang zu fuel.social ist aktiv, inklusive {n} KI-Reads.',
+      readyAi1:'Dein Zugang zu fuel.social ist aktiv, inklusive 1 KI-Read.',
       invite:'Um auf fuel.social zu veröffentlichen, brauchst du einen eigenen Zugang. Schreib dafür an [[mail]].',
       badcode:'Dein Zugang zu fuel.social ist nicht gültig. Schreib für einen neuen an [[mail]].'
     },
