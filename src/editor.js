@@ -236,6 +236,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // window.smHostCode('yes'|'no'). The server checks the code again when it publishes (publish-on-fuel), so the copy
   // in this browser opens nothing by itself. HOST_MAIL is where a code is asked for
   var HOST_CODE_KEY = 'scriptin.capacitor.hostCode', HOST_DEVICE_KEY = 'scriptin.capacitor.hostDevice', HOST_OK_KEY = 'scriptin.capacitor.hostOk';
+  // The AI reads the code has left, as Bubble gave them with its yes or the relay after an answer ('<code>|<n>')
+  var HOST_READS_KEY = 'scriptin.capacitor.hostReads';
   var HOST_CODE = /[?&]code=([A-Za-z0-9]{6,40})(?:&|$)/, HOST_STORED = /^[A-Za-z0-9]{6,40}$/, HOST_DEVICE = /^[a-f0-9]{32}$/;
   var HOST_MAIL = 'info@fuel.social', HOST_MAIL_SUBJECT = 'Access link request';
   // the code in the address wins over the one kept in this browser (a new invitation replaces the old one)
@@ -899,6 +901,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       none:'Press Enter again to publish this scene on fuel.social, without a title or your name, and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. By pressing Enter again, you accept the [[terms:Terms of Use]] and acknowledge the [[privacy:Privacy Policy]]. Press any other key to cancel. To add a title and your name, open the title page ({keys}).',
       error:'fuel.social couldn’t be reached. Press Enter to try again.',
       ready:'Your access to fuel.social is active.',
+      readyAi:'Your access to fuel.social is active, including {n} AI reads.',
+      readyAi1:'Your access to fuel.social is active, including 1 AI read.',
       invite:'You need an access link to publish on fuel.social. Ask for one at [[mail]].',
       badcode:'Your access link to fuel.social isn’t valid. Ask for a new one at [[mail]].'
     },
@@ -909,6 +913,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       none:'Drück noch einmal Enter, um diese Szene ohne Titel und ohne deinen Namen auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen. Titel und Namen trägst du im Kopfbereich ein ({keys}).',
       error:'fuel.social ist nicht erreichbar. Drück Enter, um es noch einmal zu versuchen.',
       ready:'Dein Zugang zu fuel.social ist aktiv.',
+      readyAi:'Dein Zugang zu fuel.social ist aktiv, inklusive {n} AI-Reads.',
+      readyAi1:'Dein Zugang zu fuel.social ist aktiv, inklusive 1 AI-Read.',
       invite:'Um auf fuel.social zu veröffentlichen, brauchst du einen eigenen Zugang. Schreib dafür an [[mail]].',
       badcode:'Dein Zugang zu fuel.social ist nicht gültig. Schreib für einen neuen an [[mail]].'
     },
@@ -919,6 +925,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       none:'Premi di nuovo Invio per pubblicare questa scena su fuel.social, senza titolo e senza il tuo nome, e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premendo di nuovo Invio accetti i [[terms:Termini d’uso]] e prendi atto della [[privacy:Privacy Policy]]. Premi un altro tasto per annullare. Per aggiungere titolo e nome, apri il frontespizio ({keys}).',
       error:'fuel.social non è raggiungibile. Premi Invio per riprovare.',
       ready:'Il tuo accesso a fuel.social è attivo.',
+      readyAi:'Il tuo accesso a fuel.social è attivo, incluse {n} letture AI.',
+      readyAi1:'Il tuo accesso a fuel.social è attivo, inclusa 1 lettura AI.',
       invite:'Per pubblicare su fuel.social ti serve un link di accesso. Richiedilo a [[mail]].',
       badcode:'Il tuo link di accesso a fuel.social non è valido. Richiedine uno nuovo a [[mail]].'
     }
@@ -940,7 +948,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   var FUEL_LEGAL = {terms:'terms-of-use', privacy:'privacy-policy'};
   function fuelParts(key, vals, lang){
     var T = FUEL_TEXT[lang || uiLang()] || FUEL_TEXT.en, t = T[key] || FUEL_TEXT.en[key], out = [], at = 0, m;
-    var RE = /fuel\.social|\[\[(terms|privacy):([^\]]+)\]\]|\{(title|author|keys)\}|(\[\[mail\]\])/g;
+    var RE = /fuel\.social|\[\[(terms|privacy):([^\]]+)\]\]|\{(title|author|keys|n)\}|(\[\[mail\]\])/g;
     function text(s){ if (!s) return; if (out.length && out[out.length - 1].k === 'text') out[out.length - 1].s += s; else out.push({k:'text', s:s}); }
     while ((m = RE.exec(t))){
       text(t.slice(at, m.index)); at = RE.lastIndex;
@@ -1508,6 +1516,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // hostKnown: Bubble said yes to this very code the last time (kept in this browser as HOST_OK_KEY). It only lets the
     // placeholder of an empty script show at once, before the answer of this visit is in; /fuel goes by hostOk alone
     var hostCode = '', hostDevice = '', hostOk = null, hostKnown = false, hostWait = [], hostTimer = null, hostTries = 0;
+    // hostReads: the AI reads left on the code (null: not known), shown in the placeholder when there are any
+    var hostReads = null;
     (function(){
       var stored = '';
       try { stored = window.localStorage.getItem(HOST_CODE_KEY) || ''; } catch (e){}
@@ -1516,7 +1526,14 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       try { hostDevice = window.localStorage.getItem(HOST_DEVICE_KEY) || ''; } catch (e){}
       if (!HOST_DEVICE.test(hostDevice)){ hostDevice = hostDeviceNew(); try { window.localStorage.setItem(HOST_DEVICE_KEY, hostDevice); } catch (e){} }
       try { hostKnown = !!hostCode && window.localStorage.getItem(HOST_OK_KEY) === hostCode; } catch (e){}
+      try { var kr = (window.localStorage.getItem(HOST_READS_KEY) || '').split('|'); if (hostKnown && kr[0] === hostCode && /^\d+$/.test(kr[1] || '')) hostReads = Number(kr[1]); } catch (e){}
     })();
+    // A new count of reads (from Bubble or the relay); null forgets it
+    function hostSetReads(n){
+      hostReads = n === null || isNaN(n) ? null : Math.max(0, Math.floor(n));
+      try { if (hostReads !== null && hostCode) window.localStorage.setItem(HOST_READS_KEY, hostCode + '|' + hostReads); else window.localStorage.removeItem(HOST_READS_KEY); } catch (e){}
+      hostHint();
+    }
     // Asks Bubble about the code; cb (if any) gets true or false with the answer. False when Bubble cannot be asked
     // (the bridge is not there, or not yet); cb then stays in line for the next answer
     function hostAsk(cb){
@@ -1525,9 +1542,13 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (!hostCode || typeof fn !== 'function') return false;
       fn(hostCode + '|' + hostDevice); return true;
     }
-    window.smHostCode = function(ok){
+    // Bubble's answer: 'yes' or 'no', and with a yes the code's AI reads (any number format; empty means none). Without the
+    // second value (an older Bubble workflow) the count known so far stays
+    window.smHostCode = function(ok, reads){
       hostOk = String(ok).trim() === 'yes';
       try { if (hostOk && hostCode) window.localStorage.setItem(HOST_OK_KEY, hostCode); else window.localStorage.removeItem(HOST_OK_KEY); } catch (e){}
+      if (!hostOk) hostSetReads(null);
+      else if (reads !== undefined && reads !== null){ var d = String(reads).replace(/[^\d]/g, ''); hostSetReads(d ? Number(d) : 0); }
       var w = hostWait; hostWait = [];
       w.forEach(function(cb){ cb(hostOk); });
       hostHint();
@@ -1538,17 +1559,17 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // cursor was, at the left edge like every other line. It is no text (not saved, not exported, the cursor stays where it is) and goes with the first
     // character typed; a script emptied again shows it again. A yes from the last visit shows it at once (hostKnown),
     // so it is there before anyone types; a no in this visit's answer takes it away again
-    var hintLn = -1, hintCur = false;
+    var hintLn = -1, hintCur = false, hintText = '';
     function hostHint(){
-      var ln = -1, cur = false;
+      var ln = -1, cur = false, t = hostReads > 0 ? fuelSay(hostReads === 1 ? 'readyAi1' : 'readyAi', {n:hostReads}) : fuelSay('ready');
       if ((hostOk === true || (hostOk === null && hostKnown)) && !locked && scriptEmpty()){
         var c = cm.getCursor().line;
         cur = c > preEnd();
         ln = cur ? c : cm.lastLine();
       }
-      if (ln === hintLn && cur === hintCur) return;
-      hintLn = ln; hintCur = cur;
-      cm.setLineMark(ln, cur ? 'sm-ready sm-ready-cur' : 'sm-ready', ln < 0 ? null : {'data-ready': fuelSay('ready')});
+      if (ln === hintLn && cur === hintCur && t === hintText) return;
+      hintLn = ln; hintCur = cur; hintText = t;
+      cm.setLineMark(ln, cur ? 'sm-ready sm-ready-cur' : 'sm-ready', ln < 0 ? null : {'data-ready': t});
     }
     cm.on('changes', hostHint);
     cm.on('cursorActivity', hostHint);
@@ -1866,9 +1887,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (typeof window.fetch !== 'function'){ aiFail(st, 'error'); return; }
       window.fetch(AI_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body:body}).then(function(r){
         if (st.over) return;
-        if (!r.ok || !r.body){ aiFail(st, r.status === 402 ? 'noreads' : 'error'); return; }
+        if (!r.ok || !r.body){ if (r.status === 402) hostSetReads(0); aiFail(st, r.status === 402 ? 'noreads' : 'error'); return; }
         var left = r.headers && r.headers.get ? r.headers.get('X-AI-Left') : null;
-        if (left !== null && left !== '' && !isNaN(Number(left))) aiRelabel(st, aiLabel(st.cmd, Number(left), st.who, st.code));
+        if (left !== null && left !== '' && !isNaN(Number(left))){ hostSetReads(Number(left)); aiRelabel(st, aiLabel(st.cmd, Number(left), st.who, st.code)); }
         return aiRead(st, r.body.getReader());
       }).catch(function(e){
         if (window.console) console.error('scriptin @ai failed', e);

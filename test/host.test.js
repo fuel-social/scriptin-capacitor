@@ -135,6 +135,37 @@ function open(opts){
   eq('kept yes does not stand in for the answer at /fuel', /^Press Enter again/.test(e.note()) + ' ' + String(e.cm.smHost().ok), 'true null');
 }
 
+// The AI reads of the code come with Bubble's yes and show in the placeholder; one read in the singular, none or an
+// empty field (no AI) as before; an older Bubble without the second value changes nothing; the count is kept for the
+// next visit (and only for this code)
+{
+  const ph = e => { const l = e.w.document.querySelector('.cm-line.sm-ready'); return l ? l.getAttribute('data-ready') : ''; };
+  let e = harness({ url: URL0 + '?code=' + CODE + '&lang=de_de', before: w => { w.bubble_fn_hostCode = () => {}; } });
+  e.w.smHostCode('yes', '17');
+  eq('yes with 17 reads', ph(e), 'Dein Zugang zu fuel.social ist aktiv, inklusive 17 AI-Reads.');
+  e.w.smHostCode('yes', '1');
+  eq('one read', ph(e), 'Dein Zugang zu fuel.social ist aktiv, inklusive 1 AI-Read.');
+  e.w.smHostCode('yes', '1,200');
+  eq('a number with a thousands separator', ph(e), 'Dein Zugang zu fuel.social ist aktiv, inklusive 1200 AI-Reads.');
+  e.w.smHostCode('yes', '0');
+  eq('no reads: the line as before', ph(e), 'Dein Zugang zu fuel.social ist aktiv.');
+  e.w.smHostCode('yes', '20');
+  e.w.smHostCode('yes', '');
+  eq('an empty field: no reads', ph(e), 'Dein Zugang zu fuel.social ist aktiv.');
+  e.w.smHostCode('yes', '20');
+  e.w.smHostCode('yes');
+  eq('an older Bubble without the number: the count stays', ph(e), 'Dein Zugang zu fuel.social ist aktiv, inklusive 20 AI-Reads.');
+  eq('kept in this browser', e.w.localStorage.getItem('scriptin.capacitor.hostReads'), CODE + '|20');
+  eq('English and Italian', e.cm.smFuelSay('readyAi', {n:5}, 'en') + ' | ' + e.cm.smFuelSay('readyAi', {n:5}, 'it') + ' | ' + e.cm.smFuelSay('readyAi1', {}, 'it'), 'Your access to fuel.social is active, including 5 AI reads. | Il tuo accesso a fuel.social è attivo, incluse 5 letture AI. | Il tuo accesso a fuel.social è attivo, inclusa 1 lettura AI.');
+  const kept = (code, reads) => w => { w.localStorage.setItem('scriptin.capacitor.hostCode', CODE); w.localStorage.setItem('scriptin.capacitor.hostOk', CODE); w.localStorage.setItem('scriptin.capacitor.hostReads', code + '|' + reads); w.bubble_fn_hostCode = () => {}; };
+  e = harness({ url: URL0, before: kept(CODE, 8) });
+  eq('next visit: the kept count at once', ph(e), 'Your access to fuel.social is active, including 8 AI reads.');
+  e.w.smHostCode('no');
+  eq('Bubble says no: the count goes too', ph(e) + '|' + e.w.localStorage.getItem('scriptin.capacitor.hostReads'), '|null');
+  e = harness({ url: URL0, before: kept('otherCode99', 8) });
+  eq('a count kept for another code does not count', ph(e), 'Your access to fuel.social is active.');
+}
+
 // An answer that comes after its try has ended sends nothing twice
 {
   const asked = [];
