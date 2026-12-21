@@ -173,6 +173,25 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('an Italian script, notes on the whole script', label(), '/AI NOTES · SCENEGGIATURA · ancora 1 lettura/');
 }
 
+// ---- [↑] after each proof finding whose quoted words are in the script: a press selects them there ----
+{
+  const e = open(false);
+  const T = '// BACKGROUND: the Mirrans trade algae.\n\n.i ROOM – DAY\n\nAnna puts the Mirrens\' note down.\n\n,ANNA,\nBetter they hear it form me.\n\n/AI PROOF · 8 reads left/\n–\n"Better they hear it form me." should read "from me."\n–\n"the Mirrens\' note" doesn\'t match "Mirrans"; pick one.\n–\n"a line that is not there" is odd.';
+  e.cm.setValue(T); e.cm.setCursor({ line:0, ch:0 }); e.cm.refresh();
+  const marks = () => [...e.w.document.querySelectorAll('.sm-ai-jump')];
+  eq('[↑] after the two findings whose words are in the script, not after the third, not after the dashes', marks().length + ' ' + marks().map(m => m.textContent).join(), '2  [↑], [↑]');
+  eq('it is no text', e.cm.getValue() === T, true);
+  marks()[0].dispatchEvent(new e.w.MouseEvent('mousedown', { bubbles:true, cancelable:true }));
+  const sel = e.cm.listSelections()[0];
+  eq('a press selects the quoted words in the script', e.cm.getRange(sel.anchor, sel.head) + ' @' + sel.anchor.line, 'Better they hear it form me. @7');
+  e.cm.smAiJump(13);
+  const sel2 = e.cm.listSelections()[0];
+  eq('the second one: the action line, not the AI paragraph', e.cm.getRange(sel2.anchor, sel2.head) + ' @' + sel2.anchor.line, "the Mirrens' note @4");
+  e.cm.replaceRange('from', { line:7, ch:20 }, { line:7, ch:24 });
+  e.cm.setCursor({ line:0, ch:0 }); e.cm.refresh();
+  eq('corrected: that [↑] is gone', marks().length, 1);
+}
+
 // ---- no reads left, relay not reached: the command comes back with a note ----
 {
   const e = open(true);

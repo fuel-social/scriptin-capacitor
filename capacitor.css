@@ -131,3 +131,6 @@
 .sm-update{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;max-width:90vw;padding:8px 18px;border-radius:0 0 10px 10px;background:var(--sm-page-fg,#1C2F42);color:var(--sm-page-bg,#F9F9F9);font-family:'GTPressuraRegular',sans-serif;font-size:16px;line-height:24px;text-align:center}
 .sm-update a{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer;white-space:nowrap}
 .sm-update a:hover{text-decoration:none}
+/* [↑] after a proof finding (not text): blue like the AI paragraph, a press jumps to the words it quotes */
+#sm-editor .sm-ai-jump{color:var(--sm-blue);cursor:pointer;user-select:none;-webkit-user-select:none}
+#sm-editor .sm-ai-jump:hover{opacity:.6}

@@ -1318,6 +1318,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // Typing: Typewriter on the title page (see applyTyping); cm6compat asks for it on every keystroke, so it is a variable
     var typingOn = 0;
     cm = createEditor(host, {value:linked ? '' : saved, readOnly:linked, lineTokens:function(n, s){ return cm ? lineTokens(n, s) : []; },
+      // [↑] after each finding of a proof whose quoted words are in the script: a press jumps there (see aiJumpAt)
+      lineEnd:function(n, s){ return cm ? aiJumpMark(n, s) : null; }, lineEndClick:function(n){ if (cm) aiJumpTo(n); },
       // Typing: Typewriter on; with a text and a cursor in it: not on the title page (its opening --- down to its closing
       // ---), where the text never moves. The title page's end is found as everywhere else: the first --- after line 0
       typewriter:function(st, pos){
@@ -1947,6 +1949,47 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       aiEnd(st);
       if (back >= 0){ caret(back, line(back).length); if (key) aiNote(back, key); }
     }
+    // ---- [↑] after each finding of a proof: a press puts the cursor on the words it quotes and selects them for a moment
+    // (the selection shows them in blue). Only where those words are still in the script, outside the AI paragraphs; a
+    // finding whose words have been corrected gets none. The mark is not text: never saved, printed or exported ----
+    var jumpMemo = {};
+    function aiQuotes(s){ var out = [], re = /"([^"]{2,})"|“([^”]{2,})”|„([^“”]{2,})[“”]|«([^»]{2,})»/g, m; while ((m = re.exec(s))) out.push((m[1] || m[2] || m[3] || m[4]).trim()); return out; }
+    // where the first quoted words of a finding on line n stand in the script: {line, ch, len}, or null. Only the first:
+    // it is what is wrong; later ones are the correction or what it is compared with
+    function aiJumpAt(n){
+      var s = line(n);
+      if (isBlank(s) || /^\s*–\s*$/.test(s)) return null;
+      var h = paraHead(n);
+      if (h === n || !/^\/ai proof\b/i.test(line(h))) return null;
+      var key = cm.version() + '|' + n;
+      if (jumpMemo.k === key) return jumpMemo.r;
+      var qs = aiQuotes(s).slice(0, 1), r = null, te = preEnd(), N = cm.lineCount();
+      for (var q = 0; q < qs.length && !r; q++){
+        var head = 0;
+        for (var i = 0; i < N && !r; i++){
+          if (i === 0 || isBlank(line(i - 1)) || i - 1 === te) head = i;
+          if (AI_PARA.test(line(head))) continue;
+          var at = line(i).indexOf(qs[q]);
+          if (at >= 0) r = {line:i, ch:at, len:qs[q].length};
+        }
+      }
+      jumpMemo = {k:key, r:r};
+      return r;
+    }
+    function aiJumpMark(n, s){ return s.indexOf('"') < 0 && s.indexOf('“') < 0 && s.indexOf('„') < 0 && s.indexOf('«') < 0 ? null : aiJumpAt(n) ? {text:' [↑]', cls:'sm-ai-jump'} : null; }
+    function aiJumpTo(n){
+      var r = aiJumpAt(n);
+      if (!r) return;
+      if (view !== 1) setView(1);
+      var a = {line:r.line, ch:r.ch}, b = {line:r.line, ch:r.ch + r.len};
+      cm.focus();
+      cm.setSelection(a, b);
+      setTimeout(function(){
+        var sel = cm.listSelections()[0];
+        if (sel && CodeMirror.cmpPos(sel.anchor, a) === 0 && CodeMirror.cmpPos(sel.head, b) === 0) cm.setCursor(a);
+      }, 1500);
+    }
+    cm.smAiJump = aiJumpTo;
     cm.smAi = function(){ return {busy:aiBusy}; };
     // The confirmation (or the error) goes away with any other key, when the cursor leaves the line or the text changes
     host.addEventListener('keydown', function(e){
