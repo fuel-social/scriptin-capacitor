@@ -104,12 +104,12 @@ const SCRIPT = '.i KITCHEN – DAY\n\nShe waits.\n\n,ANNA,\nYou two work it out.
   eq('one request to the relay', calls.length + ' ' + (calls[0] && calls[0].url), '1 https://ai.fuel.social/');
   eq('with env, code, device, command and scope', [b.env, b.code, /^[a-f0-9]{32}$/.test(b.device), b.command, b.scope].join(' '), 'test AITEST01 true notes paragraph');
   eq('the whole script, the paragraph between TARGET marks, the command taken out', b.script, '.i KITCHEN – DAY\n\nShe waits.\n\n<<TARGET>>,ANNA,\nYou two work it out.<</TARGET>>\n\n// Anna is tired.');
-  eq('at once: the command gone, the AI paragraph below the note that belongs to the paragraph', e.cm.getValue(), SCRIPT + '\n\n// Anna is tired.\n\n/ai notes/');
+  eq('at once: the command gone, the AI paragraph below the note that belongs to the paragraph', e.cm.getValue(), SCRIPT + '\n\n// Anna is tired.\n\n/AI NOTES/');
   eq('the cursor stays at the end of the paragraph', e.at(), '5:20');
   eq('the label alone waits (pulsing ellipsis), magenta', e.cm.lineClass(9, 'text'), 'sm-t-act sm-t-note sm-t-ai sm-ai-wait');
   eq('busy while it answers', e.cm.smAi().busy, true);
   await wait(200);
-  eq('the answer streamed in, one paragraph, reads left in the label', e.cm.getLine(9) + '|' + e.cm.getLine(10), '/ai notes · 17 left/ The line does its job.|Anna leaves.');
+  eq('the answer streamed in, one paragraph, reads left in the label', e.cm.getLine(9) + '|' + e.cm.getLine(10), '/AI NOTES · 17 left/ The line does its job.|Anna leaves.');
   eq('the answer is magenta, no longer waiting', e.cm.lineClass(9, 'text') + ' / ' + e.cm.lineClass(10, 'text'), 'sm-t-act sm-t-note sm-t-ai / sm-t-act sm-t-note sm-t-ai');
   eq('done', e.cm.smAi().busy, false);
   eq('an AI paragraph takes no room on the pages', JSON.stringify(e.cm.smPdfLayout().pages.map(p => p.length)), '[4]');
@@ -120,7 +120,7 @@ const SCRIPT = '.i KITCHEN – DAY\n\nShe waits.\n\n,ANNA,\nYou two work it out.
   // a second answer on the same paragraph goes below the first
   e.cm.setValue(SCRIPT + '\n\n/ai notes · 16 left/ First answer.'); e.cm.setCursor({ line:5, ch:20 }); e.cm.type('@'); e.down(); e.enter();
   await wait(200);
-  eq('versions: below the earlier AI paragraph, the versions on a line of their own', e.cm.getValue().split('\n').slice(7).join('|'), '/ai notes · 16 left/ First answer.||/ai versions · 17 left/|The line does its job.|Anna leaves.');
+  eq('versions: below the earlier AI paragraph, the versions on a line of their own', e.cm.getValue().split('\n').slice(7).join('|'), '/ai notes · 16 left/ First answer.||/AI VERSIONS · 17 left/|The line does its job.|Anna leaves.');
   eq('the label alone on its line is not waiting any more', e.cm.lineClass(9, 'text'), 'sm-t-act sm-t-note sm-t-ai');
   eq('/fdx: AI VERSIONS:', /<Text>AI VERSIONS: The line does its job. Anna leaves.<\/Text>/.test(e.cm.smFdx()), true);
   eq('sent as versions', calls[1].body.command + ' ' + calls[1].body.scope, 'versions paragraph');
@@ -132,9 +132,9 @@ const SCRIPT = '.i KITCHEN – DAY\n\nShe waits.\n\n,ANNA,\nYou two work it out.
   const calls = relay(e.w, { left: 3, events: sse(['Julia wants seven kilos, Anna says six. That is deliberate, but the hospitals call comes too early. It is cut off here']) .slice(0, -2).concat([ 'event: message_delta\ndata: ' + JSON.stringify({ type:'message_delta', delta:{ stop_reason:'max_tokens' } }) + '\n\n' ]) });
   e.cm.setValue(SCRIPT + '\n\n@ai proof'); e.cm.setCursor({ line:7, ch:9 }); e.enter();
   eq('proof: the whole script, no TARGET, the command line taken out', calls[0].body.scope + ' ' + calls[0].body.script.indexOf('TARGET') + ' ' + JSON.stringify(calls[0].body.script.slice(-6)), 'script -1 "out.\\n\\n"');
-  eq('the label stands where the command stood', e.cm.getLine(7), '/ai proof/');
+  eq('the label stands where the command stood', e.cm.getLine(7), '/AI PROOF/');
   await wait(200);
-  eq('cut off at the length limit: the unfinished last sentence goes', e.cm.getLine(7), '/ai proof · 3 left/ Julia wants seven kilos, Anna says six. That is deliberate, but the hospitals call comes too early.');
+  eq('cut off at the length limit: the unfinished last sentence goes', e.cm.getLine(7), '/AI PROOF · 3 left/ Julia wants seven kilos, Anna says six. That is deliberate, but the hospitals call comes too early.');
 }
 
 // ---- no reads left, relay not reached: the command comes back with a note ----
@@ -155,7 +155,7 @@ const SCRIPT = '.i KITCHEN – DAY\n\nShe waits.\n\n,ANNA,\nYou two work it out.
 // ---- an AI paragraph is a note: no 400 character limit, hidden with the notes ----
 {
   const e = open(false);
-  const long = '/ai notes · 9 left/ ' + 'word '.repeat(150).trim();
+  const long = '/AI NOTES · 9 left/ ' + 'word '.repeat(150).trim();
   e.cm.setValue(SCRIPT + '\n\n' + long);
   eq('longer than a note may be, and kept', e.cm.getLine(7).length > 400, true);
   e.cm.setCursor({ line:7, ch:e.cm.getLine(7).length }); e.cm.type(' more');

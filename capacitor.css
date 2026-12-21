@@ -121,14 +121,12 @@
 #sm-editor .sm-fuel-note .sm-fuel-url{font-family:'GTPressuraRegular-Italic',sans-serif;font-style:normal;white-space:nowrap;-webkit-hyphens:none;hyphens:none}
 #sm-editor .sm-fuel-note .sm-fuel-link{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;white-space:nowrap;-webkit-hyphens:none;hyphens:none;cursor:pointer;user-select:none}
 #sm-editor .sm-fuel-note .sm-fuel-link:hover{text-decoration:none}
-/* @ai: everything that comes from the AI is the theme's colorMagenta: a recognised command, an AI paragraph (a note
-   with its label, /ai notes · 17 left/), the note below a command that could not be sent. While the answer is on its
-   way the label shows a quiet pulsing ellipsis after it (not text) */
-#sm-editor .cm-smai{color:var(--sm-magenta,#D44072)}
-#sm-editor .cm-line.sm-t-note.sm-t-ai{color:var(--sm-magenta,#D44072)}
+/* @ai: a recognised command and the AI paragraphs (notes with their label, /AI NOTES · 17 left/) are blue like the
+   export commands and every note; so is the note below a command that could not be sent. While the answer is on its
+   way the label shows a quiet pulsing ellipsis after it (not text). --sm-magenta (colorMagenta) is set but not used */
+#sm-editor .cm-smai{color:var(--sm-blue)}
 #sm-editor .cm-line.sm-ai-wait::after{content:'\2009\2026';pointer-events:none;user-select:none;-webkit-user-select:none;animation:sm-ai-pulse 1.2s ease-in-out infinite}
 @keyframes sm-ai-pulse{0%,100%{opacity:.2}50%{opacity:1}}
-#sm-editor .sm-fuel-note.sm-ai-note{color:var(--sm-magenta,#D44072)}
 /* version-test: a newer build of the editor is there (see updateShow); a bar at the top of the page, a click reloads */
 .sm-update{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;max-width:90vw;padding:8px 18px;border-radius:0 0 10px 10px;background:var(--sm-page-fg,#1C2F42);color:var(--sm-page-bg,#F9F9F9);font-family:'GTPressuraRegular',sans-serif;font-size:16px;line-height:24px;text-align:center}
 .sm-update a{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer;white-space:nowrap}

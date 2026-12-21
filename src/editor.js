@@ -37,18 +37,19 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   var ACT_PAD = 6;
   // Note: paragraph starting with //, belongs to the element above it; blue, hidden and shown with Cmd+Option+6 (Ctrl+Shift+6).
   // An AI paragraph (an answer to @ai, see AI_PARA) is a note too: never printed, hidden with the notes, a Note in /fdx
-  var NOTE = /^(?:\/\/|\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/)/;
+  var NOTE = /^(?:\/\/|\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/)/i;
   // @ai (see the scriptin @ai protocol): three fixed commands. At the end of an action or dialogue paragraph (after a
   // space or a punctuation mark) @ai notes and @ai versions, alone in a paragraph of its own @ai notes and @ai proof.
   // Enter sends the script to the relay (AI_URL, a Cloudflare Worker that checks the host code's reads in Bubble and asks
   // Claude); the answer streams into an AI paragraph below the paragraph (where the command stood for the whole script),
-  // labelled /ai notes · 17 left/ and drawn in the theme's colorMagenta. It never changes the script by itself
+  // labelled /AI NOTES · 17 left/ and drawn in blue like every note. It never changes the script by itself
   var AI_URL = 'https://ai.fuel.social/';
   var AI_END = ['notes', 'versions'], AI_ALONE = ['notes', 'proof'];
   var AI_CMD = /@ai (notes|versions|proof)\s*$/, AI_BEFORE = /[\s.,;:!?…"'“”‘’«»)\]–—-]$/;
-  // an AI paragraph's label (group 1: the command), and a label with nothing after it yet (the answer is on its way)
-  var AI_PARA = /^\/ai (notes|versions|proof)(?: ·[^\/]*)?\/\s*/, AI_WAIT = /^\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/\s*$/;
-  function aiLabel(cmd, left){ return '/ai ' + cmd + (left === undefined || left === null ? '' : ' · ' + left + ' left') + '/'; }
+  // an AI paragraph's label (group 1: the command), and a label with nothing after it yet (the answer is on its way);
+  // written in capitals (/AI NOTES · 17 left/), read in any case (earlier answers have /ai notes/)
+  var AI_PARA = /^\/ai (notes|versions|proof)(?: ·[^\/]*)?\/\s*/i, AI_WAIT = /^\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/\s*$/i;
+  function aiLabel(cmd, left){ return '/AI ' + cmd.toUpperCase() + (left === undefined || left === null ? '' : ' · ' + left + ' left') + '/'; }
   // the AI paragraph classes of a line whose paragraph begins with hs (isHead: the line is that first line; more: the
   // paragraph goes on below it). A label with nothing after it and nothing below it is still waiting for its answer
   function aiClass(hs, isHead, more){ return AI_PARA.test(hs) ? ' sm-t-ai' + (isHead && !more && AI_WAIT.test(hs) ? ' sm-ai-wait' : '') : ''; }
@@ -1329,7 +1330,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       // the command's underscore is drawn inside its bar (see capacitor.css): the glyph reaches lower than the bar in most fonts
       if (para && ACT.test(s)){ out.push([0, 4, 'cm-smactcmd'], [4, 5, 'cm-smactcmd cm-smactus'], [5, ACT_CMD, 'cm-smactcmd']); emphRuns(s, ACT_CMD, out); return out; }
       emphRuns(s, 0, out);
-      // a recognised @ai command is magenta, so Enter is known to send it
+      // a recognised @ai command is blue like the export commands, so Enter is known to send it
       var ai = s.indexOf('@ai ') >= 0 ? aiCheck(n, s) : null;
       if (ai) out.push([ai.at, ai.end, 'cm-smai']);
       return out;
@@ -1712,7 +1713,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // host code and this browser's device id: the relay uses one of the code's reads. The command goes, an AI paragraph
     // comes (below the paragraph and its notes, or where the command stood) and the answer streams into it; its label
     // shows the reads left. All of it is one step for Cmd+Z. One request at a time; without a host code, with no reads
-    // left or when the relay cannot be reached the command stays and a magenta note below it says so
+    // left or when the relay cannot be reached the command stays and a note below it says so
     var aiBusy = false, aiComp = null, aiBox = null, aiShown = false, aiLn = -1, aiSeq = 0, AI_WAIT_MS = 120000;
     var AI_TEXT = {
       en:{nocode:'To use @ai you need an access link with reads. Ask for one at info@fuel.social.', noreads:'Your access link has no @ai reads left. Ask for more at info@fuel.social.', error:'The AI couldn’t be reached. Press Enter to try again.', busy:'One moment: the AI is still answering.'},
@@ -1766,7 +1767,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       aiComp = null;
       return true;
     }
-    // the magenta note below a command line (in the place and look of the /fuel notes); it goes with the next change or
+    // the note below a command line (in the place and look of the /fuel notes); it goes with the next change or
     // when the cursor leaves the line
     function aiNote(ln, key){
       if (!aiBox){ aiBox = document.createElement('div'); aiBox.className = 'sm-fuel-note sm-ai-note'; aiBox.contentEditable = 'false'; }
