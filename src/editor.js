@@ -35,8 +35,26 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   var ACT = /^\.act_(new|end)(?=\s|$)/i, ACT_CMD = 8;
   // the command's bar reaches this far (px) beyond its last letter, into the space before the title
   var ACT_PAD = 6;
-  // Note: paragraph starting with //, belongs to the element above it; blue, hidden and shown with Cmd+Option+6 (Ctrl+Shift+6)
-  var NOTE = /^\/\//;
+  // Note: paragraph starting with //, belongs to the element above it; blue, hidden and shown with Cmd+Option+6 (Ctrl+Shift+6).
+  // An AI paragraph (an answer to @ai, see AI_PARA) is a note too: never printed, hidden with the notes, a Note in /fdx
+  var NOTE = /^(?:\/\/|\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/)/;
+  // @ai (see the scriptin @ai protocol): three fixed commands. At the end of an action or dialogue paragraph (after a
+  // space or a punctuation mark) @ai notes and @ai versions, alone in a paragraph of its own @ai notes and @ai proof.
+  // Enter sends the script to the relay (AI_URL, a Cloudflare Worker that checks the host code's reads in Bubble and asks
+  // Claude); the answer streams into an AI paragraph below the paragraph (where the command stood for the whole script),
+  // labelled /ai notes · 17 left/ and drawn in the theme's colorMagenta. It never changes the script by itself
+  var AI_URL = 'https://ai.fuel.social/';
+  var AI_END = ['notes', 'versions'], AI_ALONE = ['notes', 'proof'];
+  var AI_CMD = /@ai (notes|versions|proof)\s*$/, AI_BEFORE = /[\s.,;:!?…"'“”‘’«»)\]–—-]$/;
+  // an AI paragraph's label (group 1: the command), and a label with nothing after it yet (the answer is on its way)
+  var AI_PARA = /^\/ai (notes|versions|proof)(?: ·[^\/]*)?\/\s*/, AI_WAIT = /^\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/\s*$/;
+  function aiLabel(cmd, left){ return '/ai ' + cmd + (left === undefined || left === null ? '' : ' · ' + left + ' left') + '/'; }
+  // the AI paragraph classes of a line whose paragraph begins with hs (isHead: the line is that first line)
+  function aiClass(hs, isHead){ return AI_PARA.test(hs) ? ' sm-t-ai' + (isHead && AI_WAIT.test(hs) ? ' sm-ai-wait' : '') : ''; }
+  // The answer as it goes into the AI paragraph: no empty lines (they would end the paragraph), no space at either end
+  function aiClean(raw){ return raw.replace(/^\s+/, '').replace(/[ \t]*\n\s*/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\s+$/, ''); }
+  // An answer cut off at the length limit loses its unfinished last sentence
+  function aiWhole(s){ var m = /^[\s\S]*[.!?…]["'”’)\]]*(?=\s|$)/.exec(s); return m ? m[0] : s; }
   // A note holds at most this many characters after its // (line breaks not counted)
   var NOTE_MAX = 400;
   // Title page: a block that starts with --- on the very first line and ends with the next ---; everything between the
@@ -212,6 +230,14 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     try {
       var v = window.app.option_sets._theme_ui.values, cur = (T.blue || '').toUpperCase(), out = '';
       Object.keys(v).forEach(function(k){ if (!out && v[k].colorred && (v[k].colorblue || '').toUpperCase() === cur) out = v[k].colorred; });
+      return out;
+    } catch (e){ return ''; }
+  }
+  // colorMagenta of the current theme (the one whose colorBlue is in use): everything that comes from @ai
+  function themeMagenta(){
+    try {
+      var v = window.app.option_sets._theme_ui.values, cur = (T.blue || '').toUpperCase(), out = '';
+      Object.keys(v).forEach(function(k){ if (!out && v[k].colormagenta && (v[k].colorblue || '').toUpperCase() === cur) out = v[k].colormagenta; });
       return out;
     } catch (e){ return ''; }
   }
@@ -906,7 +932,11 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       else if ((m = h.match(/^\.act_(new|end)\s*/i))) add(/new/i.test(m[1]) ? 'New Act' : 'End of Act', h.slice(m[0].length) + ' ' + rest, true);
       else if (SHOT.test(h)) add('Shot', h.replace(/^\.s\s*/i, '') + ' ' + rest, true);
       else if (TRANS.test(h)) add('Transition', h.replace(/^\.t\s*/i, '') + ' ' + rest, true);
-      else if (NOTE.test(h)) add('Note', h.replace(/^\/\/\s*/, '') + ' ' + rest, false);
+      else if (NOTE.test(h)){
+        // an AI paragraph is a Note that says which command wrote it: AI NOTES:, AI VERSIONS:, AI PROOF:
+        var am = AI_PARA.exec(h);
+        add('Note', am ? 'AI ' + am[1].toUpperCase() + ': ' + h.slice(am[0].length) + ' ' + rest : h.replace(/^\/\/\s*/, '') + ' ' + rest, false);
+      }
       else if ((m = h.match(/^,([^,]*),(.*)$/))){
         add('Character', m[1], true);
         [m[2]].concat(p.slice(1)).forEach(function(l){ if (l.trim()) splitParens(l.trim()).forEach(function(x){ add(/^\(/.test(x) ? 'Parenthetical' : 'Dialogue', x, false); }); });
@@ -1227,6 +1257,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     if (T.frame) host.style.setProperty('--sm-frame', T.frame);
     if (T.inactive) host.style.setProperty('--sm-inactive', T.inactive);
     var red = T.red || themeRed(); if (red) host.style.setProperty('--sm-red', red);
+    var mag = T.magenta || themeMagenta(); if (mag) host.style.setProperty('--sm-magenta', mag);
     // colorType of the current theme (kept as --sm-type for blocks that need a darker colour)
     var typ = T.type || themeType(); if (typ) host.style.setProperty('--sm-type', typ);
     var alt = altBlue(); if (alt) host.style.setProperty('--sm-blue-alt', alt);
@@ -1295,6 +1326,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       // the command's underscore is drawn inside its bar (see capacitor.css): the glyph reaches lower than the bar in most fonts
       if (para && ACT.test(s)){ out.push([0, 4, 'cm-smactcmd'], [4, 5, 'cm-smactcmd cm-smactus'], [5, ACT_CMD, 'cm-smactcmd']); emphRuns(s, ACT_CMD, out); return out; }
       emphRuns(s, 0, out);
+      // a recognised @ai command is magenta, so Enter is known to send it
+      var ai = s.indexOf('@ai ') >= 0 ? aiCheck(n, s) : null;
+      if (ai) out.push([ai.at, ai.end, 'cm-smai']);
       return out;
     }
     // the marks are drawn now that the editor exists (they need the text); the cursor is in the editor at once
@@ -1631,6 +1665,215 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         }
       }
     }, true);
+    // ---- @ai (see AI_URL and the scriptin @ai protocol) ----
+    // Typing @ after a space or a punctuation mark at the end of an action or dialogue paragraph, or alone at the start
+    // of an empty paragraph, completes to @ai notes; Up/Down then step through the commands that place allows (like .t),
+    // Backspace takes the completion back to a plain @. anna@ stays as typed. Enter on a recognised (magenta) command
+    // sends the whole script, the command taken out and the paragraph asked about between <<TARGET>> marks, with the
+    // host code and this browser's device id: the relay uses one of the code's reads. The command goes, an AI paragraph
+    // comes (below the paragraph and its notes, or where the command stood) and the answer streams into it; its label
+    // shows the reads left. All of it is one step for Cmd+Z. One request at a time; without a host code, with no reads
+    // left or when the relay cannot be reached the command stays and a magenta note below it says so
+    var aiBusy = false, aiComp = null, aiBox = null, aiShown = false, aiLn = -1, aiSeq = 0, AI_WAIT_MS = 120000;
+    var AI_TEXT = {
+      en:{nocode:'To use @ai you need an access link with reads. Ask for one at info@fuel.social.', noreads:'Your access link has no @ai reads left. Ask for more at info@fuel.social.', error:'The AI couldn’t be reached. Press Enter to try again.', busy:'One moment: the AI is still answering.'},
+      de:{nocode:'Für @ai brauchst du einen Zugang mit Reads. Schreib dafür an info@fuel.social.', noreads:'Dein Zugang hat keine @ai-Reads mehr. Mehr bekommst du über info@fuel.social.', error:'Die KI ist nicht erreichbar. Drück Enter, um es noch einmal zu versuchen.', busy:'Einen Moment: Die KI antwortet noch.'},
+      it:{nocode:'Per usare @ai ti serve un link di accesso con letture. Richiedilo a info@fuel.social.', noreads:'Il tuo link di accesso non ha più letture @ai. Richiedine altre a info@fuel.social.', error:'L’IA non è raggiungibile. Premi Invio per riprovare.', busy:'Un momento: l’IA sta ancora rispondendo.'}
+    };
+    function aiSay(key){ return (AI_TEXT[uiLang()] || AI_TEXT.en)[key]; }
+    // A recognised command on line ln if its text were s (s is the line itself or the line about to be): {cmd, alone,
+    // at, end} or null. Only on the last line of its paragraph, below the title page, not in a locked script
+    function aiCheck(ln, s){
+      if (locked || ln <= preEnd() || ln >= cm.lineCount()) return null;
+      var m = AI_CMD.exec(s);
+      if (!m || !(ln + 1 >= cm.lineCount() || isBlank(line(ln + 1)))) return null;
+      var cmd = m[1], before = s.slice(0, m.index), end = m.index + 4 + cmd.length;
+      if (before === '') return paraStart(ln) && AI_ALONE.indexOf(cmd) >= 0 ? {cmd:cmd, alone:true, at:0, end:end} : null;
+      if (isBlank(before) || AI_END.indexOf(cmd) < 0 || !AI_BEFORE.test(before)) return null;
+      var t = paraType(paraHead(ln), preEnd()).type;
+      return t === 'action' || t === 'dialog' ? {cmd:cmd, alone:false, at:m.index, end:end} : null;
+    }
+    function aiCmdOn(ln){ return aiCheck(ln, line(ln)); }
+    // @ typed at the end of line: completed to @ai notes where a command can stand
+    function aiComplete(at){
+      var ln = at.line, s = line(ln);
+      if (cm.somethingSelected() || s.charAt(at.ch) !== '@' || at.ch + 1 !== s.length) return;
+      var ac = aiCheck(ln, s + 'ai notes');
+      if (!ac) return;
+      put('ai notes', {line:ln, ch:s.length});
+      caret(ln, ac.end);
+      aiComp = {ln:ln, at:ac.at, v:cm.version()};
+    }
+    // the completion just made, with the cursor still at its end and nothing changed since: the command, or null
+    function aiFresh(){
+      if (!aiComp || cm.somethingSelected() || aiComp.v !== cm.version()) return null;
+      var c = cm.getCursor(), ac = c.line === aiComp.ln ? aiCmdOn(c.line) : null;
+      return ac && c.ch === ac.end && ac.at === aiComp.at ? ac : null;
+    }
+    function aiArrow(dir){
+      var ac = aiFresh();
+      if (!ac) return false;
+      var list = ac.alone ? AI_ALONE : AI_END, next = list[(list.indexOf(ac.cmd) + dir + list.length) % list.length];
+      put('@ai ' + next, {line:aiComp.ln, ch:ac.at}, {line:aiComp.ln, ch:ac.end});
+      caret(aiComp.ln, ac.at + 4 + next.length);
+      aiComp.v = cm.version();
+      return true;
+    }
+    function aiUncomplete(){
+      var ac = aiFresh();
+      if (!ac) return false;
+      put('@', {line:aiComp.ln, ch:ac.at}, {line:aiComp.ln, ch:ac.end});
+      caret(aiComp.ln, ac.at + 1);
+      aiComp = null;
+      return true;
+    }
+    // the magenta note below a command line (in the place and look of the /fuel notes); it goes with the next change or
+    // when the cursor leaves the line
+    function aiNote(ln, key){
+      if (!aiBox){ aiBox = document.createElement('div'); aiBox.className = 'sm-fuel-note sm-ai-note'; aiBox.contentEditable = 'false'; }
+      aiBox.textContent = aiSay(key);
+      cm.setBelow(ln, aiBox); aiShown = true; aiLn = ln;
+    }
+    function aiHide(){ if (aiShown && aiBox && aiBox.isConnected) cm.setBelow(-1, null); aiShown = false; aiLn = -1; }
+    cm.on('changes', function(_c, list){ if (aiShown && list.some(function(c){ return !/^\*ai/.test(c.origin || ''); })) aiHide(); });
+    cm.on('cursorActivity', function(){ if (aiShown && cm.getCursor().line !== aiLn) aiHide(); });
+    function aiSend(ln, ac){
+      if (aiBusy){ aiNote(ln, 'busy'); return; }
+      if (!hostCode){ aiNote(ln, 'nocode'); return; }
+      aiHide();
+      // the answer is a note: it shows in the whole script with the notes on
+      if (view !== 1) setView(1);
+      if (notesOff) toggleNotes();
+      var s = line(ln), n = cm.lineCount(), te = preEnd(), h = ac.alone ? ln : paraHead(ln);
+      var keep = s.slice(0, ac.at).replace(/\s+$/, ''), sep = s.slice(keep.length, ac.at), L = [];
+      for (var k = 0; k < n; k++) L.push(k === ln ? keep : line(k));
+      if (!ac.alone){ L[h] = '<<TARGET>>' + L[h]; L[ln] = L[ln] + '<</TARGET>>'; }
+      var script = L.join('\n');
+      // below the paragraph come the notes and AI paragraphs that belong to it, then the new one
+      var P = ln;
+      if (!ac.alone) for (;;){
+        var j = P + 1;
+        while (j < n && isBlank(line(j))) j++;
+        if (j >= n || !isNoteHead(j)) break;
+        P = j;
+        while (P + 1 < n && !isBlank(line(P + 1))) P++;
+      }
+      var id = ++aiSeq, st = {cmd:ac.cmd, alone:ac.alone, label:aiLabel(ac.cmd), origin:'*ai' + id, sep:sep, raw:'', done:'', stop:null, err:false, wrote:false, over:false, timer:null, mark:null, tmark:null, reader:null};
+      aiBusy = true; aiComp = null;
+      cm.operation(function(){
+        if (ac.alone){
+          cm.replaceRange(st.label, {line:ln, ch:0}, {line:ln, ch:s.length}, st.origin);
+          st.mark = cm.markText({line:ln, ch:0}, {line:ln, ch:st.label.length}, {inclusiveLeft:true, inclusiveRight:true});
+          var pl = ln - 1;
+          while (pl > te && isBlank(line(pl))) pl--;
+          if (pl > te) caret(pl, line(pl).length); else caret(ln, 0);
+        } else {
+          cm.replaceRange('', {line:ln, ch:keep.length}, {line:ln, ch:s.length}, st.origin);
+          cm.replaceRange('\n\n' + st.label, {line:P, ch:line(P).length}, null, st.origin);
+          st.mark = cm.markText({line:P + 2, ch:0}, {line:P + 2, ch:st.label.length}, {inclusiveLeft:true, inclusiveRight:true});
+          st.tmark = cm.markText({line:ln, ch:0}, {line:ln, ch:keep.length}, {});
+          caret(ln, keep.length);
+        }
+      });
+      st.timeout = setTimeout(function(){ if (st.reader && st.reader.cancel) try { st.reader.cancel(); } catch (e){} aiFail(st, 'error'); }, AI_WAIT_MS);
+      var env = /^\/version-test(\/|$)/.test(window.location.pathname || '') ? 'test' : 'live';
+      var body = JSON.stringify({env:env, code:hostCode, device:hostDevice, command:ac.cmd, scope:ac.alone ? 'script' : 'paragraph', script:script});
+      if (typeof window.fetch !== 'function'){ aiFail(st, 'error'); return; }
+      window.fetch(AI_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body:body}).then(function(r){
+        if (st.over) return;
+        if (!r.ok || !r.body){ aiFail(st, r.status === 402 ? 'noreads' : 'error'); return; }
+        var left = r.headers && r.headers.get ? r.headers.get('X-AI-Left') : null;
+        if (left !== null && left !== '' && !isNaN(Number(left))) aiRelabel(st, aiLabel(st.cmd, Number(left)));
+        return aiRead(st, r.body.getReader());
+      }).catch(function(e){
+        if (window.console) console.error('scriptin @ai failed', e);
+        aiFail(st, 'error');
+      });
+    }
+    // the stream (Anthropic's server-sent events, passed through by the relay): text arrives as content_block_delta
+    function aiRead(st, reader){
+      st.reader = reader;
+      var dec = new window.TextDecoder(), buf = '';
+      function pump(){
+        return reader.read().then(function(r){
+          if (st.over) return;
+          if (r.done){ aiFinish(st); return; }
+          if (!st.mark.find()){ try { reader.cancel(); } catch (e){} aiEnd(st); return; }
+          buf += dec.decode(r.value, {stream:true});
+          var lines = buf.split('\n');
+          buf = lines.pop();
+          lines.forEach(function(l){
+            if (l.indexOf('data:') !== 0) return;
+            var d;
+            try { d = JSON.parse(l.slice(5)); } catch (e){ return; }
+            if (d.type === 'content_block_delta' && d.delta && d.delta.type === 'text_delta') st.raw += d.delta.text || '';
+            else if (d.type === 'message_delta' && d.delta && d.delta.stop_reason) st.stop = d.delta.stop_reason;
+            else if (d.type === 'error') st.err = true;
+          });
+          if (!st.timer) st.timer = setTimeout(function(){ st.timer = null; if (!st.over) aiWrite(st, aiClean(st.raw)); }, 60);
+          return pump();
+        });
+      }
+      return pump();
+    }
+    // where the answer begins: right after the label (and its space)
+    function aiTextFrom(st, pos){ return cm.posFromIndex(cm.indexFromPos(pos.from) + st.label.length); }
+    // puts text into the AI paragraph after its label: only what is new when it goes on from what is there
+    function aiWrite(st, text){
+      var pos = st.mark && st.mark.find();
+      if (!pos || !text) return;
+      if (st.done && text.indexOf(st.done) === 0){
+        if (text.length > st.done.length) cm.replaceRange(text.slice(st.done.length), pos.to, null, st.origin);
+      } else cm.replaceRange(' ' + text, aiTextFrom(st, pos), pos.to, st.origin);
+      st.done = text; st.wrote = true;
+    }
+    function aiRelabel(st, label){
+      var pos = st.mark && st.mark.find();
+      if (!pos) return;
+      var to = {line:pos.from.line, ch:pos.from.ch + st.label.length};
+      if (cm.getRange(pos.from, to) !== st.label) return;
+      cm.replaceRange(label, pos.from, to, st.origin);
+      st.label = label;
+    }
+    function aiFinish(st){
+      clearTimeout(st.timer); st.timer = null;
+      var text = aiClean(st.raw);
+      if (!text){ aiFail(st, 'error'); return; }
+      if (st.stop === 'max_tokens' || st.err) text = aiWhole(text);
+      st.done = '';
+      aiWrite(st, text);
+      aiEnd(st);
+    }
+    function aiEnd(st){
+      st.over = true;
+      clearTimeout(st.timer); clearTimeout(st.timeout);
+      if (st.mark) st.mark.clear();
+      if (st.tmark) st.tmark.clear();
+      aiBusy = false;
+    }
+    // Nothing came: the AI paragraph goes and the command comes back where it was, with a note below it. Some text came
+    // before it broke off: it stays, without its unfinished last sentence
+    function aiFail(st, key){
+      if (st.over) return;
+      if (st.wrote){ st.err = true; aiFinish(st); return; }
+      var pos = st.mark && st.mark.find(), back = -1;
+      if (pos){
+        cm.operation(function(){
+          if (st.alone){
+            cm.replaceRange('@ai ' + st.cmd, {line:pos.from.line, ch:0}, pos.to, st.origin);
+            back = pos.from.line;
+          } else {
+            var a = pos.from.line;
+            if (a >= 2) cm.replaceRange('', {line:a - 2, ch:line(a - 2).length}, pos.to, st.origin);
+            var t = st.tmark && st.tmark.find();
+            if (t){ cm.replaceRange(st.sep + '@ai ' + st.cmd, t.to, null, st.origin); back = t.to.line; }
+          }
+        });
+      }
+      aiEnd(st);
+      if (back >= 0){ caret(back, line(back).length); if (key) aiNote(back, key); }
+    }
+    cm.smAi = function(){ return {busy:aiBusy}; };
     // The confirmation (or the error) goes away with any other key, when the cursor leaves the line or the text changes
     host.addEventListener('keydown', function(e){
       if (fuelSt !== 'confirm' && fuelSt !== 'error') return;
@@ -2066,6 +2309,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       // every empty line of an empty script but the last is hidden too (see viewRanges), so each Enter would leave the
       // cursor where it is while the lines pile up above it, and the first letter would land that many lines down
       if (isBlank(s) && ln > preEnd() && !cm.somethingSelected() && scriptEmpty()) return;
+      // a recognised @ai command with the cursor at its end: Enter sends it (see aiSend)
+      if (!cm.somethingSelected() && cur.ch === s.length){ var ai = aiCmdOn(ln); if (ai){ aiSend(ln, ai); return; } }
       // /pdf, /txt, /fdx or /mp4 alone on a line (its own paragraph) and Enter: the line is emptied again and the file downloads; export
       // commands start with a slash, as a dot or a comma at the start of a line always means formatting
       if (!cm.somethingSelected() && ln > preEnd() && isCmdLn(ln)){
@@ -2126,6 +2371,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     }
     function backspace(){
       var cur = cm.getCursor(), ln = cur.line;
+      if (aiUncomplete()) return;
       if (delPair(-1)) return;
       if (!cm.somethingSelected() && cur.ch === 0 && ln >= 2 && isBlank(line(ln)) && isBlank(line(ln - 1)) && !isBlank(line(ln - 2)) && !hid[ln - 1] && !hid[ln - 2]){
         put('', {line:ln - 2, ch:line(ln - 2).length}, {line:ln, ch:0});
@@ -2340,6 +2586,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     }
     function arrow(dir){
       var cur = cm.getCursor(), ln = cur.line;
+      if (aiArrow(dir)) return;
       if (activeCue === ln && settingOf(ln) && !cm.somethingSelected()){ settingArrow(ln, dir); return; }
       if (activeCue === ln && isTransHead(ln) && !cm.somethingSelected()){ transArrow(ln, dir); return; }
       if (activeCue === ln && isActHead(ln) && !cm.somethingSelected()){ actArrow(ln); return; }
@@ -2612,6 +2859,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (ch.text.length !== 1) return;
       if (isActiveLn(cm.getCursor().line)) activeCue = cm.getCursor().line;
       var t = ch.text[0];
+      if (t === '@'){ aiComplete(ch.from); return; }
       if (t !== ',' && t !== '('){
         if (t.length === 1 && !autoSpace() && autoOn()){ completeName(); completeSlug(); }
         return;
@@ -2711,7 +2959,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
           want('wrap', 'sm-l-slug' + (head && sceneNoted(i) ? ' sm-n-note' : ''));
           want('text', head ? 'sm-t-s' + Math.min(slugDelta(s, lang), 12) : 'sm-t-act');
         }
-        else if (isNoteLn(i)) want('text', 'sm-t-act sm-t-note');
+        else if (isNoteLn(i)){ var nh = paraHead(i); want('text', 'sm-t-act sm-t-note' + aiClass(line(nh), nh === i)); }
         else if (isActLn(i)) want('text', isActHead(i) ? 'sm-t-acth' : 'sm-t-act');
         else if (isShotLn(i)) want('text', 'sm-t-act sm-t-shot');
         else if (isTransLn(i)) want('text', 'sm-t-trans');
@@ -2760,7 +3008,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
           want('wrap', 'sm-l-slug' + (isHead && noted[i] ? ' sm-n-note' : ''));
           want('text', isHead ? 'sm-t-s' + Math.min(slugDelta(s, lang), 12) : 'sm-t-act');
         }
-        else if (NOTE.test(hs)) want('text', 'sm-t-act sm-t-note');
+        else if (NOTE.test(hs)) want('text', 'sm-t-act sm-t-note' + aiClass(hs, h0 === i));
         else if (ACT.test(hs)) want('text', h0 === i ? 'sm-t-acth' : 'sm-t-act');
         else if (SHOT.test(hs)) want('text', 'sm-t-act sm-t-shot');
         else if (TRANS.test(hs)) want('text', 'sm-t-trans');
@@ -3265,6 +3513,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       host.style.setProperty('--sm-bg', t.colorbackground); host.style.setProperty('--sm-fg', t.colorforeground);
       host.style.setProperty('--sm-blue', t.colorblue); host.style.setProperty('--sm-frame', t.colorframe);
       host.style.setProperty('--sm-inactive', t.colorinactive); if (t.colorred) host.style.setProperty('--sm-red', t.colorred);
+      if (t.colormagenta) host.style.setProperty('--sm-magenta', t.colormagenta);
       if (t.colortype) host.style.setProperty('--sm-type', t.colortype);
       if (o && o.colorblue) host.style.setProperty('--sm-blue-alt', o.colorblue);
       host.setAttribute('data-mode', THEMES[m] === 'dark' ? 'night' : 'day');
@@ -3341,8 +3590,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       // the title page is short and its bars follow every letter, so it is redrawn at once too
       var te = preEnd();
       // Edits the editor makes itself (a new paragraph from Enter or Tab, .i or .s getting their space, a ring step) change
-      // the spacing and the bars, so they are drawn at once too: otherwise the new line first shows unformatted for a moment
-      for (var w = 0; w < list.length; w++){ if (list[w].origin === 'setValue' || list[w].origin === '+restore' || list[w].origin === ORIGIN || list[w].from.line <= te + 1) whole = true; }
+      // the spacing and the bars, so they are drawn at once too: otherwise the new line first shows unformatted for a moment.
+      // So do the AI paragraph and the answer streaming into it (origin *ai...)
+      for (var w = 0; w < list.length; w++){ if (list[w].origin === 'setValue' || list[w].origin === '+restore' || list[w].origin === ORIGIN || /^\*ai/.test(list[w].origin || '') || list[w].from.line <= te + 1) whole = true; }
       clearTimeout(timer);
       if (whole) refreshChanged(); else timer = setTimeout(refreshChanged, 30);
       clearTimeout(saveTimer); saveTimer = setTimeout(saveIdle, SAVE_MS);
@@ -3619,8 +3869,11 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         var pe = pa, h0 = get(pa), m0, len = 0, q;
         while (pe + 1 < nN && !isBlank(get(pe + 1))) pe++;
         if (NOTE.test(h0)){
-          len = h0.length - 2; for (q = pa + 1; q <= pe; q++) len += get(q).length;
-          if (len > NOTE_MAX){ ch.cancel(); return; }
+          // an AI paragraph is as long as its answer
+          if (!AI_PARA.test(h0)){
+            len = h0.length - 2; for (q = pa + 1; q <= pe; q++) len += get(q).length;
+            if (len > NOTE_MAX){ ch.cancel(); return; }
+          }
         } else if ((m0 = /^\s*\/(?!\/)/.exec(h0)) && pe === pa){
           // only a paragraph of one line is a command (one of more lines is printed and counted like any other)
           len = h0.length - m0[0].length;
