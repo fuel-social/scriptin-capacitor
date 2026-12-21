@@ -184,6 +184,22 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('not busy afterwards', e.cm.smAi().busy, false);
 }
 
+// ---- the views (Cmd+Option+2 to 4) show the script itself: no AI paragraphs there; Cmd+Option+6 hides them too ----
+{
+  const e = open(false);
+  const hidden = () => { const out = new Set(); e.cm.getAllMarks().filter(m => m.collapsed).forEach(m => { const a = e.cm.posFromIndex(m.from).line, b = e.cm.posFromIndex(m.to).line; for (let i = a; i <= b; i++) out.add(i); }); return out; };
+  const T = '.i KITCHEN – DAY\n\n,ANNA,\nYou two work it out.\n\n// Anna is tired.\n\n/AI NOTES · ↑ ANNA · 2 reads left/\n–\nThe line works.\n\n,ROBERT,\nOkay.';
+  e.cm.setValue(T); e.cm.setCursor({ line:13, ch:5 });
+  e.key('3', 51, { ctrlKey:true, shiftKey:true }); e.cm.smView();
+  const h = hidden();
+  eq('dialogue view: the AI paragraph is hidden, the dialogue and the note of its scene stay', [7, 8, 9].every(i => h.has(i)) + ' ' + h.has(3) + ' ' + h.has(5), 'true false false');
+  e.key('Escape', 27); e.cm.smView();
+  eq('whole script again: it shows', hidden().has(7), false);
+  e.key('6', 54, { ctrlKey:true, shiftKey:true }); e.cm.smView();
+  eq('notes off: hidden with the notes', hidden().has(7) && hidden().has(5), true);
+  e.key('6', 54, { ctrlKey:true, shiftKey:true });
+}
+
 // ---- an AI paragraph is a note: no 400 character limit ----
 {
   const e = open(false);
