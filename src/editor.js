@@ -2710,6 +2710,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (activeCue === ln && isTransHead(ln) && !cm.somethingSelected()){ transArrow(ln, dir); return; }
       if (activeCue === ln && isActHead(ln) && !cm.somethingSelected()){ actArrow(ln); return; }
       var c = cueParts(ln);
+      // From an empty line Up and Down go to the start of the line, not to the column the cursor came from (Down from
+      // the end of a note, onto the empty line and on, lands at the start of the slugline, not in its middle)
+      if (!cm.somethingSelected() && isBlank(line(ln))){ cm.setCursor({line:ln, ch:cur.ch}, {scroll:false}); return CodeMirror.Pass; }
       if (!c || activeCue !== ln || cm.somethingSelected()) return CodeMirror.Pass;
       if (c.ext && cur.ch >= c.ext.s && cur.ch <= c.ext.e){
         var Lx = scriptLang(), list = Lx.extList, at = extIndex(c.ext.text), idx = at < 0 ? -1 : list.indexOf(Lx.ext[at]);
@@ -3745,6 +3748,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       // the spacing and the bars, so they are drawn at once too: otherwise the new line first shows unformatted for a moment.
       // So do the AI paragraph and the answer streaming into it (origin *ai...)
       for (var w = 0; w < list.length; w++){ if (list[w].origin === 'setValue' || list[w].origin === '+restore' || list[w].origin === ORIGIN || /^\*ai/.test(list[w].origin || '') || list[w].from.line <= te + 1) whole = true; }
+      // So is a line break gained or lost (Backspace on an empty line): the double space above a slugline would otherwise
+      // go with the deleted line for a moment and the slugline jump up and back down
+      for (var w2 = 0; w2 < list.length; w2++){ if (list[w2].text.length - 1 !== list[w2].to.line - list[w2].from.line) whole = true; }
       clearTimeout(timer);
       if (whole) refreshChanged(); else timer = setTimeout(refreshChanged, 30);
       clearTimeout(saveTimer); saveTimer = setTimeout(saveIdle, SAVE_MS);

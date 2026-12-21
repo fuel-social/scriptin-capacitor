@@ -115,6 +115,7 @@ start('// a note'); enter(); doc('Enter in a note: plain new line', '// a note\n
   eq2('double space on the empty line right above the slugline, cursor on the line below the note', a, '1121');
   eq2('and the same with the cursor right above the slugline', b, '1121');
   bs(); doc('Backspace right above the slugline: one line back, the slugline stays apart', N + '\n\n' + S + '\n\nAction. @1:0');
+  eq2('the double space moves up at once, before the browser paints (the slugline does not jump up and back)', /sm-sp2/.test(cm.getLineHandle(1).wrapClass || ''), true);
   cm.setValue(N + '\n\n\n' + S); cm.setCursor({line:2, ch:0}); type('H');
   doc('typing right above the slugline: a paragraph of its own', N + '\n\nH\n\n' + S + ' @2:1');
   eq2('the slugline stays a slugline', /sm-l-slug/.test(cm.getLineHandle(4).wrapClass || ''), true);
