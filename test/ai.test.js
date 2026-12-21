@@ -216,18 +216,19 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('corrected: that [↑] is gone', marks().length, 1);
 }
 
-// ---- credits used up elsewhere in the meantime, relay not reached: the command comes back with a note ----
+// ---- credits used up elsewhere in the meantime: the AI paragraph says so; relay not reached: the command comes back with a note ----
 {
   const e = open(true);
   relay(e.w, { status: 402 });
   e.cm.setValue(SCRIPT + '\n\n@ai notes'); e.cm.setCursor({ line:7, ch:9 }); e.enter();
   await wait(50);
-  eq('none left: the command is back, the cursor at its end', e.cm.getValue() + ' ' + e.at(), SCRIPT + '\n\n@ai notes 7:9');
-  eq('none left: the note says so', e.note(), 'Your access has no AI credits left.');
+  eq('none left: the AI paragraph stays and says so below its en dash', e.cm.getValue(), SCRIPT + '\n\n/AI NOTES · SCRIPT/\n–\nYour access has no AI credits left.');
+  eq('none left: it is blue like every AI paragraph, no note below', e.cm.lineClass(9, 'text').indexOf('sm-t-ai') >= 0 && e.note() === '', true);
+  e.cm.setValue(SCRIPT + '\n\n@ai notes');
   eq('none left: from now on plain text, @ is no command any more', smai(e, 7), '');
   e.w.smHostCode('yes', '3');
   relay(e.w, { fail: true }); e.w.console.error = () => {};
-  e.enter();
+  e.cm.setCursor({ line:7, ch:9 }); e.enter();
   await wait(50);
   eq('not reached: the command is back, the note says Enter tries again', e.cm.getLine(7) + ' | ' + e.note(), '@ai notes | The AI couldn’t be reached. Press Enter to try again.');
   eq('not busy afterwards', e.cm.smAi().busy, false);

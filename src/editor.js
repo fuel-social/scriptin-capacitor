@@ -1933,10 +1933,12 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       aiBusy = false;
     }
     // Nothing came: the AI paragraph becomes the command again, with a note below it. Some text came
-    // before it broke off: it stays, without its unfinished last sentence
+    // before it broke off: it stays, without its unfinished last sentence. No credits left (used up elsewhere in the
+    // meantime): the AI paragraph stays, blue, and says so below its en dash; Cmd+Z brings the command back
     function aiFail(st, key){
       if (st.over) return;
       if (st.wrote){ st.err = true; aiFinish(st); return; }
+      if (key === 'noreads' && st.mark && st.mark.find()){ st.done = ''; aiWrite(st, '–\n' + aiSay('noreads')); aiEnd(st); return; }
       var pos = st.mark && st.mark.find(), back = -1;
       if (pos){
         cm.replaceRange('@ai ' + st.cmd + (st.up ? ' ↑' : ''), {line:pos.from.line, ch:0}, pos.to, st.origin);
