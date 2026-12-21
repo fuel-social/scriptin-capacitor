@@ -129,3 +129,7 @@
 #sm-editor .cm-line.sm-ai-wait::after{content:'\2009\2026';pointer-events:none;user-select:none;-webkit-user-select:none;animation:sm-ai-pulse 1.2s ease-in-out infinite}
 @keyframes sm-ai-pulse{0%,100%{opacity:.2}50%{opacity:1}}
 #sm-editor .sm-fuel-note.sm-ai-note{color:var(--sm-magenta,#D44072)}
+/* version-test: a newer build of the editor is there (see updateShow); a bar at the top of the page, a click reloads */
+.sm-update{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;max-width:90vw;padding:8px 18px;border-radius:0 0 10px 10px;background:var(--sm-page-fg,#1C2F42);color:var(--sm-page-bg,#F9F9F9);font-family:'GTPressuraRegular',sans-serif;font-size:16px;line-height:24px;text-align:center}
+.sm-update a{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer;white-space:nowrap}
+.sm-update a:hover{text-decoration:none}

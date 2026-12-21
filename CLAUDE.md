@@ -15,7 +15,7 @@ htmlCapacitor lädt:
 - auf Live: den festen Commit `RELEASE` über jsDelivr
 - mit `?cap=<commit>`: diesen Commit, nur in diesem Tab
 
-Bubble zeigt bei GitHub-Änderungen keinen „Seite aktualisiert“-Balken. Build prüfen mit `?dbg` an der Adresse.
+Bubble zeigt bei GitHub-Änderungen keinen eigenen Balken; dafür zeigt der Editor auf version-test oben einen Balken, sobald auf `main` ein neuerer Build liegt (`build.txt`, von `npm run build` geschrieben, mit committen). Build prüfen mit `?dbg` an der Adresse.
 
 ## Sonst
 
