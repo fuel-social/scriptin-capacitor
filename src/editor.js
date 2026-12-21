@@ -42,7 +42,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // command and element. The arrow says what they are about: @ai notes ↑ and @ai versions ↑ the action or dialogue
   // paragraph above, @ai notes and @ai proof the whole script, wherever they stand. Enter sends the script to the relay (AI_URL, a
   // Cloudflare Worker that checks the host code's reads in Bubble and asks Claude); the answer streams into an AI
-  // paragraph where the command stood: its label (/AI NOTES · 17 reads left/), an en dash on a line of its own, the answer,
+  // paragraph where the command stood: its label (/AI NOTES · 17 credits left/), an en dash on a line of its own, the answer,
   // all in blue like every note. It never changes the script by itself
   var AI_URL = 'https://ai.fuel.social/';
   var AI_CMDS = ['notes ↑', 'versions ↑', 'notes', 'proof'];
@@ -50,13 +50,13 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // an AI paragraph's label (group 1: the command), and a label with nothing after it yet (the answer is on its way);
   // written in capitals, read in any case (earlier answers have /ai notes/). After the command comes what it is about:
   // ↑ and the character for dialogue above (↑ ANNA), ↑ ACTION for action above, SCRIPT for notes on the whole script
-  // (nothing for proof, always the whole script), then the reads left: /AI NOTES · ↑ ANNA · 2 reads left/. ACTION,
-  // SCRIPT and the reads left in the script's language (Language: on the title page), like INT./EXT. in print
+  // (nothing for proof, always the whole script), then the credits left: /AI NOTES · ↑ ANNA · 2 credits left/. ACTION,
+  // SCRIPT and the credits left in the script's language (Language: on the title page), like INT./EXT. in print
   var AI_PARA = /^\/ai (notes|versions|proof)(?: ·[^\/]*)?\/\s*/i, AI_WAIT = /^\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/\s*$/i;
   var AI_WORDS = {
-    en:{action:'ACTION', script:'SCRIPT', left:['{n} read left', '{n} reads left']},
-    de:{action:'HANDLUNG', script:'DREHBUCH', left:['noch {n} Read', 'noch {n} Reads']},
-    it:{action:'AZIONE', script:'SCENEGGIATURA', left:['ancora {n} lettura', 'ancora {n} letture']}
+    en:{action:'ACTION', script:'SCRIPT', left:['{n} credit left', '{n} credits left']},
+    de:{action:'HANDLUNG', script:'DREHBUCH', left:['noch {n} Credit', 'noch {n} Credits']},
+    it:{action:'AZIONE', script:'SCENEGGIATURA', left:['ancora {n} credito', 'ancora {n} crediti']}
   };
   function aiWords(code){ return AI_WORDS[code] || AI_WORDS.en; }
   function aiLabel(cmd, left, who, code){
@@ -236,7 +236,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // window.smHostCode('yes'|'no'). The server checks the code again when it publishes (publish-on-fuel), so the copy
   // in this browser opens nothing by itself. HOST_MAIL is where a code is asked for
   var HOST_CODE_KEY = 'scriptin.capacitor.hostCode', HOST_DEVICE_KEY = 'scriptin.capacitor.hostDevice', HOST_OK_KEY = 'scriptin.capacitor.hostOk';
-  // The AI reads the code has left, as Bubble gave them with its yes or the relay after an answer ('<code>|<n>')
+  // The AI credits (Bubble: AI_Reads) the code has left, as Bubble gave them with its yes or the relay after an answer ('<code>|<n>')
   var HOST_READS_KEY = 'scriptin.capacitor.hostReads';
   var HOST_CODE = /[?&]code=([A-Za-z0-9]{6,40})(?:&|$)/, HOST_STORED = /^[A-Za-z0-9]{6,40}$/, HOST_DEVICE = /^[a-f0-9]{32}$/;
   var HOST_MAIL = 'info@fuel.social', HOST_MAIL_SUBJECT = 'Access link request';
@@ -901,8 +901,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       none:'Press Enter again to publish this scene on fuel.social, without a title or your name, and share it with your friends and followers. After publishing, only people you invite can see it, and you can no longer edit it. By pressing Enter again, you accept the [[terms:Terms of Use]] and acknowledge the [[privacy:Privacy Policy]]. Press any other key to cancel. To add a title and your name, open the title page ({keys}).',
       error:'fuel.social couldn’t be reached. Press Enter to try again.',
       ready:'Your access to fuel.social is active.',
-      readyAi:'Your access to fuel.social is active, including {n} AI reads.',
-      readyAi1:'Your access to fuel.social is active, including 1 AI read.',
+      readyAi:'Your access to fuel.social is active, including {n} AI credits.',
+      readyAi1:'Your access to fuel.social is active, including 1 AI credit.',
       invite:'You need an access link to publish on fuel.social. Ask for one at [[mail]].',
       badcode:'Your access link to fuel.social isn’t valid. Ask for a new one at [[mail]].'
     },
@@ -913,8 +913,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       none:'Drück noch einmal Enter, um diese Szene ohne Titel und ohne deinen Namen auf fuel.social zu veröffentlichen und mit deinen Freunden und Followern zu teilen. Danach können nur Eingeladene die Szene sehen, und du kannst sie nicht mehr bearbeiten. Mit dem erneuten Drücken von Enter akzeptierst du die [[terms:Nutzungsbedingungen]] und nimmst die [[privacy:Datenschutzerklärung]] zur Kenntnis. Drück eine andere Taste, um abzubrechen. Titel und Namen trägst du im Kopfbereich ein ({keys}).',
       error:'fuel.social ist nicht erreichbar. Drück Enter, um es noch einmal zu versuchen.',
       ready:'Dein Zugang zu fuel.social ist aktiv.',
-      readyAi:'Dein Zugang zu fuel.social ist aktiv, inklusive {n} KI-Reads.',
-      readyAi1:'Dein Zugang zu fuel.social ist aktiv, inklusive 1 KI-Read.',
+      readyAi:'Dein Zugang zu fuel.social ist aktiv, inklusive {n} KI-Credits.',
+      readyAi1:'Dein Zugang zu fuel.social ist aktiv, inklusive 1 KI-Credit.',
       invite:'Um auf fuel.social zu veröffentlichen, brauchst du einen eigenen Zugang. Schreib dafür an [[mail]].',
       badcode:'Dein Zugang zu fuel.social ist nicht gültig. Schreib für einen neuen an [[mail]].'
     },
@@ -925,8 +925,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       none:'Premi di nuovo Invio per pubblicare questa scena su fuel.social, senza titolo e senza il tuo nome, e condividerla con i tuoi amici e follower. Dopo la pubblicazione, solo chi inviterai potrà vederla e non potrai più modificarla. Premendo di nuovo Invio accetti i [[terms:Termini d’uso]] e prendi atto della [[privacy:Privacy Policy]]. Premi un altro tasto per annullare. Per aggiungere titolo e nome, apri il frontespizio ({keys}).',
       error:'fuel.social non è raggiungibile. Premi Invio per riprovare.',
       ready:'Il tuo accesso a fuel.social è attivo.',
-      readyAi:'Il tuo accesso a fuel.social è attivo, incluse {n} letture AI.',
-      readyAi1:'Il tuo accesso a fuel.social è attivo, inclusa 1 lettura AI.',
+      readyAi:'Il tuo accesso a fuel.social è attivo, inclusi {n} crediti IA.',
+      readyAi1:'Il tuo accesso a fuel.social è attivo, incluso 1 credito IA.',
       invite:'Per pubblicare su fuel.social ti serve un link di accesso. Richiedilo a [[mail]].',
       badcode:'Il tuo link di accesso a fuel.social non è valido. Richiedine uno nuovo a [[mail]].'
     }
@@ -1483,8 +1483,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // hostKnown: Bubble said yes to this very code the last time (kept in this browser as HOST_OK_KEY). It only lets the
     // placeholder of an empty script show at once, before the answer of this visit is in; /fuel goes by hostOk alone
     var hostCode = '', hostDevice = '', hostOk = null, hostKnown = false, hostWait = [], hostTimer = null, hostTries = 0;
-    // hostReads: the AI reads left on the code (null: not known), shown in the placeholder when there are any
-    var hostReads = null;
+    // hostReads: the AI credits left on the code (null: not known), shown in the placeholder when there are any. Only
+    // with credits is @ a command (see aiOn); without them it is a plain character
+    var hostReads = null, aiWasOn = null;
     (function(){
       var stored = '';
       try { stored = window.localStorage.getItem(HOST_CODE_KEY) || ''; } catch (e){}
@@ -1495,12 +1496,17 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       try { hostKnown = !!hostCode && window.localStorage.getItem(HOST_OK_KEY) === hostCode; } catch (e){}
       try { var kr = (window.localStorage.getItem(HOST_READS_KEY) || '').split('|'); if (hostKnown && kr[0] === hostCode && /^\d+$/.test(kr[1] || '')) hostReads = Number(kr[1]); } catch (e){}
     })();
-    // A new count of reads (from Bubble or the relay); null forgets it
+    aiWasOn = !!hostCode && hostReads > 0;
+    // A new count of credits (from Bubble or the relay); null forgets it
     function hostSetReads(n){
       hostReads = n === null || isNaN(n) ? null : Math.max(0, Math.floor(n));
       try { if (hostReads !== null && hostCode) window.localStorage.setItem(HOST_READS_KEY, hostCode + '|' + hostReads); else window.localStorage.removeItem(HOST_READS_KEY); } catch (e){}
-      hostHint();
+      hostHint(); aiOnCheck();
     }
+    // @ai works only with a host code Bubble has not refused and credits left on it
+    function aiOn(){ return !!hostCode && hostOk !== false && hostReads > 0; }
+    // when that changes, commands already in the script turn blue or plain at once
+    function aiOnCheck(){ var on = aiOn(); if (on !== aiWasOn){ aiWasOn = on; aiComp = null; refresh(); cm.refresh(); } }
     // Asks Bubble about the code; cb (if any) gets true or false with the answer. False when Bubble cannot be asked
     // (the bridge is not there, or not yet); cb then stays in line for the next answer
     function hostAsk(cb){
@@ -1518,7 +1524,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       else if (reads !== undefined && reads !== null){ var d = String(reads).replace(/[^\d]/g, ''); hostSetReads(d ? Number(d) : 0); }
       var w = hostWait; hostWait = [];
       w.forEach(function(cb){ cb(hostOk); });
-      hostHint();
+      hostHint(); aiOnCheck();
     };
     // Once Bubble has said yes to the code, an empty script says so where the first letter will go: a placeholder in
     // the script's own type and in the inactive colour (grey, as placeholders are). With the cursor on its line it
@@ -1741,13 +1747,14 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // anywhere else (the end of a line, anna@) stays as typed. Enter on a recognised (blue) command sends the whole
     // script, the command taken out and the paragraph asked about between <<TARGET>> marks, with the host code and this
     // browser's device id: the relay uses one of the code's reads. The command becomes the AI paragraph and the answer
-    // streams into it; its label shows the reads left. All of it is one step for Cmd+Z. One request at a time; without a host code, with no reads
-    // left or when the relay cannot be reached the command stays and a note below it says so
+    // streams into it; its label shows the credits left. All of it is one step for Cmd+Z. One request at a time. Without a
+    // host code or credits @ is a plain character (see aiOn). When the credits were used up elsewhere in the meantime, or the
+    // relay cannot be reached, the command comes back and a note below it says so
     var aiBusy = false, aiComp = null, aiBox = null, aiShown = false, aiLn = -1, aiSeq = 0, AI_WAIT_MS = 120000;
     var AI_TEXT = {
-      en:{nocode:'To use @ai you need an access link with reads. Ask for one at info@fuel.social.', noreads:'Your access link has no @ai reads left. Ask for more at info@fuel.social.', error:'The AI couldn’t be reached. Press Enter to try again.', busy:'One moment: the AI is still answering.'},
-      de:{nocode:'Für @ai brauchst du einen Zugang mit Reads. Schreib dafür an info@fuel.social.', noreads:'Dein Zugang hat keine @ai-Reads mehr. Mehr bekommst du über info@fuel.social.', error:'Die KI ist nicht erreichbar. Drück Enter, um es noch einmal zu versuchen.', busy:'Einen Moment: Die KI antwortet noch.'},
-      it:{nocode:'Per usare @ai ti serve un link di accesso con letture. Richiedilo a info@fuel.social.', noreads:'Il tuo link di accesso non ha più letture @ai. Richiedine altre a info@fuel.social.', error:'L’IA non è raggiungibile. Premi Invio per riprovare.', busy:'Un momento: l’IA sta ancora rispondendo.'}
+      en:{noreads:'Your access has no AI credits left.', error:'The AI couldn’t be reached. Press Enter to try again.', busy:'One moment: the AI is still answering.'},
+      de:{noreads:'Dein Zugang hat keine KI-Credits mehr.', error:'Die KI ist nicht erreichbar. Drück Enter, um es noch einmal zu versuchen.', busy:'Einen Moment: Die KI antwortet noch.'},
+      it:{noreads:'Il tuo accesso non ha più crediti IA.', error:'L’IA non è raggiungibile. Premi Invio per riprovare.', busy:'Un momento: l’IA sta ancora rispondendo.'}
     };
     function aiSay(key){ return (AI_TEXT[uiLang()] || AI_TEXT.en)[key]; }
     // A recognised command on line ln if its text were s (the line itself, or the line about to be): {cmd, up, h, e, end,
@@ -1755,7 +1762,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // below the title page, not in a locked script. With ↑ (notes, versions): the action or dialogue paragraph above;
     // without (notes, proof): the whole script
     function aiCheck(ln, s){
-      if (locked || ln <= preEnd() || ln >= cm.lineCount() || !paraStart(ln)) return null;
+      if (!aiOn() || locked || ln <= preEnd() || ln >= cm.lineCount() || !paraStart(ln)) return null;
       var m = AI_CMD.exec(s);
       if (!m || !(ln + 1 >= cm.lineCount() || isBlank(line(ln + 1)))) return null;
       var cmd = m[1], up = !!m[2], end = 4 + cmd.length + (up ? 2 : 0);
@@ -1824,7 +1831,6 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     cm.on('cursorActivity', function(){ if (aiShown && cm.getCursor().line !== aiLn) aiHide(); });
     function aiSend(ln, ac){
       if (aiBusy){ aiNote(ln, 'busy'); return; }
-      if (!hostCode){ aiNote(ln, 'nocode'); return; }
       aiHide();
       // the answer is a note: it shows in the whole script with the notes on
       if (view !== 1) setView(1);
