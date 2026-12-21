@@ -88,6 +88,12 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     if (cur.length) out.push(cur.join('\n'));
     return out.join('\n–\n');
   }
+  // The findings of a proof, one per line: each on its own, an en dash on a line of its own between them (and above the
+  // first one, see aiText); numbers or dashes in front of them and lines of dashes go
+  function aiFindings(t){
+    return t.split('\n').map(function(l){ return l.trim().replace(/^(?:\d+[.)]|[-–—•*])\s+/, ''); })
+      .filter(function(l){ return l && !/^(?:[-–—•*_=]+|\d+[.)]?)$/.test(l); }).join('\n–\n');
+  }
   // The answer as it goes into the AI paragraph: no empty lines (they would end the paragraph), no space at either end
   function aiClean(raw){ return raw.replace(/^\s+/, '').replace(/[ \t]*\n\s*/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\s+$/, ''); }
   // An answer cut off at the length limit loses its unfinished last sentence
@@ -1910,9 +1916,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       cm.replaceRange(label, pos.from, to, st.origin);
       st.label = label;
     }
-    // the answer as it goes into the AI paragraph so far, below an en dash on a line of its own (the versions one below
-    // the other, see aiVersions)
-    function aiText(st){ var t = aiClean(st.raw); if (st.cmd === 'versions') t = aiVersions(t); return t ? '–\n' + t : ''; }
+    // the answer as it goes into the AI paragraph so far, below an en dash on a line of its own (the versions and the
+    // findings of a proof one below the other, see aiVersions and aiFindings)
+    function aiText(st){ var t = aiClean(st.raw); if (st.cmd === 'versions') t = aiVersions(t); else if (st.cmd === 'proof') t = aiFindings(t); return t ? '–\n' + t : ''; }
     function aiFinish(st){
       clearTimeout(st.timer); st.timer = null;
       var text = aiText(st);

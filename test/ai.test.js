@@ -150,6 +150,10 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('the label stands where the command stood', e.cm.getLine(7), '/AI PROOF/');
   await wait(200);
   eq('cut off at the length limit: the unfinished last sentence goes', lines(e, 7), '/AI PROOF · 3 reads left/|–|Julia wants seven kilos, Anna says six. That is deliberate, but the hospitals call comes too early.');
+  relay(e.w, { left: 6, events: sse(['1. "hear it form me" should read "from me".\n2. "Mirrens" does not match "Mirrans"', '; pick one.\n\n3. Anna says six kilos, Julia seven.']) });
+  e.cm.setValue(SCRIPT + '\n\n@ai proof'); e.cm.setCursor({ line:7, ch:9 }); e.enter();
+  await wait(200);
+  eq('proof: each finding on its own, an en dash between them', lines(e, 7), '/AI PROOF · 6 reads left/|–|"hear it form me" should read "from me".|–|"Mirrens" does not match "Mirrans"; pick one.|–|Anna says six kilos, Julia seven.');
   relay(e.w, { left: 1, events: sse(['One more.']) });
   e.cm.setValue(SCRIPT + '\n\n@ai proof'); e.cm.setCursor({ line:7, ch:9 }); e.enter();
   await wait(200);
