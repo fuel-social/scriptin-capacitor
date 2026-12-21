@@ -54,13 +54,15 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // SCRIPT and the credits left in the script's language (Language: on the title page), like INT./EXT. in print
   var AI_PARA = /^\/ai (notes|versions|proof)(?: ·[^\/]*)?\/\s*/i, AI_WAIT = /^\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/\s*$/i;
   var AI_WORDS = {
-    en:{action:'ACTION', script:'SCRIPT', left:['{n} credit left', '{n} credits left']},
-    de:{action:'HANDLUNG', script:'DREHBUCH', left:['noch {n} Credit', 'noch {n} Credits']},
-    it:{action:'AZIONE', script:'SCENEGGIATURA', left:['ancora {n} credito', 'ancora {n} crediti']}
+    en:{action:'ACTION', script:'SCRIPT', left:['{n} credit left', '{n} credits left'], none:'no credits left'},
+    de:{action:'HANDLUNG', script:'DREHBUCH', left:['noch {n} Credit', 'noch {n} Credits'], none:'keine Credits mehr'},
+    it:{action:'AZIONE', script:'SCENEGGIATURA', left:['ancora {n} credito', 'ancora {n} crediti'], none:'crediti esauriti'}
   };
   function aiWords(code){ return AI_WORDS[code] || AI_WORDS.en; }
+  // a label that says no credits are left waits for nothing (no pulsing dots)
+  var AI_NONE = new RegExp('· (' + Object.keys(AI_WORDS).map(function(k){ return AI_WORDS[k].none; }).join('|') + ')\\/\\s*$', 'i');
   function aiLabel(cmd, left, who, code){
-    var W = aiWords(code), n = left === undefined || left === null ? '' : W.left[left === 1 ? 0 : 1].replace('{n}', String(left));
+    var W = aiWords(code), n = left === undefined || left === null ? '' : left === 0 ? W.none : W.left[left === 1 ? 0 : 1].replace('{n}', String(left));
     return '/AI ' + cmd.toUpperCase() + (who ? ' · ' + who : '') + (n ? ' · ' + n : '') + '/';
   }
   // The classes of line s in a note whose first line is hs (isHead: s is that first line; more: the paragraph goes on
@@ -69,7 +71,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // dialogue (a parenthetical as a parenthetical), versions of action as wide as action
   function noteClass(hs, s, isHead, more, dlg){
     if (!AI_PARA.test(hs)) return 'sm-t-act sm-t-note';
-    if (isHead) return 'sm-t-act sm-t-note sm-t-ai' + (!more && AI_WAIT.test(hs) ? ' sm-ai-wait' : '');
+    if (isHead) return 'sm-t-act sm-t-note sm-t-ai' + (!more && AI_WAIT.test(hs) && !AI_NONE.test(hs) ? ' sm-ai-wait' : '');
     return (dlg && AI_VERSIONS.test(hs) ? (/^\s*\(/.test(s) ? 'sm-t-par' : 'sm-t-dlg') : 'sm-t-act') + ' sm-t-note sm-t-ai';
   }
   var AI_VERSIONS = /^\/ai versions\b/i;
@@ -1752,9 +1754,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // relay cannot be reached, the command comes back and a note below it says so
     var aiBusy = false, aiComp = null, aiBox = null, aiShown = false, aiLn = -1, aiSeq = 0, AI_WAIT_MS = 120000;
     var AI_TEXT = {
-      en:{noreads:'Your access has no AI credits left.', error:'The AI couldn’t be reached. Press Enter to try again.', busy:'One moment: the AI is still answering.'},
-      de:{noreads:'Dein Zugang hat keine KI-Credits mehr.', error:'Die KI ist nicht erreichbar. Drück Enter, um es noch einmal zu versuchen.', busy:'Einen Moment: Die KI antwortet noch.'},
-      it:{noreads:'Il tuo accesso non ha più crediti IA.', error:'L’IA non è raggiungibile. Premi Invio per riprovare.', busy:'Un momento: l’IA sta ancora rispondendo.'}
+      en:{error:'The AI couldn’t be reached. Press Enter to try again.', busy:'One moment: the AI is still answering.'},
+      de:{error:'Die KI ist nicht erreichbar. Drück Enter, um es noch einmal zu versuchen.', busy:'Einen Moment: Die KI antwortet noch.'},
+      it:{error:'L’IA non è raggiungibile. Premi Invio per riprovare.', busy:'Un momento: l’IA sta ancora rispondendo.'}
     };
     function aiSay(key){ return (AI_TEXT[uiLang()] || AI_TEXT.en)[key]; }
     // A recognised command on line ln if its text were s (the line itself, or the line about to be): {cmd, up, h, e, end,
@@ -1934,11 +1936,12 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     }
     // Nothing came: the AI paragraph becomes the command again, with a note below it. Some text came
     // before it broke off: it stays, without its unfinished last sentence. No credits left (used up elsewhere in the
-    // meantime): the AI paragraph stays, blue, and says so below its en dash; Cmd+Z brings the command back
+    // meantime): the AI paragraph stays, blue, and its label says so where the credits left would stand
+    // (/AI NOTES · ↑ SARAH · no credits left/); Cmd+Z brings the command back
     function aiFail(st, key){
       if (st.over) return;
       if (st.wrote){ st.err = true; aiFinish(st); return; }
-      if (key === 'noreads' && st.mark && st.mark.find()){ st.done = ''; aiWrite(st, '–\n' + aiSay('noreads')); aiEnd(st); return; }
+      if (key === 'noreads' && st.mark && st.mark.find()){ aiRelabel(st, aiLabel(st.cmd, 0, st.who, st.code)); aiEnd(st); return; }
       var pos = st.mark && st.mark.find(), back = -1;
       if (pos){
         cm.replaceRange('@ai ' + st.cmd + (st.up ? ' ↑' : ''), {line:pos.from.line, ch:0}, pos.to, st.origin);

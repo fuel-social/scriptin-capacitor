@@ -222,8 +222,12 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   relay(e.w, { status: 402 });
   e.cm.setValue(SCRIPT + '\n\n@ai notes'); e.cm.setCursor({ line:7, ch:9 }); e.enter();
   await wait(50);
-  eq('none left: the AI paragraph stays and says so below its en dash', e.cm.getValue(), SCRIPT + '\n\n/AI NOTES · SCRIPT/\n–\nYour access has no AI credits left.');
-  eq('none left: it is blue like every AI paragraph, no note below', e.cm.lineClass(9, 'text').indexOf('sm-t-ai') >= 0 && e.note() === '', true);
+  eq('none left: the AI paragraph stays, its label says so', e.cm.getValue(), SCRIPT + '\n\n/AI NOTES · SCRIPT · no credits left/');
+  eq('none left: blue like every AI paragraph, waiting for nothing (no dots), no note below', e.cm.lineClass(7, 'text') + ' | ' + e.note(), 'sm-t-act sm-t-note sm-t-ai | ');
+  e.undo();
+  eq('Cmd+Z: the command is back', e.cm.getLine(7), '@ai notes');
+  e.cm.setValue('---\n\n→ TITLE PAGE\nTitle: A\n\n→ SETTINGS\nLanguage: Deutsch\n\n---\n\nSie wartet.\n\n/AI NOTES · DREHBUCH · keine Credits mehr/\n\n/AI NOTES · SCENEGGIATURA · crediti esauriti/');
+  eq('German and Italian: no dots either', [12, 14].map(i => /sm-ai-wait/.test(e.cm.lineClass(i, 'text'))).join(), 'false,false');
   e.cm.setValue(SCRIPT + '\n\n@ai notes');
   eq('none left: from now on plain text, @ is no command any more', smai(e, 7), '');
   e.w.smHostCode('yes', '3');
