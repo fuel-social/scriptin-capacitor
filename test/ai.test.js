@@ -95,7 +95,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('the label alone waits (pulsing ellipsis)', e.cm.lineClass(9, 'text'), 'sm-t-act sm-t-note sm-t-ai sm-ai-wait');
   eq('busy while it answers', e.cm.smAi().busy, true);
   await wait(200);
-  eq('the answer streamed in below an en dash, reads left in the label', lines(e, 9), '/AI NOTES · 17 left/|–|The line does its job.|Anna leaves.');
+  eq('the answer streamed in below an en dash, reads left in the label', lines(e, 9), '/AI NOTES · 17 reads left/|–|The line does its job.|Anna leaves.');
   eq('notes are as wide as action, no longer waiting', [9, 10, 11].map(i => e.cm.lineClass(i, 'text')).join(' / '), 'sm-t-act sm-t-note sm-t-ai / sm-t-act sm-t-note sm-t-ai / sm-t-act sm-t-note sm-t-ai');
   eq('done', e.cm.smAi().busy, false);
   eq('an AI paragraph takes no room on the pages', JSON.stringify(e.cm.smPdfLayout().pages.map(p => p.length)), '[4]');
@@ -107,7 +107,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   // versions of the same paragraph, past an earlier AI paragraph (an older lower case label)
   e.cm.setValue(SCRIPT + '\n\n/ai notes · 16 left/ First answer.\n\n@ai versions'); e.cm.setCursor({ line:9, ch:12 }); e.enter();
   await wait(200);
-  eq('versions: where the command stood, an en dash below the label', lines(e, 7), '/ai notes · 16 left/ First answer.||/AI VERSIONS · ANNA · 17 left/|–|The line does its job.|Anna leaves.');
+  eq('versions: where the command stood, an en dash below the label', lines(e, 7), '/ai notes · 16 left/ First answer.||/AI VERSIONS · ANNA · 17 reads left/|–|The line does its job.|Anna leaves.');
   eq('sent as versions of the dialogue above', calls[1].body.command + ' ' + calls[1].body.scope + ' ' + /<<TARGET>>,ANNA,/.test(calls[1].body.script), 'versions paragraph true');
   eq('/fdx: AI VERSIONS:', /<Text>AI VERSIONS: The line does its job. Anna leaves.<\/Text>/.test(e.cm.smFdx()), true);
 }
@@ -118,7 +118,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   relay(e.w, { left: 5, events: sse(['1. Right. So do we make people with burns wait while you run a trial?\n', '2. Right. Seven kilos.', ' Tell me what they buy us.\n3', '. So. Who waits?']) });
   e.cm.setValue(SCRIPT + '\n\n@ai versions'); e.cm.setCursor({ line:7, ch:12 }); e.enter();
   await wait(250);
-  eq('numbers become an en dash on a line of its own above and between the versions; the label names the character', lines(e, 7), '/AI VERSIONS · ANNA · 5 left/|–|Right. So do we make people with burns wait while you run a trial?|–|Right. Seven kilos. Tell me what they buy us.|–|So. Who waits?');
+  eq('numbers become an en dash on a line of its own above and between the versions; the label names the character', lines(e, 7), '/AI VERSIONS · ANNA · 5 reads left/|–|Right. So do we make people with burns wait while you run a trial?|–|Right. Seven kilos. Tell me what they buy us.|–|So. Who waits?');
   eq('after dialogue: the versions are as wide as dialogue, the label as wide as action', [7, 8, 9].map(i => e.cm.lineClass(i, 'text')).join(' / '), 'sm-t-act sm-t-note sm-t-ai / sm-t-dlg sm-t-note sm-t-ai / sm-t-dlg sm-t-note sm-t-ai');
   const c = e.cm.smClasses();
   eq('the classes after the change are those of a full pass', JSON.stringify(c.inc) === JSON.stringify(c.full), true);
@@ -126,13 +126,13 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   relay(e.w, { left: 4, events: sse(['-\nShe waits for it.\n-\nShe waits.\n-\nNothing.']) });
   e.cm.setValue('.i KITCHEN – DAY\n\nShe waits.\n\n@ai versions'); e.cm.setCursor({ line:4, ch:12 }); e.enter();
   await wait(250);
-  eq('dashes on their own lines become one en dash above and between the versions; action: no name', lines(e, 4), '/AI VERSIONS · 4 left/|–|She waits for it.|–|She waits.|–|Nothing.');
+  eq('dashes on their own lines become one en dash above and between the versions; action: no name', lines(e, 4), '/AI VERSIONS · 4 reads left/|–|She waits for it.|–|She waits.|–|Nothing.');
   eq('after action: as wide as action', e.cm.lineClass(6, 'text'), 'sm-t-act sm-t-note sm-t-ai');
   relay(e.w, { left: 3, events: sse(['Yes.']) });
   e.cm.setValue('.i ROOM – DAY\n\n,*TOM* (V.O.),\nNo.\n\n@ai versions'); e.cm.setCursor({ line:5, ch:12 }); e.enter();
   await wait(200);
-  eq('the name without its marks and extension', e.cm.getLine(5), '/AI VERSIONS · TOM · 3 left/');
-  e.cm.setValue('.i ROOM – DAY\n\n,ANNA,\nNo.\n\n// mine\n\n/AI VERSIONS · ANNA · 3 left/\n–\nYes.\n–\n(quietly)\nMaybe.');
+  eq('the name without its marks and extension', e.cm.getLine(5), '/AI VERSIONS · TOM · 3 reads left/');
+  e.cm.setValue('.i ROOM – DAY\n\n,ANNA,\nNo.\n\n// mine\n\n/AI VERSIONS · ANNA · 3 reads left/\n–\nYes.\n–\n(quietly)\nMaybe.');
   e.cm.setCursor({ line:3, ch:3 });
   const d = e.cm.smClasses();
   eq('after a note of the dialogue too, a parenthetical as wide as one; a full pass agrees', d.full.slice(8).join(' / ') + ' ' + (JSON.stringify(d.inc) === JSON.stringify(d.full)), '|sm-t-dlg sm-t-note sm-t-ai / |sm-t-dlg sm-t-note sm-t-ai / |sm-t-dlg sm-t-note sm-t-ai / |sm-t-par sm-t-note sm-t-ai / |sm-t-dlg sm-t-note sm-t-ai true');
@@ -149,11 +149,15 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('proof: the whole script, no TARGET, the command line taken out', calls[0].body.scope + ' ' + calls[0].body.script.indexOf('TARGET') + ' ' + JSON.stringify(calls[0].body.script.slice(-6)), 'script -1 "out.\\n\\n"');
   eq('the label stands where the command stood', e.cm.getLine(7), '/AI PROOF/');
   await wait(200);
-  eq('cut off at the length limit: the unfinished last sentence goes', lines(e, 7), '/AI PROOF · 3 left/|–|Julia wants seven kilos, Anna says six. That is deliberate, but the hospitals call comes too early.');
-  relay(e.w, { left: 2, events: sse(['A story about seven kilos.']) });
-  e.cm.setValue('@ai notes\n\n' + SCRIPT); e.cm.setCursor({ line:0, ch:9 }); e.enter();
+  eq('cut off at the length limit: the unfinished last sentence goes', lines(e, 7), '/AI PROOF · 3 reads left/|–|Julia wants seven kilos, Anna says six. That is deliberate, but the hospitals call comes too early.');
+  relay(e.w, { left: 1, events: sse(['One more.']) });
+  e.cm.setValue(SCRIPT + '\n\n@ai proof'); e.cm.setCursor({ line:7, ch:9 }); e.enter();
   await wait(200);
-  eq('@ai notes with nothing above it: notes on the whole script', lines(e, 0, 3), '/AI NOTES · 2 left/|–|A story about seven kilos.');
+  eq('one read left: read, not reads', e.cm.getLine(7), '/AI PROOF · 1 read left/');
+  e.cm.setValue('@ai notes\n\n' + SCRIPT); e.cm.setCursor({ line:0, ch:9 });
+  relay(e.w, { left: 2, events: sse(['A story about seven kilos.']) }); e.enter();
+  await wait(200);
+  eq('@ai notes with nothing above it: notes on the whole script', lines(e, 0, 3), '/AI NOTES · 2 reads left/|–|A story about seven kilos.');
 }
 
 // ---- no reads left, relay not reached: the command comes back with a note ----
@@ -174,7 +178,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
 // ---- an AI paragraph is a note: no 400 character limit ----
 {
   const e = open(false);
-  const long = '/AI NOTES · 9 left/\n–\n' + 'word '.repeat(150).trim();
+  const long = '/AI NOTES · 9 reads left/\n–\n' + 'word '.repeat(150).trim();
   e.cm.setValue(SCRIPT + '\n\n' + long);
   eq('longer than a note may be, and kept', e.cm.getLine(9).length > 400, true);
   e.cm.setCursor({ line:9, ch:e.cm.getLine(9).length }); e.cm.type(' more');

@@ -42,16 +42,16 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // command and element. @ai notes and @ai versions are about the action or dialogue paragraph above them, @ai proof
   // (and @ai notes with nothing above it) about the whole script. Enter sends the script to the relay (AI_URL, a
   // Cloudflare Worker that checks the host code's reads in Bubble and asks Claude); the answer streams into an AI
-  // paragraph where the command stood: its label (/AI NOTES · 17 left/), an en dash on a line of its own, the answer,
+  // paragraph where the command stood: its label (/AI NOTES · 17 reads left/), an en dash on a line of its own, the answer,
   // all in blue like every note. It never changes the script by itself
   var AI_URL = 'https://ai.fuel.social/';
   var AI_CMDS = ['notes', 'versions', 'proof'];
   var AI_CMD = /^@ai (notes|versions|proof)\s*$/;
   // an AI paragraph's label (group 1: the command), and a label with nothing after it yet (the answer is on its way);
-  // written in capitals (/AI NOTES · 17 left/; versions of dialogue name the character: /AI VERSIONS · ANNA · 2 left/),
+  // written in capitals (/AI NOTES · 17 reads left/; versions of dialogue name the character: /AI VERSIONS · ANNA · 2 reads left/),
   // read in any case (earlier answers have /ai notes/)
   var AI_PARA = /^\/ai (notes|versions|proof)(?: ·[^\/]*)?\/\s*/i, AI_WAIT = /^\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/\s*$/i;
-  function aiLabel(cmd, left, who){ return '/AI ' + cmd.toUpperCase() + (who ? ' · ' + who : '') + (left === undefined || left === null ? '' : ' · ' + left + ' left') + '/'; }
+  function aiLabel(cmd, left, who){ return '/AI ' + cmd.toUpperCase() + (who ? ' · ' + who : '') + (left === undefined || left === null ? '' : ' · ' + left + (left === 1 ? ' read' : ' reads') + ' left') + '/'; }
   // The classes of line s in a note whose first line is hs (isHead: s is that first line; more: the paragraph goes on
   // below s; dlg: the note belongs to a dialogue block). An AI paragraph is a note with sm-t-ai; a label with nothing
   // after it and nothing below it is still waiting for its answer. The versions of a line of dialogue are as wide as
