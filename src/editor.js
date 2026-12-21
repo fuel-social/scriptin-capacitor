@@ -1081,6 +1081,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     for (var d = 0; d <= 12; d++) css += '#sm-editor .cm-line.sm-t-s' + d + w(W_ACTION - d);
     // act line: the command and its space are not printed, so the first row has room for them as well
     css += '#sm-editor .cm-line.sm-t-acth' + w(W_ACTION + ACT_CMD + 1);
+    // the placeholder of an empty script (see hostHint) wraps where action lines wrap, a space after the cursor or not
+    css += '#sm-editor .cm-line.sm-ready{position:relative}\n#sm-editor .cm-line.sm-ready::before{white-space:normal;width:' + W_ACTION + 'ch;max-width:calc(100% - ' + PAD + 'px)}\n';
+    css += '#sm-editor .cm-line.sm-ready.sm-ready-cur::before{width:' + (W_ACTION - 1) + 'ch;max-width:calc(100% - ' + PAD + 'px - 1ch)}\n';
     // Transition: text flush right at the page width, transW characters per row (--sm-trans-w, set for the script's language); the first row has room for the .t
     // and its space as well (they are not printed). The block behind it is drawn by the editor (see blocks below)
     css += '#sm-editor .cm-line.sm-t-trans{padding-right:var(--sm-trans-tail,67px) !important;padding-left:calc(100% - var(--sm-trans-w,' + W_TRANS + ') * 1ch - var(--sm-trans-tail,67px)) !important;text-indent:-3ch;text-align:right;color:var(--sm-inactive)}\n';
@@ -1414,42 +1417,6 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       show();
     })();
     cm.smBand = function(){ return BAND; };
-    // ---- A newer editor on version-test: a bar at the top says so ----
-    // version-test loads the branch main (Cloudflare Pages), which changes with every push, and Bubble only announces its
-    // own changes. So the editor asks for build.txt next to itself (written by npm run build) when the tab comes back to
-    // the front, when the window gets the focus and every two minutes; when a newer build is there, a bar at the top of the
-    // page says so and a click reloads the page (the script is saved first; it is kept in this browser and in Bubble).
-    // Live and ?cap= load a fixed commit, which never changes: no check there
-    var UPDATE_MS = 120000, UPDATE_TEXT = {
-      en:{say:'A new version of the editor is ready.', act:'Reload the page'},
-      de:{say:'Eine neue Version des Editors ist bereit.', act:'Seite neu laden'},
-      it:{say:'È pronta una nuova versione dell’editor.', act:'Ricarica la pagina'}
-    }, updateBar = null;
-    function newerBuild(b){ b = String(b || '').trim(); return /^\d{8}-\d{6}$/.test(b) && b > BUILD; }
-    function updateShow(){
-      if (updateBar) return;
-      var U = UPDATE_TEXT[uiLang()] || UPDATE_TEXT.en, a = document.createElement('a');
-      updateBar = document.createElement('div'); updateBar.className = 'sm-update'; updateBar.setAttribute('role', 'status');
-      updateBar.appendChild(document.createTextNode(U.say + ' '));
-      a.href = '#'; a.textContent = U.act;
-      a.addEventListener('click', function(e){ e.preventDefault(); try { save(); } catch (x){} window.location.reload(); });
-      updateBar.appendChild(a);
-      document.body.appendChild(updateBar);
-    }
-    (function(){
-      if (!/\.pages\.dev\/$/.test(SELF) || typeof window.fetch !== 'function') return;
-      var last = 0;
-      function check(){
-        if (updateBar || document.hidden || Date.now() - last < 10000) return;
-        last = Date.now();
-        window.fetch(SELF + 'build.txt?t=' + last, {cache:'no-store'}).then(function(r){ return r.ok ? r.text() : ''; })
-          .then(function(b){ if (newerBuild(b)) updateShow(); }).catch(function(){});
-      }
-      document.addEventListener('visibilitychange', check);
-      window.addEventListener('focus', check);
-      setInterval(check, UPDATE_MS);
-    })();
-    cm.smNewerBuild = newerBuild; cm.smUpdateShow = updateShow;
     // The width of transitions in the editor follows the script's language (see transW)
     var transWidth = -1;
     function setTransW(){

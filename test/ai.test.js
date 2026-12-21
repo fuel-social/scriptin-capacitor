@@ -225,17 +225,6 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('and it can still be typed into', /more$/.test(e.cm.getLine(9)), true);
 }
 
-// ---- version-test: a newer build of the editor shows a bar at the top ----
-{
-  const e = open(false);
-  eq('a later build is newer', e.cm.smNewerBuild('20991231-235959'), true);
-  eq('an earlier build is not', e.cm.smNewerBuild('20000101-000000'), false);
-  eq('anything else is not', e.cm.smNewerBuild('<html>') + ' ' + e.cm.smNewerBuild(''), 'false false');
-  e.cm.smUpdateShow(); e.cm.smUpdateShow();
-  const bars = e.w.document.querySelectorAll('.sm-update');
-  eq('one bar, with a link that reloads the page', bars.length + ' ' + (bars[0] && bars[0].textContent), '1 A new version of the editor is ready. Reload the page');
-}
-
 console.log(fails ? fails + ' FAILED' : 'all passed');
 process.exit(fails ? 1 : 0);
 })();

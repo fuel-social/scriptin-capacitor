@@ -113,7 +113,7 @@
    not text, not saved, not exported */
 #sm-editor .sm-fuel-note{padding:calc(var(--sm-lh,21px) - 5.5px) 16px 0;font-family:'GTPressuraRegular',sans-serif;font-size:21px;line-height:32px;text-wrap:pretty;color:var(--sm-blue);white-space:normal;user-select:none;cursor:default}
 /* an empty script with a host code Bubble has said yes to: the placeholder in the inactive colour, a space after the cursor while the cursor is on its line (see hostHint); it takes no room */
-#sm-editor .cm-line.sm-ready::before{content:attr(data-ready);position:absolute;color:var(--sm-inactive);white-space:nowrap;pointer-events:none;user-select:none;-webkit-user-select:none}
+#sm-editor .cm-line.sm-ready::before{content:attr(data-ready);position:absolute;color:var(--sm-inactive);pointer-events:none;user-select:none;-webkit-user-select:none}
 #sm-editor .cm-line.sm-ready.sm-ready-cur::before{margin-left:1ch}
 /* a /fuel note that says it did not work, its /fuel line and that line's ↵: the theme's colorRed (blue where a theme has none) */
 #sm-editor .sm-fuel-note.sm-fuel-bad{color:var(--sm-red,var(--sm-blue))}
@@ -128,9 +128,6 @@
 #sm-editor .cm-line.sm-ai-wait::after{content:'\2009\2026';pointer-events:none;user-select:none;-webkit-user-select:none;animation:sm-ai-pulse 1.2s ease-in-out infinite}
 @keyframes sm-ai-pulse{0%,100%{opacity:.2}50%{opacity:1}}
 /* version-test: a newer build of the editor is there (see updateShow); a bar at the top of the page, a click reloads */
-.sm-update{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;max-width:90vw;padding:8px 18px;border-radius:0 0 10px 10px;background:var(--sm-page-fg,#1C2F42);color:var(--sm-page-bg,#F9F9F9);font-family:'GTPressuraRegular',sans-serif;font-size:16px;line-height:24px;text-align:center}
-.sm-update a{color:inherit;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer;white-space:nowrap}
-.sm-update a:hover{text-decoration:none}
 /* [↑] after a proof finding (not text): blue like the AI paragraph, a press jumps to the words it quotes */
 #sm-editor .sm-ai-jump{color:var(--sm-blue);cursor:pointer;user-select:none;-webkit-user-select:none}
 #sm-editor .sm-ai-jump:hover{opacity:.6}
