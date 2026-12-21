@@ -22,3 +22,4 @@ Bubble zeigt bei GitHub-Änderungen keinen eigenen Balken, und der Editor zeigt 
 - Andere Änderungen an der Bubble-App nur nach ausdrücklicher Freigabe: erst analysieren und vorschlagen.
 - Vor dem Push `npm test` ausführen (baut `capacitor.js` und `mp4.js`, beide mit committen).
 - Kurz antworten, auf Deutsch.
+- Deutsch immer in Schweizer Rechtschreibung: ss statt ß, « » als Anführungszeichen. Gilt für Antworten an den Nutzer, Editor-Texte und die Vorgaben der KI (Relay). Sonst Englisch oder Italienisch.
