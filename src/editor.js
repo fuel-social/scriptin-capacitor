@@ -1409,6 +1409,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         if (!cm) return null;
         var out = [], w = cm.lineClass(n, 'wrap'), x = cm.lineClass(n, 'text');
         if (/\bsm-l-slug\b/.test(w)) out.push({from:0, to:s.length, cls:'sm-band-slug', z:0, l:'start', r:'end', spaces:true});
+        // action: the frame line beside it, in every row as high as the cursor
+        else if (/\bsm-l-act\b/.test(w)) out.push({from:0, to:s.length, cls:'sm-band-act', z:0, edge:2, spaces:true});
         // act line: only the command stands on a slugline bar, from the frame line
         if (/\bsm-t-acth\b/.test(x)) out.push({from:0, to:Math.min(ACT_CMD, s.length), cls:'sm-band-slug', z:0, l:'start', r:ACT_PAD});
         if (/\bsm-t-shot\b/.test(x)) out.push({from:0, to:s.length, cls:'sm-band-shot', z:1, l:16, r:16});
