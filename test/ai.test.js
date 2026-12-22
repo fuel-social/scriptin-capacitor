@@ -55,15 +55,16 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('a command right below a line (no new paragraph) is no command', smai(e, 6), '');
 
   e.cm.setValue(SCRIPT + '\n\n'); e.cm.setCursor({ line:7, ch:0 }); e.cm.type('@');
-  eq('@ at the start of an empty paragraph completes to @ai notes', e.cm.getLine(7) + ' ' + e.at(), '@ai notes 7:9');
-  eq('the command is marked (cm-smai, blue)', smai(e, 7), '@ai notes');
-  e.down(); eq('Down: @ai proof', e.cm.getLine(7), '@ai proof');
-  e.down(); eq('Down: back to @ai notes', e.cm.getLine(7), '@ai notes');
-  e.up(); eq('Up: @ai proof', e.cm.getLine(7) + ' ' + e.at(), '@ai proof 7:9');
+  eq('@ at the start of an empty paragraph completes to @AI NOTES', e.cm.getLine(7) + ' ' + e.at(), '@AI NOTES 7:9');
+  eq('the command is marked (cm-smai, blue)', smai(e, 7), '@AI NOTES');
+  e.down(); eq('Down: @AI PROOF', e.cm.getLine(7), '@AI PROOF');
+  e.down(); eq('Down: back to @AI NOTES', e.cm.getLine(7), '@AI NOTES');
+  e.up(); eq('Up: @AI PROOF', e.cm.getLine(7) + ' ' + e.at(), '@AI PROOF 7:9');
   e.back(); eq('Backspace right after: a plain @', e.cm.getLine(7) + ' ' + e.at(), '@ 7:1');
   eq('a plain @ is no command', smai(e, 7), '');
   e.cm.setValue('.i KITCHEN – DAY\n\n\n\nShe waits.'); e.cm.setCursor({ line:2, ch:0 }); e.cm.type('@');
-  eq('the same in the middle of a script, below a slugline', e.cm.getLine(2), '@ai notes');
+  eq('the same in the middle of a script, below a slugline', e.cm.getLine(2), '@AI NOTES');
+  e.cm.setValue(SCRIPT + '\n\n@ai notes\n\n@Ai Proof'); eq('typed in any case: a command too', smai(e, 7) + ' ' + smai(e, 9), '@ai notes @Ai Proof');
   e.cm.setValue(SCRIPT + '\n\n@ai versions\n\n@ai versions ↑\n\n@ai notes ↑\n\n@ai proof ↑');
   eq('versions and the arrows are no commands any more', [7, 9, 11, 13].map(i => smai(e, i)).join(''), '');
   eq('but such a line left in a script is still never printed', JSON.stringify(e.cm.smPdfLayout().pages), (e.cm.setValue(SCRIPT), JSON.stringify(e.cm.smPdfLayout().pages)));
@@ -129,6 +130,20 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   e.cm.setValue(SCRIPT + '\n\n' + OLD);
   eq('an earlier VERSIONS answer: still a note, as wide as dialogue', [7, 9, 11].map(i => e.cm.lineClass(i, 'text')).join(' / '), 'sm-t-act sm-t-note sm-t-ai / sm-t-dlg sm-t-note sm-t-ai / sm-t-par sm-t-note sm-t-ai');
   eq('still not printed, a Note in /fdx', JSON.stringify(e.cm.smPdfLayout().pages.map(p => p.length)) + ' ' + /<Text>AI VERSIONS: /.test(e.cm.smFdx()), '[4] true');
+}
+
+// ---- the ↵ in the left margin beside a command Enter runs ----
+{
+  const e = open(true), marks = () => { const c = e.cm.smClasses(); return e.w.document.querySelectorAll('.sm-cmdmark').length + ' ' + c.cmdInc + ' ' + (c.cmdInc === c.cmdFull); };
+  e.cm.setValue(SCRIPT + '\n\n'); e.cm.setCursor({ line:7, ch:0 }); e.cm.type('@');
+  eq('@ completed: ↵ beside it', marks(), '1 [{"line":7,"ch":0}] true');
+  e.down(); eq('@AI PROOF too', marks(), '1 [{"line":7,"ch":0}] true');
+  e.back(); eq('a plain @: none', marks(), '0 [] true');
+  e.cm.setValue(SCRIPT + '\n\n@AI NOTES'); e.w.smHostCode('yes', '0');
+  eq('no credits left: none, at once', marks(), '0 [] true');
+  e.w.smHostCode('yes', '4'); eq('credits again: back', marks(), '1 [{"line":7,"ch":0}] true');
+  relay(e.w, { left: 3, events: sse(['VOICE: Fine.']) }); e.cm.setCursor({ line:7, ch:9 }); e.enter(); await idle(e);
+  eq('the answer has none', marks(), '0 [] true');
 }
 
 // ---- the chapters of NOTES: an en dash between them ----
@@ -214,7 +229,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   relay(e.w, { fail: true }); e.w.console.error = () => {};
   e.cm.setCursor({ line:7, ch:9 }); e.enter();
   await idle(e);
-  eq('not reached: the command is back, the note says Enter tries again', e.cm.getLine(7) + ' | ' + e.note(), '@ai notes | The AI couldn’t be reached. Press Enter to try again.');
+  eq('not reached: the command is back, the note says Enter tries again', e.cm.getLine(7) + ' | ' + e.note(), '@AI NOTES | The AI couldn’t be reached. Press Enter to try again.');
   eq('not busy afterwards', e.cm.smAi().busy, false);
 }
 

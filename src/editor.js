@@ -38,16 +38,17 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // Note: paragraph starting with //, belongs to the element above it; blue, hidden and shown with Cmd+Option+6 (Ctrl+Shift+6).
   // An AI paragraph (an answer to @ai, see AI_PARA) is a note too: never printed, hidden with the notes, a Note in /fdx
   var NOTE = /^(?:\/\/|\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/)/i;
-  // @ai (see the scriptin @ai protocol): two fixed commands, @ai notes and @ai proof, each alone in a paragraph of its own
+  // @ai (see the scriptin @ai protocol): two fixed commands, @AI NOTES and @AI PROOF, each alone in a paragraph of its own
   // like every other command and element, anywhere below the title page, always about the whole script. Enter sends the
   // script to the relay (AI_URL, a Cloudflare Worker that checks the host code's reads in Bubble and asks Claude); the
   // answer streams into an AI paragraph where the command stood: its label (/AI NOTES · 17 credits left/), an en dash on
   // a line of its own, the answer, all in blue like every note. It never changes the script by itself
   var AI_URL = 'https://ai.fuel.social/';
-  var AI_CMDS = ['notes', 'proof'];
-  var AI_CMD = /^@ai (notes|proof)\s*$/;
+  // written in capitals like their labels, read in any case
+  var AI_CMDS = ['NOTES', 'PROOF'];
+  var AI_CMD = /^@ai (notes|proof)\s*$/i;
   // a command line, also one of the earlier commands (@ai versions, and those with ↑): never printed, exported or shared
-  var AI_LINE = /^@ai (?:notes|versions|proof)(?: ↑)?\s*$/;
+  var AI_LINE = /^@ai (?:notes|versions|proof)(?: ↑)?\s*$/i;
   // an AI paragraph's label (group 1: the command), and a label with nothing after it yet (the answer is on its way);
   // written in capitals, read in any case. After the command come the credits left, in the script's language (Language:
   // on the title page), like INT./EXT. in print. Earlier answers stay notes: /AI VERSIONS/, and labels that say what
@@ -1443,7 +1444,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (para && ACT.test(s)){ out.push([0, 4, 'cm-smactcmd'], [4, 5, 'cm-smactcmd cm-smactus'], [5, ACT_CMD, 'cm-smactcmd']); emphRuns(s, ACT_CMD, out); return out; }
       emphRuns(s, 0, out);
       // a recognised @ai command is blue like the export commands, so Enter is known to send it
-      var ai = s.indexOf('@ai ') >= 0 ? aiCheck(n, s) : null;
+      var ai = /@ai /i.test(s) ? aiCheck(n, s) : null;
       if (ai) out.push([0, ai.end, 'cm-smai']);
       return out;
     }
@@ -1801,7 +1802,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       }
     }, true);
     // ---- @ai (see AI_URL and the scriptin @ai protocol) ----
-    // Typing @ at the start of an empty paragraph completes to @ai notes; Up/Down then step to @ai proof and back (like
+    // Typing @ at the start of an empty paragraph completes to @AI NOTES; Up/Down then step to @AI PROOF and back (like
     // .t), Backspace takes the completion back to a plain @. An @ anywhere else (the end of a line, anna@) stays as typed.
     // Enter on a recognised (blue) command sends the whole script, the command taken out, with the host code and this
     // browser's device id: the relay uses one of the code's reads. For NOTES the ones this script has been given before go
@@ -1821,16 +1822,16 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     function aiCheck(ln, s){
       if (!aiOn() || locked || ln <= preEnd() || ln >= cm.lineCount() || !paraStart(ln)) return null;
       var m = AI_CMD.exec(s);
-      return m && (ln + 1 >= cm.lineCount() || isBlank(line(ln + 1))) ? {cmd:m[1], end:4 + m[1].length} : null;
+      return m && (ln + 1 >= cm.lineCount() || isBlank(line(ln + 1))) ? {cmd:m[1].toLowerCase(), end:4 + m[1].length} : null;
     }
     function aiCmdOn(ln){ return aiCheck(ln, line(ln)); }
     // the commands line ln can hold, in the order Up/Down step through them
-    function aiChoices(ln){ return AI_CMDS.filter(function(c){ return !!aiCheck(ln, '@ai ' + c); }); }
+    function aiChoices(ln){ return AI_CMDS.filter(function(c){ return !!aiCheck(ln, '@AI ' + c); }); }
     // @ typed alone at the start of an empty paragraph: completed to the first command that place allows
     function aiComplete(at){
       var ln = at.line, list;
       if (cm.somethingSelected() || at.ch !== 0 || line(ln) !== '@' || !(list = aiChoices(ln)).length) return;
-      put('ai ' + list[0], {line:ln, ch:1});
+      put('AI ' + list[0], {line:ln, ch:1});
       caret(ln, 4 + list[0].length);
       aiComp = {ln:ln, v:cm.version()};
     }
@@ -1843,8 +1844,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     function aiArrow(dir){
       var ac = aiFresh();
       if (!ac) return false;
-      var list = aiChoices(aiComp.ln), now = line(aiComp.ln).slice(4, ac.end), next = list[(list.indexOf(now) + dir + list.length) % list.length];
-      put('@ai ' + next, {line:aiComp.ln, ch:0}, {line:aiComp.ln, ch:ac.end});
+      var list = aiChoices(aiComp.ln), now = ac.cmd.toUpperCase(), next = list[(list.indexOf(now) + dir + list.length) % list.length];
+      put('@AI ' + next, {line:aiComp.ln, ch:0}, {line:aiComp.ln, ch:ac.end});
       caret(aiComp.ln, 4 + next.length);
       aiComp.v = cm.version();
       return true;
@@ -1978,7 +1979,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (key === 'noreads' && st.mark && st.mark.find()){ aiRelabel(st, aiLabel(st.cmd, 0, st.code)); aiEnd(st); return; }
       var pos = st.mark && st.mark.find(), back = -1;
       if (pos){
-        cm.replaceRange('@ai ' + st.cmd, {line:pos.from.line, ch:0}, pos.to, st.origin);
+        cm.replaceRange('@AI ' + st.cmd.toUpperCase(), {line:pos.from.line, ch:0}, pos.to, st.origin);
         back = pos.from.line;
       }
       aiEnd(st);
@@ -3408,6 +3409,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       function snap(){ var o = []; for (var i = 0; i < cm.lineCount(); i++){ o.push(cm.lineClass(i, 'wrap') + '|' + cm.lineClass(i, 'text')); } return o; }
       clearTimeout(timer); refreshChanged(); var inc = snap(), ic = JSON.stringify(cmdStarts); decorate(); paginatePages(); return {inc:inc, full:snap(), cmdInc:ic, cmdFull:JSON.stringify(cmdStarts)};
     };
+    function runsOnEnter(ln){ return isCmdLn(ln) || isFuelLn(ln) || !!aiCmdOn(ln); }
     // rng: after typing, the lines that changed ({a, b, delta} as for the line classes), so the export commands are only
     // looked for there; without it the whole script is read
     function paginatePages(rng){
@@ -3424,16 +3426,16 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         sceneStarts.push({line:i, ch:0}); labels.push(String(scene));
       }
       fill(sceneLayer, labels, 'sm-scenenum');
-      // A recognised export command gets ↵ in the left margin, where scene numbers stand: Enter runs it
+      // A recognised command (an export, /fuel, @AI) gets ↵ in the left margin, where scene numbers stand: Enter runs it
       var te = preEnd(), n = cm.lineCount();
       if (!rng){
         cmdStarts = [];
-        for (var c = te + 1; c < n; c++) if (!hid[c] && (isCmdLn(c) || isFuelLn(c))) cmdStarts.push({line:c, ch:0});
+        for (var c = te + 1; c < n; c++) if (!hid[c] && runsOnEnter(c)) cmdStarts.push({line:c, ch:0});
       } else {
         var a = rng.a, b = rng.b, kept = [];
         // known commands above the changed lines stay, those below move with the lines gained; in between they are read again
         cmdStarts.forEach(function(p){ if (p.line < a) kept.push(p); else if (p.line > b - rng.delta) kept.push({line:p.line + rng.delta, ch:0}); });
-        for (var c2 = Math.max(te + 1, a); c2 <= Math.min(b, n - 1); c2++) if (!hid[c2] && (isCmdLn(c2) || isFuelLn(c2))) kept.push({line:c2, ch:0});
+        for (var c2 = Math.max(te + 1, a); c2 <= Math.min(b, n - 1); c2++) if (!hid[c2] && runsOnEnter(c2)) kept.push({line:c2, ch:0});
         kept.sort(function(x, y){ return x.line - y.line; });
         cmdStarts = kept;
       }
