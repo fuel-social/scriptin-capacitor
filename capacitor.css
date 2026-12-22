@@ -21,6 +21,8 @@
 /* Lines wrap as in CodeMirror 5 and the page count: a space at the end of a row may hang past the right edge */
 #sm-editor .cm-lineWrapping{white-space:pre-wrap;overflow-wrap:break-word;word-break:normal}
 #sm-editor .cm-line{padding:0 16px;box-sizing:border-box}
+/* Action: the frame line on its left in colorForeground, as high as the paragraph (a shadow just outside the line, where the frame is) */
+#sm-editor .cm-line.sm-l-act{box-shadow:-2px 0 0 0 var(--sm-fg)}
 /* CodeMirror 6 puts the cursor at the top of the text box, which reaches --sm-inset above the line: it starts at the line top as before */
 /* The cursor (drawn by the editor, see cm6compat): 2px, centred on the gap, the bands' height; CodeMirror's own is hidden */
 #sm-editor .cm-cursor{display:none !important}

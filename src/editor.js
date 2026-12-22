@@ -114,6 +114,12 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   var FENCE = /^---\s*$/, CMD = /^[A-Za-zÀ-ÿ][\wÀ-ÿ ]*:/;
   // Script settings on the title page. Language names the headings and commands of the title page in that language, and
   // (for the export, still to come) how .i .e .ie .ei are printed; English and A4 by default.
+  // Of the paragraphs that are nothing else (no slugline, cue, dialogue, note ...) those that are action: the frame line
+  // on the left runs beside them in colorForeground (sm-l-act). Not a cue with its dialogue on the same line, and not a
+  // command on its way, alone in its paragraph (hs: the paragraph's first line, alone: it is the only one), so that the
+  // line does not flash up while .i, /pdf or @AI is being typed
+  var ON_ITS_WAY = /^(?:\.(?:[iest]|ie|ei|ac?|act\S*)?|\/[a-z0-9]*|\/fuel\s.*|@(?:a|ai|ai\s.*)?)\s*$/i;
+  function isAction(hs, alone){ return !/^,[^,]*,/.test(hs) && !(alone && ON_ITS_WAY.test(hs)); }
   // Up/Down on an active Page size, Language, Autocomplete, Typing or Mode line steps through the values
   var LANGS = [
     {name:'English', code:'en', head:{title:'TITLE PAGE', settings:'SETTINGS'}, cmd:{title:'Title', author:'Author', size:'Page size', lang:'Language', auto:'Autocomplete', typing:'Typing', mode:'Mode'}, modes:['Day', 'Night'], autos:['On', 'Off'], typings:['Standard', 'Typewriter'], slug:{I:'INT.', E:'EXT.', IE:'I/E.', EI:'I/E.'}, credit:'Written by', more:'(MORE)',
@@ -3163,7 +3169,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         else if (isTransLn(i)) want('text', 'sm-t-trans');
         else if (isCueLn(i)) want('text', 'sm-t-cue');
         else if (blockCue(i) >= 0) want('text', /^\(/.test(s) ? 'sm-t-par' : 'sm-t-dlg');
-        else want('text', 'sm-t-act');
+        else { var ah = paraHead(i); want('text', 'sm-t-act'); if (isAction(line(ah), ah === i && (i + 1 >= n || isBlank(line(i + 1))))) want('wrap', 'sm-l-act'); }
         return {w:W, x:X};
       }
       // The whole script in one pass: every line read once, each paragraph's first line looked at once, and the notes of
@@ -3215,7 +3221,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         else if (TRANS.test(hs)) want('text', 'sm-t-trans');
         else if (h0 === i && /^,([^,]*),(.*)$/.test(s) && isBlank(s.match(/^,([^,]*),(.*)$/)[2])) want('text', 'sm-t-cue');
         else if (h0 < i && /^,([^,]*),(\s*)$/.test(hs)) want('text', /^\(/.test(s) ? 'sm-t-par' : 'sm-t-dlg');
-        else want('text', 'sm-t-act');
+        else { want('text', 'sm-t-act'); if (isAction(hs, h0 === i && (i + 1 >= n || T[i + 1].trim() === ''))) want('wrap', 'sm-l-act'); }
         return {w:W, x:X};
       }
       cm.operation(function(){

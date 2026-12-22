@@ -567,6 +567,19 @@ check('/pdf inside a paragraph stays text', '"" cursor 3:0');
   eq2('a transition of your own stays as typed', last(), '.t MY OWN TRANSITION:');
 }
 
+// Action has the frame line on its left in colorForeground (sm-l-act), nothing else has
+{
+  const T = '---\n\n→ TITLE PAGE\nTitle: A\n\n---\n\n.i ROOM - DAY\n\nShe waits.\nAnd waits.\n\n,ANNA,\n(quietly)\nNo.\n\n,TOM, On one line.\n\n// mine\nmore\n\n.s THE DOOR\n\n.t CUT TO:\n\n.act_new ONE\n\n/AI NOTES · 3 credits left/\n–\nVOICE: Fine.\n\n/pdf\n\n@AI NOTES\n\n=== \n\n... and leaves.\n\n/pdf\nis no command here\n\n@anna writes.';
+  cm.setValue(T);
+  const c = () => cm.smClasses(), on = l => l.map((x, i) => /\bsm-l-act\b/.test(x) ? cm.getLine(i) : '').filter(Boolean).join(' | ');
+  const want = 'She waits. | And waits. | ... and leaves. | /pdf | is no command here | @anna writes.';
+  eq2('the line beside action only', on(c().full), want); eq2('the same after a change', on(c().inc), want);
+  const typed = (str) => { cm.setValue(''); const seen = []; for (const ch of str){ cm.type(ch); const x = c(); seen.push(on(x.inc) ? 1 : 0); if (JSON.stringify(x.inc) !== JSON.stringify(x.full)) seen.push('differs'); } return seen.join(''); };
+  eq2('typing: with the first letter', typed('She'), '111');
+  eq2('typing a slugline: never', typed('.i RO'), '00000'); eq2('typing /pdf: never', typed('/pdf'), '0000'); eq2('typing a cue: never', typed(',AN'), '000');
+  eq2('typing a note: never', typed('// a'), '0000'); eq2('typing three dots and a word: from the second dot', typed('...a'), '0111');
+}
+
 // Up/Down on an active cue change its name only while the cue has no dialogue
 {
   const ev = (k, c) => cm.triggerOnKeyDown({ type:'keydown', keyCode:c, key:k, preventDefault(){}, stopPropagation(){} });
