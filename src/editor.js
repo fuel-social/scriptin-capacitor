@@ -38,57 +38,61 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // Note: paragraph starting with //, belongs to the element above it; blue, hidden and shown with Cmd+Option+6 (Ctrl+Shift+6).
   // An AI paragraph (an answer to @ai, see AI_PARA) is a note too: never printed, hidden with the notes, a Note in /fdx
   var NOTE = /^(?:\/\/|\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/)/i;
-  // @ai (see the scriptin @ai protocol): three fixed commands, each alone in a paragraph of its own like every other
-  // command and element. The arrow says what they are about: @ai notes ↑ and @ai versions ↑ the action or dialogue
-  // paragraph above, @ai notes and @ai proof the whole script, wherever they stand. Enter sends the script to the relay (AI_URL, a
-  // Cloudflare Worker that checks the host code's reads in Bubble and asks Claude); the answer streams into an AI
-  // paragraph where the command stood: its label (/AI NOTES · 17 credits left/), an en dash on a line of its own, the answer,
-  // all in blue like every note. It never changes the script by itself
+  // @ai (see the scriptin @ai protocol): two fixed commands, @ai notes and @ai proof, each alone in a paragraph of its own
+  // like every other command and element, anywhere below the title page, always about the whole script. Enter sends the
+  // script to the relay (AI_URL, a Cloudflare Worker that checks the host code's reads in Bubble and asks Claude); the
+  // answer streams into an AI paragraph where the command stood: its label (/AI NOTES · 17 credits left/), an en dash on
+  // a line of its own, the answer, all in blue like every note. It never changes the script by itself
   var AI_URL = 'https://ai.fuel.social/';
-  var AI_CMDS = ['notes ↑', 'versions ↑', 'notes', 'proof'];
-  var AI_CMD = /^@ai (notes|versions|proof)( ↑)?\s*$/;
+  var AI_CMDS = ['notes', 'proof'];
+  var AI_CMD = /^@ai (notes|proof)\s*$/;
+  // a command line, also one of the earlier commands (@ai versions, and those with ↑): never printed, exported or shared
+  var AI_LINE = /^@ai (?:notes|versions|proof)(?: ↑)?\s*$/;
   // an AI paragraph's label (group 1: the command), and a label with nothing after it yet (the answer is on its way);
-  // written in capitals, read in any case (earlier answers have /ai notes/). After the command comes what it is about:
-  // ↑ and the character for dialogue above (↑ ANNA), ↑ ACTION for action above, SCRIPT for notes on the whole script
-  // (nothing for proof, always the whole script), then the credits left: /AI NOTES · ↑ ANNA · 2 credits left/. ACTION,
-  // SCRIPT and the credits left in the script's language (Language: on the title page), like INT./EXT. in print
+  // written in capitals, read in any case. After the command come the credits left, in the script's language (Language:
+  // on the title page), like INT./EXT. in print. Earlier answers stay notes: /AI VERSIONS/, and labels that say what
+  // they were about (/AI NOTES · ↑ ANNA · 2 credits left/)
   var AI_PARA = /^\/ai (notes|versions|proof)(?: ·[^\/]*)?\/\s*/i, AI_WAIT = /^\/ai (?:notes|versions|proof)(?: ·[^\/]*)?\/\s*$/i;
   var AI_WORDS = {
-    en:{action:'ACTION', script:'SCRIPT', left:['{n} credit left', '{n} credits left'], none:'no credits left'},
-    de:{action:'HANDLUNG', script:'DREHBUCH', left:['noch {n} Credit', 'noch {n} Credits'], none:'keine Credits mehr'},
-    it:{action:'AZIONE', script:'SCENEGGIATURA', left:['ancora {n} credito', 'ancora {n} crediti'], none:'crediti esauriti'}
+    en:{left:['{n} credit left', '{n} credits left'], none:'no credits left'},
+    de:{left:['noch {n} Credit', 'noch {n} Credits'], none:'keine Credits mehr'},
+    it:{left:['ancora {n} credito', 'ancora {n} crediti'], none:'crediti esauriti'}
   };
   function aiWords(code){ return AI_WORDS[code] || AI_WORDS.en; }
   // a label that says no credits are left waits for nothing (no pulsing dots)
   var AI_NONE = new RegExp('· (' + Object.keys(AI_WORDS).map(function(k){ return AI_WORDS[k].none; }).join('|') + ')\\/\\s*$', 'i');
-  function aiLabel(cmd, left, who, code){
+  function aiLabel(cmd, left, code){
     var W = aiWords(code), n = left === undefined || left === null ? '' : left === 0 ? W.none : W.left[left === 1 ? 0 : 1].replace('{n}', String(left));
-    return '/AI ' + cmd.toUpperCase() + (who ? ' · ' + who : '') + (n ? ' · ' + n : '') + '/';
+    return '/AI ' + cmd.toUpperCase() + (n ? ' · ' + n : '') + '/';
   }
   // The classes of line s in a note whose first line is hs (isHead: s is that first line; more: the paragraph goes on
   // below s; dlg: the note belongs to a dialogue block). An AI paragraph is a note with sm-t-ai; a label with nothing
-  // after it and nothing below it is still waiting for its answer. The versions of a line of dialogue are as wide as
-  // dialogue (a parenthetical as a parenthetical), versions of action as wide as action
+  // after it and nothing below it is still waiting for its answer. Earlier versions of a line of dialogue are as wide as
+  // dialogue (a parenthetical as a parenthetical), everything else as wide as action
   function noteClass(hs, s, isHead, more, dlg){
     if (!AI_PARA.test(hs)) return 'sm-t-act sm-t-note';
     if (isHead) return 'sm-t-act sm-t-note sm-t-ai' + (!more && AI_WAIT.test(hs) && !AI_NONE.test(hs) ? ' sm-ai-wait' : '');
     return (dlg && AI_VERSIONS.test(hs) ? (/^\s*\(/.test(s) ? 'sm-t-par' : 'sm-t-dlg') : 'sm-t-act') + ' sm-t-note sm-t-ai';
   }
   var AI_VERSIONS = /^\/ai versions\b/i;
-  // The three versions one below the other, an en dash on a line of its own between them (and above the first one, see
-  // aiText); numbers or dashes Claude puts in front of them (1. 2. 3., - ...) or between them go. While the answer
-  // streams in, what has come so far
-  function aiVersions(t){
-    var out = [], cur = [];
+  // The chapters of NOTES, in the three languages of a script: each begins with its name in capitals and a colon and
+  // stands on its own, an en dash on a line of its own between them (and above the first one, see aiText). Only these
+  // names begin a chapter, so a quoted ANNA: does not. Marks around a name (**VOICE:**) and lines of dashes go
+  var AI_CHAPTERS = ['SUBTEXT', 'CHARACTERS', 'TENSION', 'VOICE', 'ECHOES', 'READY FOR FUEL.SOCIAL',
+    'FIGUREN', 'SPANNUNG', 'STIMME', 'ANKLÄNGE', 'BEREIT FÜR FUEL.SOCIAL',
+    'SOTTOTESTO', 'PERSONAGGI', 'TENSIONE', 'VOCE', 'ECHI', 'PRONTA PER FUEL.SOCIAL'];
+  var AI_CHAPTER = new RegExp('^[#*_\\s]*(' + AI_CHAPTERS.map(function(c){ return c.replace(/\./g, '\\.'); }).join('|') + ')[*_]*:[*_]*\\s*');
+  function aiChapters(t){
+    var out = [];
     t.split('\n').forEach(function(l){
-      l = l.trim();
-      if (!l) return;
-      var only = /^(?:[-–—•*_=]+|\d+[.)]?)$/.test(l), m = /^(?:\d+[.)]|[-–—•*])\s+/.exec(l);
-      if (only || m){ if (cur.length){ out.push(cur.join('\n')); cur = []; } if (only) return; l = l.slice(m[0].length); }
-      cur.push(l);
+      if (/^\s*[-–—*_=]+\s*$/.test(l)) return;
+      // a name alone on its line: its text begins on the next one
+      if (out.length && /^[^a-z]+: $/.test(out[out.length - 1]) && !AI_CHAPTER.test(l)){ out[out.length - 1] += l; return; }
+      var m = AI_CHAPTER.exec(l);
+      if (m){ if (out.length) out.push('–'); l = m[1] + ': ' + l.slice(m[0].length); }
+      out.push(l);
     });
-    if (cur.length) out.push(cur.join('\n'));
-    return out.join('\n–\n');
+    return out.join('\n').replace(/\s+$/, '');
   }
   // The findings of a proof, one per line: each on its own, an en dash on a line of its own between them (and above the
   // first one, see aiText); numbers or dashes in front of them and lines of dashes go
@@ -228,6 +232,23 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // the address ends in #<token>.<key>; the token names the record, the key stays in the URL fragment,
   // which browsers never send to a server, so the database only ever holds ciphertext
   var HASH = /^#([a-z0-9]{32})\.([A-Za-z0-9_-]{43})$/, SYNC_MS = 2000, LOAD_WAIT_MS = 15000, PEND_PREFIX = 'scriptin.capacitor.pending.';
+  // The NOTES a script has been given (see makeSync), so the AI does not give the same one twice: in Bubble in the
+  // script's field Notes, encrypted like the text, and in this browser. At most NOTES_CHARS characters, the oldest go first
+  var NOTES_KEY = 'scriptin.capacitor.notes', NOTES_CHARS = 40000;
+  function notesRead(k){
+    try { var a = JSON.parse(window.localStorage.getItem(k) || '[]'); return notesTidy(a); } catch (e){ return []; }
+  }
+  // valid entries {at, text} only, each once, in the order they were given, within NOTES_CHARS
+  function notesTidy(a){
+    var seen = {}, n = 0;
+    a = (Array.isArray(a) ? a : []).filter(function(x){
+      if (!x || typeof x.text !== 'string' || !x.text) return false;
+      var k = (Number(x.at) || 0) + '|' + x.text;
+      return seen[k] ? false : (seen[k] = true);
+    }).map(function(x){ return {at:Number(x.at) || 0, text:x.text}; }).sort(function(x, y){ return x.at - y.at; });
+    for (var i = a.length - 1; i >= 0; i--){ n += a[i].text.length; if (n > NOTES_CHARS) return a.slice(i + 1); }
+    return a;
+  }
   // /fuel: the last save may take this long before publishing; without an answer from Bubble after FUEL_WAIT_MS in all,
   // nothing is locked and Enter tries again
   var FUEL_SAVE_MS = 15000, FUEL_WAIT_MS = 20000;
@@ -519,7 +540,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var h = ps[0], el = {pos:{line:s0, ch:0}, space:SPACE_OTHER, keep:false, split:false, cue:false, brk:false, runs:[], kind:'act'}, d, m;
       // notes are never printed, and neither is an export command (or an @ai command) alone in its paragraph, typed out or on its way
       // (/, /p, /pd, /pdf ...): they take no room, so the page limit never keeps one from being written
-      if (NOTE.test(h) || (ps.length === 1 && (CMD_TYPING.test(h) || FUEL_ANY.test(h) || AI_CMD.test(h)))) continue;
+      if (NOTE.test(h) || (ps.length === 1 && (CMD_TYPING.test(h) || FUEL_ANY.test(h) || AI_LINE.test(h)))) continue;
       el.brk = brk; brk = false;
       if ((d = slugDelta(h, L)) >= 0){
         speaker = null;
@@ -754,7 +775,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (s.trim() === '' || isMark(s)){ i++; continue; }
       var j = i;
       while (j < n && get(j).trim() !== '' && !isMark(get(j))) j++;
-      if (!(j === i + 1 && (CMD_EXPORT.test(s) || FUEL_ANY.test(s) || AI_CMD.test(s)))){
+      if (!(j === i + 1 && (CMD_EXPORT.test(s) || FUEL_ANY.test(s) || AI_LINE.test(s)))){
         any = true;
         if (!NOTE.test(s)){
           print = true;
@@ -853,7 +874,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var p = [];
       while (i < lines.length && lines[i].trim() !== '' && !isMark(lines[i])) p.push(lines[i++]);
       var h = p[0], rest = p.slice(1).join(' '), m;
-      if (p.length === 1 && (CMD_TYPING.test(h) || CMD_EXPORT.test(h) || FUEL_ANY.test(h) || AI_CMD.test(h))) continue;
+      if (p.length === 1 && (CMD_TYPING.test(h) || CMD_EXPORT.test(h) || FUEL_ANY.test(h) || AI_LINE.test(h))) continue;
       if (NOTE.test(h) || ACT.test(h)) continue;
       if ((m = h.match(/^\.(IE|EI|I|E)(\s+|$)/i))) add('S', L.slug[m[1].toUpperCase()] + ' ' + h.slice(m[0].length) + ' ' + rest, true);
       else if (SHOT.test(h)) add('H', h.replace(/^\.s\s*/i, '') + ' ' + rest, true);
@@ -980,7 +1001,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var p = [];
       while (i < lines.length && lines[i].trim() !== '' && !isMark(lines[i])) p.push(lines[i++]);
       var h = p[0], rest = p.slice(1).join(' '), m;
-      if ((CMD_EXPORT.test(h) || FUEL_ANY.test(h) || AI_CMD.test(h)) && p.length === 1) continue;
+      if ((CMD_EXPORT.test(h) || FUEL_ANY.test(h) || AI_LINE.test(h)) && p.length === 1) continue;
       if ((m = h.match(/^\.(IE|EI|I|E)(\s+|$)/i))) add('Scene Heading', L.slug[m[1].toUpperCase()] + ' ' + h.slice(m[0].length) + ' ' + rest, true);
       else if ((m = h.match(/^\.act_(new|end)\s*/i))) add(/new/i.test(m[1]) ? 'New Act' : 'End of Act', h.slice(m[0].length) + ' ' + rest, true);
       else if (SHOT.test(h)) add('Shot', h.replace(/^\.s\s*/i, '') + ' ' + rest, true);
@@ -1094,8 +1115,12 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // ---- Database sync, encrypted (AES-GCM, 256 bit key made in this browser) ----
   // Bridge to Bubble through Toolbox "JavaScript to Bubble" elements and "Run javascript" actions on the page scriptin:
   //   bubble_fn_scriptCreate('new')            -> Bubble runs script-create, then calls window.smCreated('<token>')
-  //   bubble_fn_scriptSave('<token>|<cipher>') -> Bubble runs script-save, then calls window.smSaved('yes'|'no')
-  //   bubble_fn_scriptLoad('<token>')          -> Bubble runs script-load, then calls window.smLoaded('yes'|'no', <cipher as JSON-safe text>)
+  //   bubble_fn_scriptSave('<token>|<notes>|<cipher>') -> Bubble runs script-save, then calls window.smSaved('yes'|'no')
+  //   bubble_fn_scriptLoad('<token>')          -> Bubble runs script-load, then calls window.smLoaded('yes'|'no',
+  //                                               <cipher as JSON-safe text>, 'yes'|'no' for locked, '<notes>')
+  // The text is the last item and the token the first. <notes>: the NOTES given so far ({"n": [{at, text}]}), encrypted
+  // the same way, or - when there are none (an empty item could get lost in Bubble's split). A page that does not hand
+  // over the notes yet leaves the fourth value out: then the copy in this browser counts
   // Cipher format: v2.<iv>.<ciphertext>, both base64url; the ciphertext holds {"t": text, "at": save time} (v1: text only)
   // in pieces of 32 KB: a long script is over a megabyte, and one character at a time takes long
   function b64u(bytes){
@@ -1110,12 +1135,20 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);
     return a;
   }
-  function makeSync(cm, localText, onLocked, startLink){
+  function makeSync(cm, localText, onLocked, startLink, example){
     var m = HASH.exec(startLink || window.location.hash || '');
     var token = m ? m[1] : '', keyStr = m ? m[2] : '', key = null;
     var state = m ? 'loading' : 'idle', dirty = false, timer = null, quiet = false, inflight = false, inflightTimer = null, inflightAt = 0, inflightToken = '';
     // After /fuel the script is locked: the server takes no more saves, so none go out
     var locked = false;
+    // the NOTES given for this script (see NOTES_KEY). A script without a link takes them from the copy beside its text
+    function localNotes(){ return localText && !example ? notesRead(NOTES_KEY) : []; }
+    var notes = m ? [] : localNotes();
+    function keepNotes(){
+      if (!token || !notes.length) return;
+      try { window.localStorage.setItem(NOTES_KEY + '.' + token, JSON.stringify(notes)); } catch (e){}
+    }
+    function dropNotes(t){ try { window.localStorage.removeItem(NOTES_KEY + '.' + t); } catch (e){} }
     var subtle = window.crypto && window.crypto.subtle;
     function getKey(){
       if (key) return Promise.resolve(key);
@@ -1123,22 +1156,24 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       return subtle.importKey('raw', unb64u(keyStr), {name:'AES-GCM'}, false, ['encrypt', 'decrypt']).then(function(k){ key = k; return k; });
     }
     // v2 packs the text with its save time, so the time stays as private as the text; v1 (text only) is still read
-    function encrypt(text, at){
+    function encrypt(text, at){ return seal(JSON.stringify({t:text, at:at})); }
+    function seal(plain){
       var iv = window.crypto.getRandomValues(new Uint8Array(12));
-      var plain = JSON.stringify({t:text, at:at});
       return getKey().then(function(k){ return subtle.encrypt({name:'AES-GCM', iv:iv}, k, new TextEncoder().encode(plain)); })
         .then(function(ct){ return 'v2.' + b64u(iv) + '.' + b64u(ct); });
     }
-    function decrypt(payload){
+    function unseal(payload){
       var p = String(payload || '').split('.');
       if (p.length !== 3 || (p[0] !== 'v1' && p[0] !== 'v2')) return Promise.reject(new Error('format'));
       return getKey().then(function(k){ return subtle.decrypt({name:'AES-GCM', iv:unb64u(p[1])}, k, unb64u(p[2])); })
-        .then(function(buf){
-          var s = new TextDecoder().decode(buf);
-          if (p[0] === 'v1') return {t:s, at:0};
-          var o = JSON.parse(s);
-          return {t:String(o.t || ''), at:Number(o.at) || 0};
-        });
+        .then(function(buf){ return new TextDecoder().decode(buf); });
+    }
+    function decrypt(payload){
+      return unseal(payload).then(function(s){
+        if (/^v1\./.test(payload)) return {t:s, at:0};
+        var o = JSON.parse(s);
+        return {t:String(o.t || ''), at:Number(o.at) || 0};
+      });
     }
     // A save not yet confirmed by Bubble is kept in this browser under the script's token until smSaved('yes')
     function pendKey(t){ return PEND_PREFIX + t; }
@@ -1165,7 +1200,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       cm.focus();
     }
     function unlink(){
-      token = ''; keyStr = ''; key = null;
+      token = ''; keyStr = ''; key = null; notes = localNotes();
       try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e){}
     }
     // the save runs when the page is idle (a long script takes a moment to pack and encrypt), at the latest a second later
@@ -1187,8 +1222,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var t = token, text = cm.getValue(), at = Date.now();
       inflightAt = at; inflightToken = t;
       writePending(t, {t:text, at:at});
-      encrypt(text, at).then(function(c){
-        if (!bridge('scriptSave', t + '|' + c)){ settle(false); return; }
+      Promise.all([notes.length ? seal(JSON.stringify({n:notes})) : '-', encrypt(text, at)]).then(function(c){
+        if (!bridge('scriptSave', t + '|' + c[0] + '|' + c[1])){ settle(false); return; }
         inflightTimer = setTimeout(function(){ settle(false); }, LOAD_WAIT_MS);
       }, function(){ settle(false); });
     }
@@ -1202,7 +1237,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     window.smCreated = function(t){
       t = String(t || '').trim();
       if (!/^[a-z0-9]{32}$/.test(t)){ state = 'idle'; return; }
-      token = t;
+      token = t; keepNotes();
       getKey().then(function(){
         try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#' + token + '.' + keyStr); } catch (e){}
         state = 'idle'; dirty = true; flush();
@@ -1211,15 +1246,22 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     window.smSaved = function(ok){ if (inflight) settle(String(ok).trim() === 'yes'); };
     // The third value says whether the script is locked (published with /fuel): then it opens read only, without the
     // /fuel line, and no newer copy from this browser is laid over it
-    window.smLoaded = function(found, payload, isLocked){
+    window.smLoaded = function(found, payload, isLocked, notesPayload){
       if (state !== 'loading') return;
       var done = function(text){ state = 'idle'; setText(text); };
       if (String(found) !== 'yes' || !payload){ unlink(); done(localText); return; }
       var t = token;
-      decrypt(payload).then(function(srv){
+      // the notes from the database and those only this browser has (a save that did not get through)
+      var kept = notesRead(NOTES_KEY + '.' + t), own = false;
+      unseal(notesPayload).then(function(s){ return notesTidy(JSON.parse(s).n); }).catch(function(){ return []; }).then(function(fromDb){
+        notes = notesTidy(fromDb.concat(kept));
+        own = notes.length > fromDb.length;
+        if (!own) dropNotes(t);
+        return decrypt(payload);
+      }).then(function(srv){
         if (String(isLocked).trim() === 'yes'){
           done(srv.t.split('\n').map(function(l){ return FUEL_ANY.test(l) ? '' : l; }).join('\n'));
-          locked = true; dirty = false; dropPending(t);
+          locked = true; dirty = false; dropPending(t); dropNotes(t);
           if (onLocked) onLocked();
           return;
         }
@@ -1229,6 +1271,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         if (p && p.at > srv.at && p.t !== srv.t){
           cm.replaceRange(p.t, {line:0, ch:0}, {line:cm.lastLine(), ch:cm.getLine(cm.lastLine()).length}, '+restore');
         } else dropPending(t);
+        // only once Bubble hands the notes over: they go into the database with the next save
+        if (own && notesPayload !== undefined){ dirty = true; schedule(); }
       }, function(){ unlink(); done(localText); });
     };
     if (state === 'loading'){
@@ -1241,7 +1285,20 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       })();
     }
     return {
-      changed: function(){ if (locked || quiet || state === 'loading') return; dirty = true; schedule(); },
+      changed: function(){
+        if (locked || quiet || state === 'loading') return;
+        // emptied before it became a script of its own: what comes next is a new one
+        if (!token && notes.length && cm.getValue().trim() === '') notes = [];
+        dirty = true; schedule();
+      },
+      // the NOTES given for this script, oldest first; a new one is saved with the script
+      notes: function(){ return notes.map(function(x){ return x.text; }); },
+      addNotes: function(text){
+        if (locked || !text) return;
+        notes = notesTidy(notes.concat([{at:Date.now(), text:text}]));
+        keepNotes(); dirty = true; schedule();
+      },
+      notesCopy: function(){ return JSON.stringify(notes); },
       flush: flush,
       // Calls back with the token once the script is in the database exactly as it is now (created if it had no record
       // yet, the last change saved), or with '' when that does not happen within FUEL_SAVE_MS
@@ -1257,7 +1314,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
           setTimeout(wait, 100);
         })();
       },
-      lock: function(){ locked = true; clearTimeout(timer); dirty = false; if (token) dropPending(token); },
+      lock: function(){ locked = true; clearTimeout(timer); dirty = false; if (token){ dropPending(token); dropNotes(token); } },
       // the script's own address part, #<token>.<key>, once it has one
       link: function(){ return token && keyStr ? '#' + token + '.' + keyStr : ''; }
     };
@@ -1437,10 +1494,10 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // The copy in this browser is written when the page is idle (a long script takes a moment to write), at the latest
     // after a second; on leaving the page at once
     // the example (?example=1) writes no copy until it has become a script of its own, with a link
-    function save(){ if (locked || (example && !(sync && sync.link()))) return; try { window.localStorage.setItem(STORE_KEY, cm.getValue()); } catch (e){} }
+    function save(){ if (locked || (example && !(sync && sync.link()))) return; try { window.localStorage.setItem(STORE_KEY, cm.getValue()); if (sync) window.localStorage.setItem(NOTES_KEY, sync.notesCopy()); } catch (e){} }
     function saveIdle(){ if (window.requestIdleCallback) window.requestIdleCallback(save, {timeout:1000}); else save(); }
     window.addEventListener('pagehide', save);
-    var sync = makeSync(cm, saved, function(){ lockScript(); }, startLink);
+    var sync = makeSync(cm, saved, function(){ lockScript(); }, startLink, !!example);
     cm.smSync = sync;
     // Bubble changes the address without the # part when it goes to the current page (the menu Editor, About, Guide sets
     // view=..., a missing lang is added on load): the script's link would be gone from the address bar, and a reload
@@ -1693,7 +1750,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       lockedText = cm.getValue(); lockedNext = null;
       cm.clearHistory();
       clearTimeout(saveTimer);
-      try { window.localStorage.removeItem(STORE_KEY); } catch (e){}
+      try { window.localStorage.removeItem(STORE_KEY); window.localStorage.removeItem(NOTES_KEY); } catch (e){}
       sync.lock();
       cm.setOption('readOnly', false);
     }
@@ -1744,12 +1801,12 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       }
     }, true);
     // ---- @ai (see AI_URL and the scriptin @ai protocol) ----
-    // Typing @ at the start of an empty paragraph completes to @ai notes ↑ (@ai notes where there is no action or
-    // dialogue above); Up/Down then step through the commands that place allows (like .t), Backspace takes the completion back to a plain @. An @
-    // anywhere else (the end of a line, anna@) stays as typed. Enter on a recognised (blue) command sends the whole
-    // script, the command taken out and the paragraph asked about between <<TARGET>> marks, with the host code and this
-    // browser's device id: the relay uses one of the code's reads. The command becomes the AI paragraph and the answer
-    // streams into it; its label shows the credits left. All of it is one step for Cmd+Z. One request at a time. Without a
+    // Typing @ at the start of an empty paragraph completes to @ai notes; Up/Down then step to @ai proof and back (like
+    // .t), Backspace takes the completion back to a plain @. An @ anywhere else (the end of a line, anna@) stays as typed.
+    // Enter on a recognised (blue) command sends the whole script, the command taken out, with the host code and this
+    // browser's device id: the relay uses one of the code's reads. For NOTES the ones this script has been given before go
+    // along (said), so they are not given twice. The command becomes the AI paragraph and the answer streams into it; its
+    // label shows the credits left. All of it is one step for Cmd+Z. One request at a time. Without a
     // host code or credits @ is a plain character (see aiOn). When the credits were used up elsewhere in the meantime, or the
     // relay cannot be reached, the command comes back and a note below it says so
     var aiBusy = false, aiComp = null, aiBox = null, aiShown = false, aiLn = -1, aiSeq = 0, AI_WAIT_MS = 120000;
@@ -1759,35 +1816,14 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       it:{error:'L’IA non è raggiungibile. Premi Invio per riprovare.', busy:'Un momento: l’IA sta ancora rispondendo.'}
     };
     function aiSay(key){ return (AI_TEXT[uiLang()] || AI_TEXT.en)[key]; }
-    // A recognised command on line ln if its text were s (the line itself, or the line about to be): {cmd, up, h, e, end,
-    // type} with h..e the paragraph it is about (h < 0: the whole script), or null. Alone in a paragraph of its own
-    // below the title page, not in a locked script. With ↑ (notes, versions): the action or dialogue paragraph above;
-    // without (notes, proof): the whole script
+    // A recognised command on line ln if its text were s (the line itself, or the line about to be): {cmd, end}, or null.
+    // Alone in a paragraph of its own below the title page, not in a locked script
     function aiCheck(ln, s){
       if (!aiOn() || locked || ln <= preEnd() || ln >= cm.lineCount() || !paraStart(ln)) return null;
       var m = AI_CMD.exec(s);
-      if (!m || !(ln + 1 >= cm.lineCount() || isBlank(line(ln + 1)))) return null;
-      var cmd = m[1], up = !!m[2], end = 4 + cmd.length + (up ? 2 : 0);
-      if (!up) return cmd === 'versions' ? null : {cmd:cmd, up:false, h:-1, e:-1, end:end};
-      if (cmd === 'proof') return null;
-      var o = aiOwner(ln);
-      return o && (o.type === 'action' || o.type === 'dialog') ? {cmd:cmd, up:true, h:o.h, e:o.e, end:end, type:o.type} : null;
+      return m && (ln + 1 >= cm.lineCount() || isBlank(line(ln + 1))) ? {cmd:m[1], end:4 + m[1].length} : null;
     }
     function aiCmdOn(ln){ return aiCheck(ln, line(ln)); }
-    // the paragraph above line ln that is no note and no @ai command (notes and AI paragraphs in between belong to it):
-    // {h, e, type}, or null when there is none below the title page
-    function aiOwner(ln){
-      var te = preEnd(), j = ln - 1;
-      while (j > te){
-        while (j > te && isBlank(line(j))) j--;
-        if (j <= te) return null;
-        var h = paraHead(j);
-        // notes, AI paragraphs and other @ai commands in between are skipped
-        if (!isNoteHead(h) && !(h === j && AI_CMD.test(line(h)))) return {h:h, e:j, type:paraType(h, te).type};
-        j = h - 1;
-      }
-      return null;
-    }
     // the commands line ln can hold, in the order Up/Down step through them
     function aiChoices(ln){ return AI_CMDS.filter(function(c){ return !!aiCheck(ln, '@ai ' + c); }); }
     // @ typed alone at the start of an empty paragraph: completed to the first command that place allows
@@ -1837,16 +1873,10 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       // the answer is a note: it shows in the whole script with the notes on
       if (view !== 1) setView(1);
       if (notesOff) toggleNotes();
-      var s = line(ln), n = cm.lineCount(), te = preEnd(), L = [];
+      var s = line(ln), n = cm.lineCount(), te = preEnd(), L = [], code = langIn(line, te).code;
       for (var k = 0; k < n; k++) L.push(k === ln ? '' : line(k));
-      if (ac.h >= 0){ L[ac.h] = '<<TARGET>>' + L[ac.h]; L[ac.e] = L[ac.e] + '<</TARGET>>'; }
       var script = L.join('\n');
-      // what the answer is about, for its label (the character without extension, marks or slash: a slash would end the label)
-      var code = langIn(line, te).code, W = aiWords(code), who = '', cp;
-      if (ac.h < 0) who = ac.cmd === 'notes' ? W.script : '';
-      else if (ac.type === 'dialog'){ cp = cueParts(ac.h); var nm = cp ? noMarks(cp.name).replace(/\//g, ' ').replace(/\s+/g, ' ').trim().toUpperCase() : ''; who = '↑' + (nm ? ' ' + nm : ''); }
-      else who = '↑ ' + W.action;
-      var id = ++aiSeq, st = {cmd:ac.cmd, up:ac.up, who:who, code:code, label:aiLabel(ac.cmd, null, who, code), origin:'*ai' + id, raw:'', done:'', stop:null, err:false, wrote:false, over:false, timer:null, mark:null, reader:null};
+      var id = ++aiSeq, st = {cmd:ac.cmd, code:code, label:aiLabel(ac.cmd, null, code), origin:'*ai' + id, raw:'', done:'', stop:null, err:false, wrote:false, over:false, timer:null, mark:null, reader:null};
       aiBusy = true; aiComp = null;
       // the command becomes the AI paragraph; the cursor goes to the end of the paragraph above
       cm.operation(function(){
@@ -1858,13 +1888,15 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       });
       st.timeout = setTimeout(function(){ if (st.reader && st.reader.cancel) try { st.reader.cancel(); } catch (e){} aiFail(st, 'error'); }, AI_WAIT_MS);
       var env = /^\/version-test(\/|$)/.test(window.location.pathname || '') ? 'test' : 'live';
-      var body = JSON.stringify({env:env, code:hostCode, device:hostDevice, command:ac.cmd, scope:ac.h >= 0 ? 'paragraph' : 'script', script:script});
+      var ask = {env:env, code:hostCode, device:hostDevice, command:ac.cmd, scope:'script', script:script};
+      if (ac.cmd === 'notes') ask.said = sync.notes();
+      var body = JSON.stringify(ask);
       if (typeof window.fetch !== 'function'){ aiFail(st, 'error'); return; }
       window.fetch(AI_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body:body}).then(function(r){
         if (st.over) return;
         if (!r.ok || !r.body){ if (r.status === 402) hostSetReads(0); aiFail(st, r.status === 402 ? 'noreads' : 'error'); return; }
         var left = r.headers && r.headers.get ? r.headers.get('X-AI-Left') : null;
-        if (left !== null && left !== '' && !isNaN(Number(left))){ hostSetReads(Number(left)); aiRelabel(st, aiLabel(st.cmd, Number(left), st.who, st.code)); }
+        if (left !== null && left !== '' && !isNaN(Number(left))){ hostSetReads(Number(left)); aiRelabel(st, aiLabel(st.cmd, Number(left), st.code)); }
         return aiRead(st, r.body.getReader());
       }).catch(function(e){
         if (window.console) console.error('scriptin @ai failed', e);
@@ -1916,9 +1948,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       cm.replaceRange(label, pos.from, to, st.origin);
       st.label = label;
     }
-    // the answer as it goes into the AI paragraph so far, below an en dash on a line of its own (the versions and the
-    // findings of a proof one below the other, see aiVersions and aiFindings)
-    function aiText(st){ var t = aiClean(st.raw); if (st.cmd === 'versions') t = aiVersions(t); else if (st.cmd === 'proof') t = aiFindings(t); return t ? '–\n' + t : ''; }
+    // the answer as it goes into the AI paragraph so far, below an en dash on a line of its own (the chapters
+    // of NOTES and the findings of a proof one below the other, see aiChapters and aiFindings)
+    function aiText(st){ var t = aiClean(st.raw); t = st.cmd === 'proof' ? aiFindings(t) : aiChapters(t); return t ? '–\n' + t : ''; }
     function aiFinish(st){
       clearTimeout(st.timer); st.timer = null;
       var text = aiText(st);
@@ -1927,6 +1959,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       st.done = '';
       aiWrite(st, text);
       aiEnd(st);
+      // remembered from now on, also when its paragraph is deleted or taken back
+      if (st.cmd === 'notes') sync.addNotes(text.replace(/^–\n/, ''));
     }
     function aiEnd(st){
       st.over = true;
@@ -1937,14 +1971,14 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // Nothing came: the AI paragraph becomes the command again, with a note below it. Some text came
     // before it broke off: it stays, without its unfinished last sentence. No credits left (used up elsewhere in the
     // meantime): the AI paragraph stays, blue, and its label says so where the credits left would stand
-    // (/AI NOTES · ↑ SARAH · no credits left/); Cmd+Z brings the command back
+    // (/AI NOTES · no credits left/); Cmd+Z brings the command back
     function aiFail(st, key){
       if (st.over) return;
       if (st.wrote){ st.err = true; aiFinish(st); return; }
-      if (key === 'noreads' && st.mark && st.mark.find()){ aiRelabel(st, aiLabel(st.cmd, 0, st.who, st.code)); aiEnd(st); return; }
+      if (key === 'noreads' && st.mark && st.mark.find()){ aiRelabel(st, aiLabel(st.cmd, 0, st.code)); aiEnd(st); return; }
       var pos = st.mark && st.mark.find(), back = -1;
       if (pos){
-        cm.replaceRange('@ai ' + st.cmd + (st.up ? ' ↑' : ''), {line:pos.from.line, ch:0}, pos.to, st.origin);
+        cm.replaceRange('@ai ' + st.cmd, {line:pos.from.line, ch:0}, pos.to, st.origin);
         back = pos.from.line;
       }
       aiEnd(st);
