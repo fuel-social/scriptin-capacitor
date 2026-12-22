@@ -1889,7 +1889,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       });
       st.timeout = setTimeout(function(){ if (st.reader && st.reader.cancel) try { st.reader.cancel(); } catch (e){} aiFail(st, 'error'); }, AI_WAIT_MS);
       var env = /^\/version-test(\/|$)/.test(window.location.pathname || '') ? 'test' : 'live';
-      var ask = {env:env, code:hostCode, device:hostDevice, command:ac.cmd, scope:'script', script:script};
+      // language: the answer comes in the script's language (Language: on the title page), like its label
+      var ask = {env:env, code:hostCode, device:hostDevice, command:ac.cmd, scope:'script', language:code, script:script};
       if (ac.cmd === 'notes') ask.said = sync.notes();
       var body = JSON.stringify(ask);
       if (typeof window.fetch !== 'function'){ aiFail(st, 'error'); return; }
@@ -1986,7 +1987,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (back >= 0){ caret(back, line(back).length); if (key) aiNote(back, key); }
     }
     // ---- [↑] after each finding of a proof: a press puts the cursor on the words it quotes and selects them for a moment
-    // (the selection shows them in blue). Only where those words are still in the script, outside the AI paragraphs; a
+    // (the selection shows them in blue). Only where those words are still in the script, below the title page and outside the AI paragraphs; a
     // finding whose words have been corrected gets none. The mark is not text: never saved, printed or exported ----
     var jumpMemo = {};
     function aiQuotes(s){ var out = [], re = /"([^"]{2,})"|“([^”]{2,})”|„([^“”]{2,})[“”]|«([^»]{2,})»/g, m; while ((m = re.exec(s))) out.push((m[1] || m[2] || m[3] || m[4]).trim()); return out; }
@@ -2002,7 +2003,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var qs = aiQuotes(s).slice(0, 1), r = null, te = preEnd(), N = cm.lineCount();
       for (var q = 0; q < qs.length && !r; q++){
         var head = 0;
-        for (var i = 0; i < N && !r; i++){
+        for (var i = te + 1; i < N && !r; i++){
           if (i === 0 || isBlank(line(i - 1)) || i - 1 === te) head = i;
           if (AI_PARA.test(line(head))) continue;
           var at = line(i).indexOf(qs[q]);

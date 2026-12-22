@@ -211,6 +211,23 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('corrected: that [↑] is gone', marks().length, 1);
 }
 
+// ---- the script's language goes along; [↑] never leads into the title page ----
+{
+  const e = open(true), calls = relay(e.w, { left: 5, events: sse(['«Kiosk» Zwei Schreibweisen.\n«Titel:» fehlt.']) });
+  const PRE = l => '---\n\n→ TITELSEITE\nTitel: Kiosk\nAutor:in: \n\n→ EINSTELLUNGEN\nSprache: ' + l + '\n\n---\n\n';
+  for (const [l, cmd, want] of [['Deutsch', '@AI PROOF', 'de'], ['Italiano', '@AI NOTES', 'it'], ['English', '@AI PROOF', 'en'], ['', '@AI NOTES', 'en']]){
+    e.cm.setValue((l ? PRE(l) : '') + SCRIPT + '\n\n' + cmd); e.cm.setCursor({ line:e.cm.lastLine(), ch:9 }); e.enter(); await idle(e);
+    eq('Language ' + (l || 'not set') + ', ' + cmd, calls[calls.length - 1].body.language, want);
+  }
+  e.cm.setValue(PRE('Deutsch') + 'Der Kiosk ist zu.\n\n/AI PROOF · 5 credits left/\n–\n«Kiosk» Zwei Schreibweisen.\n–\n«Titel:» fehlt.');
+  e.cm.setCursor({ line:12, ch:0 }); e.cm.refresh();
+  const at = e.cm.getValue().split('\n').findIndex(x => x.indexOf('«Kiosk»') === 0);
+  eq('words only in the title page: no [↑]', e.w.document.querySelectorAll('.sm-ai-jump').length, 1);
+  e.cm.smAiJump(at);
+  const sel = e.cm.listSelections()[0];
+  eq('the same word in both: the one in the scene', e.cm.getLine(sel.anchor.line), 'Der Kiosk ist zu.');
+}
+
 // ---- credits used up elsewhere in the meantime: the AI paragraph says so; relay not reached: the command comes back with a note ----
 {
   const e = open(true);
