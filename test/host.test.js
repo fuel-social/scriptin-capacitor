@@ -115,6 +115,21 @@ function open(opts){
   eq('the placeholder in English and German', e.cm.smFuelSay('ready', {}, 'en') + ' | ' + e.cm.smFuelSay('ready', {}, 'de'), 'Your access to fuel.social is active. | Dein Zugang zu fuel.social ist aktiv.');
 }
 
+// the very first Cmd+Option+9 in a fresh, empty editor: the placeholder stands below the closing ---, never on it
+{
+  const e = open({ url: URL0 + '?code=' + CODE, before: w => { w.bubble_fn_hostCode = () => {}; } });
+  e.cm.setValue(''); e.w.smHostCode('yes', '198');
+  const k9 = () => e.cm.triggerOnKeyDown({ type:'keydown', keyCode:57, key:'9', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} });
+  const at = () => { const l = e.w.document.querySelector('.cm-line.sm-ready'); return l ? JSON.stringify(l.textContent.trim()) : 'none'; };
+  k9();
+  const first = e.cm.getValue();
+  eq('first title page in an empty script: two empty lines below it, the placeholder on the last', /\n---\n\n$/.test(first) + ' ' + at(), 'true ""');
+  k9(); k9();
+  eq('hidden and shown again: the same text', e.cm.getValue() === first, true);
+  e.cm.setValue(first.replace(/\n+$/, '')); e.cm.setCursor({line:3, ch:0});
+  eq('no line below the closing ---: no placeholder', at(), 'none');
+}
+
 // A yes from the last visit shows the placeholder at once, before this visit's answer is in; a no takes it away. A yes
 // kept for another code does not count
 {

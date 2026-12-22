@@ -179,20 +179,20 @@ const TP = (t, a, size, lang, mode, auto, typing) => '---\n\n→ TITLE PAGE\nTit
   const up = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:38, key:'ArrowUp', preventDefault(){}, stopPropagation(){} });
   const down = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:40, key:'ArrowDown', preventDefault(){}, stopPropagation(){} });
   start(''); k9(); type('Night'); tab(); tab();
-  down(); doc('Down on Page size: US Letter', TP('Night', '', 'US Letter') + ' @7:20');
-  down(); doc('again: back to A4', TP('Night', '', 'A4') + ' @7:13');
+  down(); doc('Down on Page size: US Letter', TP('Night', '', 'US Letter') + '\n\n @7:20');
+  down(); doc('again: back to A4', TP('Night', '', 'A4') + '\n\n @7:13');
   tab(); down();
-  doc('Down on Language: Deutsch, the title page in German', '---\n\n→ TITELSEITE\nTitel: Night\nAutor:in: \n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Ein\nTippen: Standard\nModus: Tag\n\n--- @8:16');
-  down(); doc('Italiano', '---\n\n→ FRONTESPIZIO\nTitolo: Night\nAutore: \n\n→ IMPOSTAZIONI\nFormato: A4\nLingua: Italiano\nAutocompletamento: Attivo\nDigitazione: Standard\nModalità: Giorno\n\n--- @8:16');
-  up(); doc('Up goes back to Deutsch', '---\n\n→ TITELSEITE\nTitel: Night\nAutor:in: \n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Ein\nTippen: Standard\nModus: Tag\n\n--- @8:16');
-  up(); doc('and to English', TP('Night', '') + ' @8:17');
+  doc('Down on Language: Deutsch, the title page in German', '---\n\n→ TITELSEITE\nTitel: Night\nAutor:in: \n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Ein\nTippen: Standard\nModus: Tag\n\n---\n\n @8:16');
+  down(); doc('Italiano', '---\n\n→ FRONTESPIZIO\nTitolo: Night\nAutore: \n\n→ IMPOSTAZIONI\nFormato: A4\nLingua: Italiano\nAutocompletamento: Attivo\nDigitazione: Standard\nModalità: Giorno\n\n---\n\n @8:16');
+  up(); doc('Up goes back to Deutsch', '---\n\n→ TITELSEITE\nTitel: Night\nAutor:in: \n\n→ EINSTELLUNGEN\nSeitenformat: A4\nSprache: Deutsch\nAutovervollständigung: Ein\nTippen: Standard\nModus: Tag\n\n---\n\n @8:16');
+  up(); doc('and to English', TP('Night', '') + '\n\n @8:17');
   cm.setCursor({line:6, ch:0}); cm.setCursor({line:7, ch:3}); up();
-  { const ok = cm.getValue() === TP('Night', ''); if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'reached with the arrow keys the setting stays as it is'); }
+  { const ok = cm.getValue() === TP('Night', '') + '\n\n'; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'reached with the arrow keys the setting stays as it is'); }
   cm.setCursor({line:8, ch:12}); type('x');
   cm.triggerOnKeyDown({ type:'keydown', keyCode:8, key:'Backspace', preventDefault(){}, stopPropagation(){} });
-  doc('the values cannot be typed or deleted', TP('Night', '') + ' @8:12');
+  doc('the values cannot be typed or deleted', TP('Night', '') + '\n\n @8:12');
   cm.replaceRange('', {line:7, ch:0}, {line:8, ch:5}, '+delete');
-  { const ok = cm.getValue() === TP('Night', ''); if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'a selection into a setting line cannot delete it'); }
+  { const ok = cm.getValue() === TP('Night', '') + '\n\n'; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'a selection into a setting line cannot delete it'); }
   cm.setCursor({line:8, ch:3});
   { const ok = !/sm-set-on/.test(cm.getLineHandle(8).wrapClass || ''); if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'reached without click or Tab the chip is not active'); }
   cm.setCursor({line:7, ch:3}); tab();

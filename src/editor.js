@@ -1605,6 +1605,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         var c = cm.getCursor().line;
         cur = c > preEnd();
         ln = cur ? c : cm.lastLine();
+        if (ln <= preEnd()) ln = -1; // never on the closing --- itself
       }
       if (ln === hintLn && cur === hintCur && t === hintText) return;
       hintLn = ln; hintCur = cur; hintText = t;
@@ -3848,7 +3849,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (preOn){
         if (!r){
           var rest = cm.getValue().replace(/^\s+/, '');
-          cm.replaceRange(preTemplate(LANGS[0]) + (rest ? '\n\n' : ''), {line:0, ch:0}, {line:0, ch:0}, '+pre');
+          cm.replaceRange(preTemplate(LANGS[0]) + (rest || cm.lineCount() === 1 ? '\n\n' : ''), {line:0, ch:0}, {line:0, ch:0}, '+pre');
           r = preRange();
         } else if (preValue(line, r.e, 'size') === null && preValue(line, r.e, 'lang') === null){
           // A title page from before the settings gets them, in English and A4 (unhidden first, hidden text is read only)
