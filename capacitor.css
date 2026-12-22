@@ -123,10 +123,10 @@
 #sm-editor .sm-fuel-note .sm-fuel-link:hover{text-decoration:none}
 /* @ai: a recognised command and the AI paragraphs (notes with their label, /AI NOTES · 17 left/) are blue like the
    export commands and every note; so is the note below a command that could not be sent. While the answer is on its
-   way the label shows a quiet pulsing ellipsis after it (not text). --sm-magenta (colorMagenta) is set but not used */
+   way the label shows dots after it that build up one by one (. .. ... and again) (not text). --sm-magenta (colorMagenta) is set but not used */
 #sm-editor .cm-smai{color:var(--sm-blue)}
-#sm-editor .cm-line.sm-ai-wait::after{content:'\2009\2026';pointer-events:none;user-select:none;-webkit-user-select:none;animation:sm-ai-pulse 1.2s ease-in-out infinite}
-@keyframes sm-ai-pulse{0%,100%{opacity:.2}50%{opacity:1}}
+#sm-editor .cm-line.sm-ai-wait::after{content:'...';display:inline-block;margin-left:.5ch;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-clip-path:inset(0 2ch 0 0);clip-path:inset(0 2ch 0 0);animation:sm-ai-dots 1.5s step-end infinite}
+@keyframes sm-ai-dots{0%{-webkit-clip-path:inset(0 2ch 0 0);clip-path:inset(0 2ch 0 0)}33.33%{-webkit-clip-path:inset(0 1ch 0 0);clip-path:inset(0 1ch 0 0)}66.66%{-webkit-clip-path:inset(0);clip-path:inset(0)}}
 /* version-test: a newer build of the editor is there (see updateShow); a bar at the top of the page, a click reloads */
 /* [↑] after a proof finding (not text): blue like the AI paragraph, a press jumps to the words it quotes */
 #sm-editor .sm-ai-jump{color:var(--sm-blue);cursor:pointer;user-select:none;-webkit-user-select:none}

@@ -60,7 +60,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     it:{left:['ancora {n} credito', 'ancora {n} crediti'], none:'crediti esauriti'}
   };
   function aiWords(code){ return AI_WORDS[code] || AI_WORDS.en; }
-  // a label that says no credits are left waits for nothing (no pulsing dots)
+  // a label that says no credits are left waits for nothing (no dots)
   var AI_NONE = new RegExp('· (' + Object.keys(AI_WORDS).map(function(k){ return AI_WORDS[k].none; }).join('|') + ')\\/\\s*$', 'i');
   function aiLabel(cmd, left, code){
     var W = aiWords(code), n = left === undefined || left === null ? '' : left === 0 ? W.none : W.left[left === 1 ? 0 : 1].replace('{n}', String(left));

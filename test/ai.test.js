@@ -111,7 +111,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('no NOTES given before', JSON.stringify(b.said), '[]');
   eq('at once: the command becomes the AI paragraph', e.cm.getValue(), SCRIPT + '\n\n// Anna is tired.\n\n/AI NOTES/');
   eq('the cursor goes to the end of the paragraph above', e.at(), '7:17');
-  eq('the label alone waits (pulsing ellipsis)', e.cm.lineClass(9, 'text'), 'sm-t-act sm-t-note sm-t-ai sm-ai-wait');
+  eq('the label alone waits (dots building up)', e.cm.lineClass(9, 'text'), 'sm-t-act sm-t-note sm-t-ai sm-ai-wait');
   eq('busy while it answers', e.cm.smAi().busy, true);
   await idle(e);
   eq('the answer streamed in below an en dash, credits left in the label', lines(e, 9), '/AI NOTES · 17 credits left/|–|The line does its job.|Anna leaves.');
