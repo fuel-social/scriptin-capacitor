@@ -129,7 +129,7 @@
 @keyframes sm-ai-dots{0%{-webkit-clip-path:inset(0 2ch 0 0);clip-path:inset(0 2ch 0 0)}33.33%{-webkit-clip-path:inset(0 1ch 0 0);clip-path:inset(0 1ch 0 0)}66.66%{-webkit-clip-path:inset(0);clip-path:inset(0)}}
 /* version-test: a newer build of the editor is there (see updateShow); a bar at the top of the page, a click reloads */
 /* [↑] after a proof finding (not text): blue like the AI paragraph, a press jumps to the words it quotes.
-   With the pointer on it the arrow looks like selected text, as the words it leads to: a blue band as high as a row.
+   With the pointer on it the mark looks like selected text, as the words it leads to: a blue band as high as a row.
    A mark must not make its row higher than the others: its own line-height is 0 (the arrow may come from another font),
    and CodeMirror's empty images beside it stand at the row's top, not at the text's */
 #sm-editor .cm-widgetBuffer{vertical-align:top}

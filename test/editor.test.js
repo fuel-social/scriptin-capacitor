@@ -567,6 +567,28 @@ check('/pdf inside a paragraph stays text', '"" cursor 3:0');
   eq2('a transition of your own stays as typed', last(), '.t MY OWN TRANSITION:');
 }
 
+// Up/Down on an active cue change its name only while the cue has no dialogue
+{
+  const ev = (k, c) => cm.triggerOnKeyDown({ type:'keydown', keyCode:c, key:k, preventDefault(){}, stopPropagation(){} });
+  const down = () => ev('ArrowDown', 40), up = () => ev('ArrowUp', 38);
+  const click = (ln, ch) => { cm.signal('mousedown', {}); cm.setCursor({line:ln, ch:ch}); };
+  const S = ',REGULA,\nEin Brief.\n\n,TIM,\nHast du ihn noch?\n\n';
+  const at = (last, k) => { cm.setValue(S + last); click(6, 3); k(); return cm.getLine(6); };
+  for (const [n, k] of [['Up', up], ['Down', down]]){
+    eq2(n + ': a name with dialogue stays', at(',TIM,\nLesen Sie ihn vor.', k), ',TIM,');
+    eq2(n + ': also after a parenthetical', at(',TIM,\n(leise)\nLesen Sie ihn vor.', k), ',TIM,');
+    eq2(n + ': also with the dialogue on the line of the cue', at(',TIM, Lesen Sie ihn vor.', k), ',TIM, Lesen Sie ihn vor.');
+  }
+  eq2('no dialogue yet: the name changes', at(',TIM,', up), ',REGULA,');
+  eq2('only a parenthetical: it changes too', at(',TIM,\n(leise)', up), ',REGULA,');
+  eq2('the last cue in the script, a line below: another paragraph is no dialogue', at(',TIM,\n\nEs regnet.', up), ',REGULA,');
+  eq2('a cue without a name above its dialogue can be given one', at(',,\nLesen Sie ihn vor.', up), ',TIM,');
+  up(); eq2('and Up goes on through the names', cm.getLine(6), ',REGULA,');
+  down(); eq2('Down back', cm.getLine(6), ',TIM,');
+  cm.replaceRange('!', {line:7, ch:18}, null, '+input'); click(6, 3); up();
+  eq2('once something else was typed it stays', cm.getLine(6), ',TIM,');
+}
+
 // Cue extensions in the script's language: Up/Down cycle each word once, a change of language translates them
 {
   const down = () => cm.triggerOnKeyDown({ type:'keydown', keyCode:40, key:'ArrowDown', preventDefault(){}, stopPropagation(){} });

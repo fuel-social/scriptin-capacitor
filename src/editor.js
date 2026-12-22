@@ -2015,7 +2015,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       jumpMemo = {k:key, r:r};
       return r;
     }
-    function aiJumpMark(n, s){ return s.indexOf('"') < 0 && s.indexOf('“') < 0 && s.indexOf('„') < 0 && s.indexOf('«') < 0 ? null : aiJumpAt(n) ? {text:' [↑]', cls:'sm-ai-jump', key:'↑'} : null; }
+    function aiJumpMark(n, s){ return s.indexOf('"') < 0 && s.indexOf('“') < 0 && s.indexOf('„') < 0 && s.indexOf('«') < 0 ? null : aiJumpAt(n) ? {text:' [↑]', cls:'sm-ai-jump', key:'[↑]'} : null; }
     function aiJumpTo(n){
       var r = aiJumpAt(n);
       if (!r) return;
@@ -2740,6 +2740,14 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       put(to, {line:ln, ch:0}, {line:ln, ch:c.length});
       caret(ln, at);
     }
+    // Whether the cue on line ln has dialogue (a parenthetical alone is none)
+    function cueSpoken(ln, c){
+      var said = line(ln).slice(c.second + 1), n = cm.lineCount();
+      for (var i = ln + 1; i < n && !isBlank(line(i)); i++) said += ' ' + line(i);
+      return said.replace(/\([^)]*\)?/g, '').trim() !== '';
+    }
+    // The name Up/Down just gave a cue that had none: until something else changes they go on through the names
+    var namePick = null;
     function arrow(dir){
       var cur = cm.getCursor(), ln = cur.line;
       if (aiArrow(dir)) return;
@@ -2758,7 +2766,10 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         caret(ln, c.ext.s + list[idx].length);
         return;
       }
-      // Anywhere else on the cue line (also before the first or after the last comma) the name changes
+      // Anywhere else on the cue line (also before the first or after the last comma) the name changes, but only while
+      // nobody has said anything there: a name with dialogue belongs to it, and Up/Down just move the cursor. A cue
+      // still without a name above its dialogue can be given one
+      if (c.name.trim() && cueSpoken(ln, c) && !(namePick && namePick.ln === ln && namePick.v === cm.version())) return CodeMirror.Pass;
       {
         var L = nameLadder(ln), list = L.list, a = L.aboveLen;
         if (!list.length) return CodeMirror.Pass;
@@ -2772,6 +2783,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         }
         put(list[j], {line:ln, ch:1}, {line:ln, ch:c.nameEnd});
         caret(ln, 1 + list[j].length);
+        namePick = {ln:ln, v:cm.version()};
         return;
       }
       return CodeMirror.Pass;
