@@ -200,6 +200,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   const marks = () => [...e.w.document.querySelectorAll('.sm-ai-jump')];
   eq('[↑] after the two findings whose words are in the script, not after the third, not after the dashes', marks().length + ' ' + marks().map(m => m.textContent).join(), '2  [↑], [↑]');
   eq('it is no text', e.cm.getValue() === T, true);
+  eq('the arrow in an element of its own (its brackets show only under the pointer)', [...e.w.document.querySelectorAll('.sm-ai-jump .sm-ai-jump-key')].map(m => m.textContent).join(), '↑,↑');
   marks()[0].dispatchEvent(new e.w.MouseEvent('mousedown', { bubbles:true, cancelable:true }));
   const sel = e.cm.listSelections()[0];
   eq('a press selects the quoted words in the script', e.cm.getRange(sel.anchor, sel.head) + ' @' + sel.anchor.line, 'Better they hear it form me. @7');
