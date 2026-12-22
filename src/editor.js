@@ -80,7 +80,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // stands on its own, an en dash on a line of its own between them (and above the first one, see aiText). Only these
   // names begin a chapter, so a quoted ANNA: does not. Marks around a name (**VOICE:**) and lines of dashes go
   var AI_CHAPTERS = ['SUBTEXT', 'CHARACTERS', 'TENSION', 'VOICE', 'ECHOES', 'READY FOR FUEL.SOCIAL',
-    'FIGUREN', 'SPANNUNG', 'STIMME', 'ANKLÄNGE', 'BEREIT FÜR FUEL.SOCIAL',
+    'FIGUREN', 'SPANNUNG', 'SPRACHE', 'ANKLÄNGE', 'BEREIT FÜR FUEL.SOCIAL',
     'SOTTOTESTO', 'PERSONAGGI', 'TENSIONE', 'VOCE', 'ECHI', 'PRONTA PER FUEL.SOCIAL'];
   var AI_CHAPTER = new RegExp('^[#*_\\s]*(' + AI_CHAPTERS.map(function(c){ return c.replace(/\./g, '\\.'); }).join('|') + ')[*_]*:[*_]*\\s*');
   function aiChapters(t){
