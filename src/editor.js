@@ -2015,7 +2015,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       jumpMemo = {k:key, r:r};
       return r;
     }
-    function aiJumpMark(n, s){ return s.indexOf('"') < 0 && s.indexOf('“') < 0 && s.indexOf('„') < 0 && s.indexOf('«') < 0 ? null : aiJumpAt(n) ? {text:' [↑]', cls:'sm-ai-jump', key:'[↑]'} : null; }
+    function aiJumpMark(n, s){ return s.indexOf('"') < 0 && s.indexOf('“') < 0 && s.indexOf('„') < 0 && s.indexOf('«') < 0 ? null : aiJumpAt(n) ? {text:' [↑]', cls:'sm-ai-jump'} : null; }
     function aiJumpTo(n){
       var r = aiJumpAt(n);
       if (!r) return;
