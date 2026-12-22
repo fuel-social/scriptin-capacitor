@@ -128,6 +128,12 @@
 #sm-editor .cm-line.sm-ai-wait::after{content:'...';display:inline-block;margin-left:.5ch;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-clip-path:inset(0 2ch 0 0);clip-path:inset(0 2ch 0 0);animation:sm-ai-dots 1.5s step-end infinite}
 @keyframes sm-ai-dots{0%{-webkit-clip-path:inset(0 2ch 0 0);clip-path:inset(0 2ch 0 0)}33.33%{-webkit-clip-path:inset(0 1ch 0 0);clip-path:inset(0 1ch 0 0)}66.66%{-webkit-clip-path:inset(0);clip-path:inset(0)}}
 /* version-test: a newer build of the editor is there (see updateShow); a bar at the top of the page, a click reloads */
-/* [↑] after a proof finding (not text): blue like the AI paragraph, a press jumps to the words it quotes */
-#sm-editor .sm-ai-jump{color:var(--sm-blue);cursor:pointer;user-select:none;-webkit-user-select:none}
-#sm-editor .sm-ai-jump:hover{opacity:.6}
+/* [↑] after a proof finding (not text): blue like the AI paragraph, a press jumps to the words it quotes.
+   With the pointer on it the arrow looks like selected text, as the words it leads to: a blue band as high as a row.
+   A mark must not make its row higher than the others: its own line-height is 0 (the arrow may come from another font),
+   and CodeMirror's empty images beside it stand at the row's top, not at the text's */
+#sm-editor .cm-widgetBuffer{vertical-align:top}
+#sm-editor .sm-ai-jump{color:var(--sm-blue);cursor:pointer;line-height:0;user-select:none;-webkit-user-select:none}
+#sm-editor .sm-ai-jump-key{position:relative;z-index:0}
+#sm-editor .sm-ai-jump:hover .sm-ai-jump-key{color:var(--sm-bg)}
+#sm-editor .sm-ai-jump:hover .sm-ai-jump-key::before{content:'';position:absolute;z-index:-1;inset:0;background:var(--sm-blue)}

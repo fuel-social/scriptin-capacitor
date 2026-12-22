@@ -200,6 +200,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   const marks = () => [...e.w.document.querySelectorAll('.sm-ai-jump')];
   eq('[↑] after the two findings whose words are in the script, not after the third, not after the dashes', marks().length + ' ' + marks().map(m => m.textContent).join(), '2  [↑], [↑]');
   eq('it is no text', e.cm.getValue() === T, true);
+  eq('the arrow in an element of its own (inverted under the pointer)', [...e.w.document.querySelectorAll('.sm-ai-jump .sm-ai-jump-key')].map(m => m.textContent).join(), '↑,↑');
   marks()[0].dispatchEvent(new e.w.MouseEvent('mousedown', { bubbles:true, cancelable:true }));
   const sel = e.cm.listSelections()[0];
   eq('a press selects the quoted words in the script', e.cm.getRange(sel.anchor, sel.head) + ' @' + sel.anchor.line, 'Better they hear it form me. @7');
@@ -215,7 +216,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
 {
   const e = open(true), calls = relay(e.w, { left: 5, events: sse(['«Kiosk» Zwei Schreibweisen.\n«Titel:» fehlt.']) });
   const PRE = l => '---\n\n→ TITELSEITE\nTitel: Kiosk\nAutor:in: \n\n→ EINSTELLUNGEN\nSprache: ' + l + '\n\n---\n\n';
-  for (const [l, cmd, want] of [['Deutsch', '@AI PROOF', 'de'], ['Italiano', '@AI NOTES', 'it'], ['English', '@AI PROOF', 'en'], ['', '@AI NOTES', 'en']]){
+  for (const [l, cmd, want] of [['Deutsch', '@AI PROOF', 'de'], ['Italiano', '@AI NOTES', 'it'], ['English', '@AI PROOF', 'en'], ['', '@AI NOTES', undefined]]){
     e.cm.setValue((l ? PRE(l) : '') + SCRIPT + '\n\n' + cmd); e.cm.setCursor({ line:e.cm.lastLine(), ch:9 }); e.enter(); await idle(e);
     eq('Language ' + (l || 'not set') + ', ' + cmd, calls[calls.length - 1].body.language, want);
   }

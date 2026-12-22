@@ -1889,8 +1889,10 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       });
       st.timeout = setTimeout(function(){ if (st.reader && st.reader.cancel) try { st.reader.cancel(); } catch (e){} aiFail(st, 'error'); }, AI_WAIT_MS);
       var env = /^\/version-test(\/|$)/.test(window.location.pathname || '') ? 'test' : 'live';
-      // language: the answer comes in the script's language (Language: on the title page), like its label
-      var ask = {env:env, code:hostCode, device:hostDevice, command:ac.cmd, scope:'script', language:code, script:script};
+      // language: the answer comes in the Language set on the title page. Without one nothing is sent, and it comes in
+      // the language the script is written in
+      var ask = {env:env, code:hostCode, device:hostDevice, command:ac.cmd, scope:'script', script:script};
+      if (preValue(line, te, 'lang') !== null) ask.language = code;
       if (ac.cmd === 'notes') ask.said = sync.notes();
       var body = JSON.stringify(ask);
       if (typeof window.fetch !== 'function'){ aiFail(st, 'error'); return; }
@@ -2013,7 +2015,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       jumpMemo = {k:key, r:r};
       return r;
     }
-    function aiJumpMark(n, s){ return s.indexOf('"') < 0 && s.indexOf('“') < 0 && s.indexOf('„') < 0 && s.indexOf('«') < 0 ? null : aiJumpAt(n) ? {text:' [↑]', cls:'sm-ai-jump'} : null; }
+    function aiJumpMark(n, s){ return s.indexOf('"') < 0 && s.indexOf('“') < 0 && s.indexOf('„') < 0 && s.indexOf('«') < 0 ? null : aiJumpAt(n) ? {text:' [↑]', cls:'sm-ai-jump', key:'↑'} : null; }
     function aiJumpTo(n){
       var r = aiJumpAt(n);
       if (!r) return;

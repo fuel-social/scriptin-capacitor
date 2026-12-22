@@ -33,14 +33,21 @@ class BelowWidget extends WidgetType {
   toDOM(){ return this.dom; }
   ignoreEvent(){ return true; }
 }
-// A small mark at the end of a line (opts.lineEnd gives {text, cls}): not text, never saved or copied. A press on it
+// A small mark at the end of a line (opts.lineEnd gives {text, cls, key}; key: the part of text in an element of its own): not text, never saved or copied. A press on it
 // calls opts.lineEndClick with the number of the line it stands on (read at that moment, so it holds after edits)
 class EndWidget extends WidgetType {
   constructor(o, click){ super(); this.o = o; this.click = click; }
   eq(w){ return w.o.text === this.o.text && w.o.cls === this.o.cls; }
   toDOM(view){
     var s = document.createElement('span'), click = this.click;
-    s.className = this.o.cls; s.textContent = this.o.text; s.setAttribute('contenteditable', 'false');
+    s.className = this.o.cls; s.setAttribute('contenteditable', 'false');
+    var t = this.o.text, k = this.o.key, i = k ? t.indexOf(k) : -1;
+    if (i < 0) s.textContent = t;
+    else {
+      var b = document.createElement('span');
+      b.className = this.o.cls + '-key'; b.textContent = k;
+      s.append(t.slice(0, i), b, t.slice(i + k.length));
+    }
     s.addEventListener('mousedown', function(e){
       e.preventDefault(); e.stopPropagation();
       var ln = -1;
