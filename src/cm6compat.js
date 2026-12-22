@@ -33,31 +33,6 @@ class BelowWidget extends WidgetType {
   toDOM(){ return this.dom; }
   ignoreEvent(){ return true; }
 }
-// A small mark at the end of a line (opts.lineEnd gives {text, cls, key}; key: the part of text in an element of its own): not text, never saved or copied. A press on it
-// calls opts.lineEndClick with the number of the line it stands on (read at that moment, so it holds after edits)
-class EndWidget extends WidgetType {
-  constructor(o, click){ super(); this.o = o; this.click = click; }
-  eq(w){ return w.o.text === this.o.text && w.o.cls === this.o.cls; }
-  toDOM(view){
-    var s = document.createElement('span'), click = this.click;
-    s.className = this.o.cls; s.setAttribute('contenteditable', 'false');
-    var t = this.o.text, k = this.o.key, i = k ? t.indexOf(k) : -1;
-    if (i < 0) s.textContent = t;
-    else {
-      var b = document.createElement('span');
-      b.className = this.o.cls + '-key'; b.textContent = k;
-      s.append(t.slice(0, i), b, t.slice(i + k.length));
-    }
-    s.addEventListener('mousedown', function(e){
-      e.preventDefault(); e.stopPropagation();
-      var ln = -1;
-      try { ln = view.state.doc.lineAt(view.posAtDOM(s)).number - 1; } catch (x){}
-      if (ln >= 0 && click) click(ln);
-    });
-    return s;
-  }
-  ignoreEvent(){ return true; }
-}
 var belowField = StateField.define({
   create: function(){ return Decoration.none; },
   update: function(v, tr){
@@ -103,7 +78,6 @@ export function createEditor(host, opts){
   var readOnlyComp = new Compartment(), keysComp = new Compartment(), themeComp = new Compartment();
   var extraKeys = {};
   var lineTokens = opts.lineTokens || null;
-  var lineEnd = opts.lineEnd || null, lineEndClick = opts.lineEndClick || null;
 
   function on(type, f){ (handlers[type] || (handlers[type] = [])).push(f); }
   function fire(type){
@@ -437,10 +411,6 @@ export function createEditor(host, opts){
       if (lineTokens && l.length){
         var toks = lineTokens(n, l.text);
         for (var i = 0; i < toks.length; i++){ var t = toks[i]; if (t[1] > t[0]) deco.push({from: l.from + t[0], to: l.from + t[1], d: mark(t[2])}); }
-      }
-      if (lineEnd && l.length){
-        var we = lineEnd(n, l.text);
-        if (we) deco.push({from: l.to, to: l.to, d: Decoration.widget({widget: new EndWidget(we, lineEndClick), side: 1})});
       }
     });
     // the selected text itself (CodeMirror 5's styleSelectedText)

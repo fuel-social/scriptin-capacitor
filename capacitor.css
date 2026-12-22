@@ -128,11 +128,9 @@
 #sm-editor .cm-line.sm-ai-wait::after{content:'...';display:inline-block;margin-left:.5ch;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-clip-path:inset(0 2ch 0 0);clip-path:inset(0 2ch 0 0);animation:sm-ai-dots 1.5s step-end infinite}
 @keyframes sm-ai-dots{0%{-webkit-clip-path:inset(0 2ch 0 0);clip-path:inset(0 2ch 0 0)}33.33%{-webkit-clip-path:inset(0 1ch 0 0);clip-path:inset(0 1ch 0 0)}66.66%{-webkit-clip-path:inset(0);clip-path:inset(0)}}
 /* version-test: a newer build of the editor is there (see updateShow); a bar at the top of the page, a click reloads */
-/* [↑] after a proof finding (not text): blue like the AI paragraph, a press jumps to the words it quotes.
-   Only the arrow shows; its
-   brackets take their room from the start and appear with the pointer on it, so nothing moves.
-   A mark must not make its row higher than the others: its own line-height is 0 (the arrow may come from another font),
-   and CodeMirror's empty images beside it stand at the row's top, not at the text's */
-#sm-editor .cm-widgetBuffer{vertical-align:top}
-#sm-editor .sm-ai-jump{color:transparent;cursor:pointer;line-height:0;user-select:none;-webkit-user-select:none}
-#sm-editor .sm-ai-jump:hover,#sm-editor .sm-ai-jump-key{color:var(--sm-blue)}
+/* ↑ in the left margin beside a proof finding, below the ↵ of the commands: a press jumps to the words it quotes. Its
+   brackets take their room from the start and appear with the pointer on it, so nothing moves */
+#sm-editor .sm-scenenum.sm-ai-jump{right:-1ch;color:var(--sm-blue);cursor:pointer;pointer-events:auto}
+#sm-editor .sm-ai-jump::before,#sm-editor .sm-ai-jump::after{content:'[';color:transparent}
+#sm-editor .sm-ai-jump::after{content:']'}
+#sm-editor .sm-ai-jump:hover::before,#sm-editor .sm-ai-jump:hover::after{color:var(--sm-blue)}

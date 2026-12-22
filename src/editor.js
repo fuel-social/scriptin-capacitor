@@ -1389,8 +1389,6 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // Typing: Typewriter on the title page (see applyTyping); cm6compat asks for it on every keystroke, so it is a variable
     var typingOn = 0;
     cm = createEditor(host, {value:linked ? '' : saved, readOnly:linked, lineTokens:function(n, s){ return cm ? lineTokens(n, s) : []; },
-      // [↑] after each finding of a proof whose quoted words are in the script: a press jumps there (see aiJumpAt)
-      lineEnd:function(n, s){ return cm ? aiJumpMark(n, s) : null; }, lineEndClick:function(n){ if (cm) aiJumpTo(n); },
       // Typing: Typewriter on; with a text and a cursor in it: not on the title page (its opening --- down to its closing
       // ---), where the text never moves. The title page's end is found as everywhere else: the first --- after line 0
       typewriter:function(st, pos){
@@ -1988,7 +1986,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       aiEnd(st);
       if (back >= 0){ caret(back, line(back).length); if (key) aiNote(back, key); }
     }
-    // ---- [↑] after each finding of a proof: a press puts the cursor on the words it quotes and selects them for a moment
+    // ---- ↑ in the left margin beside each finding of a proof (see jumpLayer): a press puts the cursor on the words it quotes and selects them for a moment
     // (the selection shows them in blue). Only where those words are still in the script, below the title page and outside the AI paragraphs; a
     // finding whose words have been corrected gets none. The mark is not text: never saved, printed or exported ----
     var jumpMemo = {};
@@ -2015,7 +2013,6 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       jumpMemo = {k:key, r:r};
       return r;
     }
-    function aiJumpMark(n, s){ return s.indexOf('"') < 0 && s.indexOf('“') < 0 && s.indexOf('„') < 0 && s.indexOf('«') < 0 ? null : aiJumpAt(n) ? {text:' [↑]', cls:'sm-ai-jump', key:'↑'} : null; }
     function aiJumpTo(n){
       var r = aiJumpAt(n);
       if (!r) return;
@@ -3244,6 +3241,24 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     var pagesOn = true, scenesOn = false, pageStarts = [], sceneStarts = [];
     function marginLayer(cls){ var d = document.createElement('div'); d.className = cls; host.appendChild(d); return d; }
     var pageLayer = marginLayer('sm-pages'), sceneLayer = marginLayer('sm-scenes'), cmdLayer = marginLayer('sm-scenes sm-cmds'), cmdStarts = [];
+    // the arrows beside the findings of a proof, in the column of the ↵; the only signs in the margin that take the mouse
+    var jumpLayer = marginLayer('sm-scenes sm-jumps'), jumpStarts = [];
+    jumpLayer.addEventListener('mousedown', function(e){
+      var k = [].indexOf.call(jumpLayer.children, e.target);
+      if (k < 0 || !jumpStarts[k]) return;
+      e.preventDefault(); e.stopPropagation();
+      if (e.button === 0) aiJumpTo(jumpStarts[k].line);
+    });
+    // The lines that get one: the first line of each finding whose quoted words are in the script. Looked up after every
+    // change, as a change anywhere can correct them; only paragraphs that begin with /AI PROOF are read
+    function jumpLines(){
+      var out = [], n = cm.lineCount();
+      for (var i = preEnd() + 1; i < n; i++){
+        if (!/^\/ai proof\b/i.test(line(i)) || !paraStart(i)) continue;
+        for (i++; i < n && !isBlank(line(i)); i++) if (!hid[i] && aiJumpAt(i)) out.push({line:i, ch:0});
+      }
+      return out;
+    }
     // the labels last written are kept next to the layer, so an unchanged list costs no reading of the page
     function fill(layer, labels, cls){
       var was = layer.smLabels || [];
@@ -3263,7 +3278,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       var showPages = pagesOn && view === 1;
       pageLayer.style.display = showPages ? '' : 'none';
       sceneLayer.style.display = scenesOn ? '' : 'none';
-      if (!showPages && !scenesOn && !cmdStarts.length) return;
+      if (!showPages && !scenesOn && !cmdStarts.length && !jumpStarts.length) return;
       var wrap = cm.getWrapperElement(), origin = {line:0, ch:0};
       // From the editor's top edge to the top of its first line (the lines' padding)
       var lead = cm.charCoords(origin, 'window').top - wrap.getBoundingClientRect().top - cm.charCoords(origin, 'local').top;
@@ -3304,6 +3319,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (showPages) place(pageLayer, pageStarts);
       if (scenesOn) place(sceneLayer, sceneStarts);
       place(cmdLayer, cmdStarts);
+      place(jumpLayer, jumpStarts);
     }
     // ---- Incremental page count: after a change only a few pages around it are laid out again ----
     // The known page starts are kept with the region of lines changed since (dirty, in today's line numbers, and how
@@ -3455,6 +3471,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         cmdStarts = kept;
       }
       fill(cmdLayer, cmdStarts.map(function(){ return '\u21b5'; }), 'sm-scenenum sm-cmdmark');
+      jumpStarts = jumpLines();
+      fill(jumpLayer, jumpStarts.map(function(){ return '↑'; }), 'sm-scenenum sm-ai-jump');
       // placed when the editor measures its lines next (reading positions now would make the browser lay out the page
       // in the middle of the keystroke)
       cm.afterLayout(placePages);

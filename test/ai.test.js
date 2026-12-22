@@ -192,15 +192,14 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('an Italian script, notes on the whole script', label(), '/AI NOTES · ancora 1 credito/');
 }
 
-// ---- [↑] after each proof finding whose quoted words are in the script: a press selects them there ----
+// ---- ↑ in the margin beside each proof finding whose quoted words are in the script: a press selects them there ----
 {
   const e = open(false);
   const T = '// BACKGROUND: the Mirrans trade algae.\n\n.i ROOM – DAY\n\nAnna puts the Mirrens\' note down.\n\n,ANNA,\nBetter they hear it form me.\n\n/AI PROOF · 8 credits left/\n–\n"Better they hear it form me." should read "from me."\n–\n"the Mirrens\' note" doesn\'t match "Mirrans"; pick one.\n–\n"a line that is not there" is odd.';
   e.cm.setValue(T); e.cm.setCursor({ line:0, ch:0 }); e.cm.refresh();
   const marks = () => [...e.w.document.querySelectorAll('.sm-ai-jump')];
-  eq('[↑] after the two findings whose words are in the script, not after the third, not after the dashes', marks().length + ' ' + marks().map(m => m.textContent).join(), '2  [↑], [↑]');
+  eq('↑ beside the two findings whose words are in the script, not the third, not the dashes', marks().length + ' ' + marks().map(m => m.textContent).join(), '2 ↑,↑');
   eq('it is no text', e.cm.getValue() === T, true);
-  eq('the arrow in an element of its own (its brackets show only under the pointer)', [...e.w.document.querySelectorAll('.sm-ai-jump .sm-ai-jump-key')].map(m => m.textContent).join(), '↑,↑');
   marks()[0].dispatchEvent(new e.w.MouseEvent('mousedown', { bubbles:true, cancelable:true }));
   const sel = e.cm.listSelections()[0];
   eq('a press selects the quoted words in the script', e.cm.getRange(sel.anchor, sel.head) + ' @' + sel.anchor.line, 'Better they hear it form me. @7');
@@ -209,10 +208,17 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('the second one: the action line, not the AI paragraph', e.cm.getRange(sel2.anchor, sel2.head) + ' @' + sel2.anchor.line, "the Mirrens' note @4");
   e.cm.replaceRange('from', { line:7, ch:20 }, { line:7, ch:24 });
   e.cm.setCursor({ line:0, ch:0 }); e.cm.refresh();
-  eq('corrected: that [↑] is gone', marks().length, 1);
+  e.cm.smView();
+  eq('corrected: that ↑ is gone', marks().length, 1);
+  e.cm.setCursor({ line:0, ch:0 }); e.cm.replaceRange('\n\n', { line:0, ch:0 }); e.cm.smView();
+  marks()[0].dispatchEvent(new e.w.MouseEvent('mousedown', { bubbles:true, cancelable:true }));
+  const sel3 = e.cm.listSelections()[0];
+  eq('lines added above: the ↑ still leads to its words', e.cm.getRange(sel3.anchor, sel3.head) + ' @' + sel3.anchor.line, "the Mirrens' note @6");
+  e.cm.triggerOnKeyDown({ type:'keydown', keyCode:54, key:'6', ctrlKey:true, shiftKey:true, preventDefault(){}, stopPropagation(){} }); e.cm.smView();
+  eq('notes hidden: no ↑', marks().length, 0);
 }
 
-// ---- the script's language goes along; [↑] never leads into the title page ----
+// ---- the script's language goes along; ↑ never leads into the title page ----
 {
   const e = open(true), calls = relay(e.w, { left: 5, events: sse(['«Kiosk» Zwei Schreibweisen.\n«Titel:» fehlt.']) });
   const PRE = l => '---\n\n→ TITELSEITE\nTitel: Kiosk\nAutor:in: \n\n→ EINSTELLUNGEN\nSprache: ' + l + '\n\n---\n\n';
@@ -223,7 +229,7 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   e.cm.setValue(PRE('Deutsch') + 'Der Kiosk ist zu.\n\n/AI PROOF · 5 credits left/\n–\n«Kiosk» Zwei Schreibweisen.\n–\n«Titel:» fehlt.');
   e.cm.setCursor({ line:12, ch:0 }); e.cm.refresh();
   const at = e.cm.getValue().split('\n').findIndex(x => x.indexOf('«Kiosk»') === 0);
-  eq('words only in the title page: no [↑]', e.w.document.querySelectorAll('.sm-ai-jump').length, 1);
+  eq('words only in the title page: no ↑', e.w.document.querySelectorAll('.sm-ai-jump').length, 1);
   e.cm.smAiJump(at);
   const sel = e.cm.listSelections()[0];
   eq('the same word in both: the one in the scene', e.cm.getLine(sel.anchor.line), 'Der Kiosk ist zu.');
