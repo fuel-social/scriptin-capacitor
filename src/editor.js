@@ -3575,7 +3575,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       en:{main:'Drop a .scriptin or .fdx file to import', format:'Only .scriptin and .fdx files<br>can be imported', max:'{n} pages max', replaces:'replaces the current script',
         language:'Only English, German, and Italian<br>scripts can be imported'},
       de:{main:'.scriptin- oder .fdx-Datei zum Importieren hier ablegen', format:'Nur .scriptin- und .fdx-Dateien<br>können importiert werden', max:'Max. {n} Seiten', replaces:'ersetzt das aktuelle Skript',
-        language:'Importieren lassen sich nur englische,<br>deutsche und italienische Skripte'},
+        language:'Nur englische, deutsche und italienische<br>Skripte können importiert werden'},
       it:{main:'Rilascia un file .scriptin o .fdx per importarlo', format:'Puoi importare solo<br>file .scriptin e .fdx', max:'Massimo {n} pagine', replaces:'sostituisce il copione attuale',
         language:'Si possono importare solo copioni<br>in inglese, tedesco e italiano'}
     };

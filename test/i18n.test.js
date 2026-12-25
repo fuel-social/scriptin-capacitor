@@ -5,7 +5,7 @@ function eq(label, got, want){ const ok = got === want; if (!ok) fails++; consol
 const cases = [
   ['', 'Drop a .scriptin or .fdx file to import', '3 pages max', 'replaces the current script', 'Only English, German, and Italian<br>scripts can be imported', 'Only .scriptin and .fdx files<br>can be imported'],
   ['?lang=en_us', 'Drop a .scriptin or .fdx file to import', '3 pages max', 'replaces the current script', 'Only English, German, and Italian<br>scripts can be imported', 'Only .scriptin and .fdx files<br>can be imported'],
-  ['?lang=de_de', '.scriptin- oder .fdx-Datei zum Importieren hier ablegen', 'Max. 3 Seiten', 'ersetzt das aktuelle Skript', 'Importieren lassen sich nur englische,<br>deutsche und italienische Skripte', 'Nur .scriptin- und .fdx-Dateien<br>können importiert werden'],
+  ['?lang=de_de', '.scriptin- oder .fdx-Datei zum Importieren hier ablegen', 'Max. 3 Seiten', 'ersetzt das aktuelle Skript', 'Nur englische, deutsche und italienische<br>Skripte können importiert werden', 'Nur .scriptin- und .fdx-Dateien<br>können importiert werden'],
   ['?view=editor&lang=it_it', 'Rilascia un file .scriptin o .fdx per importarlo', 'Massimo 3 pagine', 'sostituisce il copione attuale', 'Si possono importare solo copioni<br>in inglese, tedesco e italiano', 'Puoi importare solo<br>file .scriptin e .fdx'],
   ['?lang=fr_fr', 'Drop a .scriptin or .fdx file to import', '3 pages max', 'replaces the current script', 'Only English, German, and Italian<br>scripts can be imported', 'Only .scriptin and .fdx files<br>can be imported']
 ];
