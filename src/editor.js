@@ -3567,32 +3567,35 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // While a file is dragged over the window the script steps aside: only the frame lines stay, in colorBlue, with
     // the invitation between them (and, when there is a script, that it will be replaced). Browsers only tell what kind
     // of file it is on the drop, so the invitation shows for any single file the browser does not name as something
-    // else; on the drop only an .fdx with Final Draft's XML or a .scriptin is taken, anything else is ignored (and never opens in the tab)
+    // else; on the drop only an .fdx with Final Draft's XML or a .scriptin is taken, anything else gets the message that only these can be imported (and never opens in the tab)
     var dropBox = document.createElement('div'), dropDepth = 0, dropMsgTimer = null;
     dropBox.className = 'sm-drop';
     // The invitation, its line below and the language message in the page's language (?lang=), like /fuel and /mp4
     var DROP_TEXTS = {
-      en:{main:'Drop scriptin (.scriptin) or<br>Final Draft file (.fdx) to import', max:'{n} pages max', replaces:'replaces the current script',
+      en:{main:'Drop a .scriptin or .fdx file to import', format:'Only .scriptin and .fdx files<br>can be imported', max:'{n} pages max', replaces:'replaces the current script',
         language:'Only English, German, and Italian<br>scripts can be imported'},
-      de:{main:'scriptin- (.scriptin) oder Final-Draft-Datei (.fdx)<br>zum Importieren hier ablegen', max:'Max. {n} Seiten', replaces:'ersetzt das aktuelle Skript',
+      de:{main:'.scriptin- oder .fdx-Datei hier ablegen', format:'Importieren lassen sich nur<br>.scriptin- und .fdx-Dateien', max:'Max. {n} Seiten', replaces:'ersetzt das aktuelle Skript',
         language:'Importieren lassen sich nur englische,<br>deutsche und italienische Skripte'},
-      it:{main:'Rilascia qui il file di scriptin (.scriptin)<br>o di Final Draft (.fdx) per importarlo', max:'Massimo {n} pagine', replaces:'sostituisce il copione attuale',
+      it:{main:'Rilascia un file .scriptin o .fdx per importarlo', format:'Si possono importare solo<br>file .scriptin e .fdx', max:'Massimo {n} pagine', replaces:'sostituisce il copione attuale',
         language:'Si possono importare solo copioni<br>in inglese, tedesco e italiano'}
     };
     function dropSay(key){ var T = DROP_TEXTS[uiLang()] || DROP_TEXTS.en; return T[key].replace('{n}', String(MAX_PAGES)); }
     cm.smDropSay = dropSay;
     dropBox.innerHTML = '<div class="sm-drop-main"></div><div class="sm-drop-sub"></div>';
     host.appendChild(dropBox);
+    // null: no files are dragged; true: one file that may be right; 'format': one file the browser names as another kind;
+    // false: several files, or a script that takes none now (locked, still loading)
     function dragFiles(e){
       var dt = e.dataTransfer;
       if (!dt || !dt.types || Array.prototype.indexOf.call(dt.types, 'Files') < 0) return null;
       var items = dt.items;
+      if (locked || (cm.view && cm.view.state.readOnly)) return false;
       if (items && items.length){
         if (items.length !== 1 || items[0].kind !== 'file') return false;
         var t = items[0].type || '';
-        if (t && !/xml|fdx|finaldraft|octet-stream|scriptin/i.test(t)) return false;
+        if (t && !/xml|fdx|finaldraft|octet-stream|scriptin/i.test(t)) return 'format';
       }
-      return !locked && !(cm.view && cm.view.state.readOnly);
+      return true;
     }
     function dropShow(on, msg){
       clearTimeout(dropMsgTimer);
@@ -3618,18 +3621,20 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (ok === null) return;
       e.preventDefault();
       dropDepth++;
-      if (ok) dropShow(true);
+      if (ok) dropShow(true, ok === 'format' ? dropSay('format') : '');
     }, true);
     window.addEventListener('dragover', function(e){
       var ok = dragFiles(e);
       if (ok === null) return;
       e.preventDefault();
-      e.dataTransfer.dropEffect = ok ? 'copy' : 'none';
+      e.dataTransfer.dropEffect = ok === true ? 'copy' : 'none';
     }, true);
     window.addEventListener('dragleave', function(e){
-      if (dragFiles(e) === null) return;
+      var ok = dragFiles(e);
+      if (ok === null) return;
       dropDepth = Math.max(0, dropDepth - 1);
-      if (!dropDepth) dropShow(false);
+      // letting go of a file of another kind ends as a dragleave, not as a drop: its message stays for its time
+      if (!dropDepth && ok !== 'format') dropShow(false);
     }, true);
     window.addEventListener('drop', function(e){
       if (dragFiles(e) === null) return;
@@ -3637,7 +3642,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       dropDepth = 0;
       var f = e.dataTransfer.files && e.dataTransfer.files[0];
       var kind = f && /\.(fdx|scriptin)$/i.exec(f.name || '');
-      if (!kind || e.dataTransfer.files.length !== 1 || locked || (cm.view && cm.view.state.readOnly)){ dropShow(false); return; }
+      if (!f || e.dataTransfer.files.length !== 1 || locked || (cm.view && cm.view.state.readOnly)){ dropShow(false); return; }
+      if (!kind){ dropShow(true, dropSay('format')); return; }
       dropShow(false);
       (f.text ? f.text() : new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(fr.result); }; fr.readAsText(f); })).then(function(text){
         if (/scriptin/i.test(kind[1])){ importScriptin(text); return; }

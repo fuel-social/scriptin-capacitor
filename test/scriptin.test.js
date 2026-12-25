@@ -28,6 +28,15 @@ let dropCheck = async () => {};
       return stays() ? 'stays' : cm.getValue() === T.trim() + '\n' ? 'replaced' : 'other';
     };
     eq2('dropped files: .scriptin, .SCRIPTIN, .txt, .fountain', [await drop('a.scriptin', T), await drop('A.SCRIPTIN', T), await drop('a.txt', T), await drop('a.fountain', T)].join(' '), 'replaced replaced stays stays');
+    // a file of another kind: the message that only .scriptin and .fdx can be imported, while it is dragged and after a drop
+    const msg = () => { const d = w.document.querySelector('.sm-drop'), h = d.parentNode.classList; return !h.contains('sm-dropping') ? 'none' : h.contains('sm-drop-msg') ? d.firstChild.textContent : 'invitation'; };
+    const only = 'Only .scriptin and .fdx filescan be imported';
+    await drop('a.fountain', T); eq2('another kind of file dropped: the message', msg(), only);
+    await drop('a.scriptin', T); eq2('a .scriptin dropped: no message', msg(), 'none');
+    const drag = (ev, type, n) => { const e = new w.Event(ev, { bubbles:true, cancelable:true }); e.dataTransfer = { types:['Files'], items:Array(n || 1).fill({ kind:'file', type }), files:[] }; w.document.body.dispatchEvent(e); return e.dataTransfer.dropEffect; };
+    drag('dragenter', ''); eq2('unknown kind dragged: the invitation', msg() + ' ' + drag('dragover', ''), 'invitation copy'); drag('dragleave', ''); eq2('dragged out again: gone', msg(), 'none');
+    drag('dragenter', 'image/png'); eq2('a picture dragged: the message', msg() + ' ' + drag('dragover', 'image/png'), only + ' none'); drag('dragleave', 'image/png'); eq2('let go: the message stays a moment', msg(), only);
+    drag('dragenter', '', 2); drag('dragleave', '', 2);
     reset();
     let blob = null, name = ''; const cu = w.URL.createObjectURL, ck = w.HTMLAnchorElement.prototype.click;
     w.URL.createObjectURL = b => { blob = b; return 'blob:x'; }; w.HTMLAnchorElement.prototype.click = function(){ name = this.download; };
