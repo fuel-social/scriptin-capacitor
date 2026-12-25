@@ -99,17 +99,14 @@
 /* The page around the editor (fonts GT Pressura Light, Regular, Regular-Italic and Bold; the menu Editor · About · Guide;
    the About and Guide texts; the footer) is styled in Bubble, in the reusable ♻️ capacitor CSS on the page scriptin, which
    reads the colours of the script's mode from --sm-page-fg, --sm-page-bg and --sm-page-frame (set by the editor) */
-/* Final Draft import: while a file is dragged over the page the script steps aside; the frame lines and the invitation
-   between them in colorBlue (GT Pressura Regular, larger than the build line); below it, smaller, the conditions:
-   3 pages max, and with a script that it will be replaced */
+/* Import: while a file is dragged over the page the script steps aside; the frame lines and a message between them in
+   colorBlue (GT Pressura Regular): a title, larger than the build line, and its details below it, smaller, a line each.
+   From baseline to baseline 32px between the title and the details, 24px between the details */
 #sm-editor .sm-drop{display:none;position:absolute;left:0;right:0;transform:translateY(-50%);z-index:5;pointer-events:none;text-align:center;color:var(--sm-blue);font-family:'GTPressuraRegular',sans-serif}
-#sm-editor .sm-drop-main{font-size:23px;line-height:35px;max-width:560px;margin:0 auto}
-/* 32px from the large line's baseline to the small line's (the 6px gap plus each line's own room below and above its baseline) */
-#sm-editor .sm-drop-sub{display:none;font-size:16px;line-height:22px;margin-top:6px}
-/* the messages in two lines (another kind of file, another language): the same 32px from line to line */
-#sm-editor.sm-drop-msg .sm-drop-main{line-height:32px}
+#sm-editor .sm-drop-main{font-size:23px;line-height:32px;max-width:560px;margin:0 auto}
+/* 7px: with each line's own room around its letters that makes the 32px */
+#sm-editor .sm-drop-sub{font-size:16px;line-height:24px;margin-top:7px}
 #sm-editor.sm-dropping .sm-drop{display:block}
-#sm-editor.sm-dropping:not(.sm-drop-msg) .sm-drop-sub{display:block}
 #sm-editor.sm-dropping .cm-content,#sm-editor.sm-dropping .sm-bands,#sm-editor.sm-dropping .sm-carets,#sm-editor.sm-dropping .sm-pages,#sm-editor.sm-dropping .sm-scenes{visibility:hidden}
 #sm-editor.sm-dropping .cm-editor{border-left-color:var(--sm-blue);border-right-color:var(--sm-blue)}
 /* /fuel: the confirmation (or the error) below the /fuel line, one empty line below it; font, size and line spacing as the

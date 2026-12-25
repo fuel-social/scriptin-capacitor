@@ -8,7 +8,7 @@ The Bubble element htmlCapacitor (app fuel-social, page scriptin) holds only a s
 - `capacitor.js`: editor script, built from `src/` with `npm run build` (one file, CodeMirror 6 included); commit it with the sources
 - `src/editor.js`: the editor logic; `src/cm6compat.js`: CodeMirror 6 with the CodeMirror 5 style calls and events the logic uses (only the lines near the window are drawn)
 - `src/fdx.js`: Final Draft (.fdx) import, read into scriptin's markup; a file dropped on the page replaces the script (first three pages, Cmd+Z undoes it). Test files in `test/fdx/`
-- `/scriptin` (`src/editor.js`, exportScriptin and importScriptin): the script as written, with marks, title page and settings, as a plain text file `.scriptin`; dropped on the page it comes back unchanged.
+- `/txt` (`src/editor.js`, exportTxt and importTxt): the script as written, with marks, title page and settings, as a `.txt`; dropped on the page it comes back unchanged. Any other `.txt` (no scriptin title page and no mark) is refused with a message
 - `vendor/`, `fonts/`: jsPDF and Courier Prime for the PDF export, loaded on the first export
 - `mp4.js`: the /mp4 export (the scene typed out as a 1080 x 1920 video for phones), built from `src/mp4.js` with `npm run build` (Mediabunny included, MPL-2.0, see `vendor/mediabunny.LICENSE`); loaded on the first /mp4, commit it with the sources. Look and timing are the values in `LOOK` at the top of `src/mp4.js`
 - `_headers`: lets fuel.social load the fonts and scripts (CORS)

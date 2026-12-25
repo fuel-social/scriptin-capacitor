@@ -728,15 +728,15 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // 0.5 inch from the top, with a period. Title page only when Title and Author are both filled in: the title in
   // capitals on line 25, the credit (Written by ...) on line 30, the author on line 32, all centred. Notes, section
   // marks and scene numbers are never printed.
-  // Export commands alone on a line: /pdf (the printed reading script), /scriptin (the script as written, with its
+  // Export commands alone on a line: /pdf (the printed reading script), /txt (the script as written, with its
   // markup, title page and settings, plain text in UTF-8, nothing added or wrapped; dropped on the page it comes back as
-  // it was, see importScriptin), /fdx (a Final Draft file, see fdxDoc) and /mp4 (the scene typed out as a video for
+  // it was, see importTxt), /fdx (a Final Draft file, see fdxDoc) and /mp4 (the scene typed out as a video for
   // phones, see src/mp4.js; nothing is published)
   // The commands, written after a / alone in a paragraph. A new command is added here (and where it is carried out):
-  // the patterns below and the number of characters that can be typed after a / follow from this list. /pdf, /scriptin, /fdx
+  // the patterns below and the number of characters that can be typed after a / follow from this list. /pdf, /txt, /fdx
   // and /mp4 export; /fuel hands the scene to fuel.social (see CMD_FUEL)
-  var COMMANDS = ['pdf', 'scriptin', 'fdx', 'mp4', 'fuel'];
-  var EXPORTS = ['pdf', 'scriptin', 'fdx', 'mp4'];
+  var COMMANDS = ['pdf', 'txt', 'fdx', 'mp4', 'fuel'];
+  var EXPORTS = ['pdf', 'txt', 'fdx', 'mp4'];
   var CMD_EXPORT = new RegExp('^\\s*\\/(' + EXPORTS.join('|') + ')\\s*$', 'i');
   // /fuel, a space and the name of the role the group takes on (at most FUEL_NAME_MAX characters, the space not counted).
   // One letter after /fuel and its space makes it a command; /fuel and /fuel with its space alone are a command on its
@@ -746,7 +746,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // A command while it is typed: / and every beginning of one (/p, /pd, /pdf ...)
   function cmdPrefixes(list){ return list.reduce(function(a, c){ for (var k = 1; k <= c.length; k++) if (a.indexOf(c.slice(0, k)) < 0) a.push(c.slice(0, k)); return a; }, []); }
   var CMD_TYPING = new RegExp('^\\s*\\/(' + cmdPrefixes(COMMANDS).join('|') + ')?\\s*$', 'i');
-  // An export command while it is typed (/, /p, /pd, /pdf, /s ... /fdx), without /fuel: all a locked script takes
+  // An export command while it is typed (/, /p, /pd, /pdf, /t ... /fdx), without /fuel: all a locked script takes
   var EXPORT_TYPING = new RegExp('^\\s*\\/(' + cmdPrefixes(EXPORTS).join('|') + ')?\\s*$', 'i');
   // A locked script (after /fuel) takes a change only when the text afterwards (next) is the locked text (base) with
   // lines added in one place below the title page: empty lines, and at most one export command on its way, alone in
@@ -772,7 +772,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   var CMD_MAX = Math.max.apply(null, COMMANDS.map(function(c){ return c.length; }));
   var FUEL_MAX = 'fuel '.length + FUEL_NAME_MAX;
   // An export command only works when there is something to export below the title page: /pdf needs a printed element
-  // (notes, section marks and page breaks are never printed), /scriptin and /fdx need any text, notes included (marks and the
+  // (notes, section marks and page breaks are never printed), /txt and /fdx need any text, notes included (marks and the
   // export commands themselves do not count). Paragraphs are read as the exports read them: split at empty lines and marks
   // /fuel needs something to share: what /pdf prints, without act lines and without cues that have no dialogue (a cue
   // with only a parenthetical below it has none)
@@ -843,11 +843,10 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
   // File name of every export from the title on the title page: never a space (The Ask -> The_Ask.pdf), characters
   // no file system takes become an underscore too, several in a row one; script.<ext> without a title
   function fileName(title, ext){ return (title.replace(/[\\/:*?"<>|\u0000-\u001f\s]+/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '') || 'script') + '.' + (ext || 'pdf'); }
-  // octet-stream and not text/plain, so that no browser adds .txt to the name; the content is plain text all the same
-  function exportScriptin(text){
+  function exportTxt(text){
     var lay = layout(text, false), a = document.createElement('a');
-    var url = URL.createObjectURL(new Blob([text.replace(/\s+$/, '') + '\n'], {type:'application/octet-stream'}));
-    a.href = url; a.download = fileName(lay.title, 'scriptin'); document.body.appendChild(a); a.click(); a.remove();
+    var url = URL.createObjectURL(new Blob([text.replace(/\s+$/, '') + '\n'], {type:'text/plain;charset=utf-8'}));
+    a.href = url; a.download = fileName(lay.title, 'txt'); document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
   }
   // A line's text with its emphasis, markers left out: [{t, u, i}]
@@ -1084,7 +1083,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     if (!used) page();
     return doc;
   }
-  // What /pdf lays out: empty cues get names as with Reformat, as in /fdx, /fuel and /mp4 (/scriptin stays as typed)
+  // What /pdf lays out: empty cues get names as with Reformat, as in /fdx, /fuel and /mp4 (/txt stays as typed)
   function pdfLayout(text){ return layout(fillCues(text).text, true); }
   function exportPdf(text){
     var lay = pdfLayout(text);
@@ -1750,7 +1749,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // Locked: the /fuel line is emptied, Cmd+Z cannot go back past it, the copy in this browser is gone (scriptin without
     // a link opens empty), and nothing is saved any more. Still possible: moving, selecting, copying, views, showing and
     // hiding notes, page and scene numbers and the title page, the Mode setting (it only changes colours), and the
-    // exports: a new paragraph takes only what is on the way to /pdf, /scriptin or /fdx (see lockedExtra and the check at the
+    // exports: a new paragraph takes only what is on the way to /pdf, /txt or /fdx (see lockedExtra and the check at the
     // end of init). lockedText is the text as published, with later Mode and title page changes
     var lockedText = null, lockedNext = null;
     function lockScript(){
@@ -2115,7 +2114,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     function isCmdLn(ln){ return CMD_EXPORT.test(line(ln)) && paraStart(ln) && (ln + 1 >= cm.lineCount() || isBlank(line(ln + 1))) && exportReady(line(ln)); }
     // /fuel with a name alone in its paragraph, with something to share below the title page
     function isFuelLn(ln){ return CMD_FUEL.test(line(ln)) && paraStart(ln) && (ln + 1 >= cm.lineCount() || isBlank(line(ln + 1))) && exportReadyAll().fuel; }
-    // Whether /pdf and /scriptin or /fdx have something to export, kept until the text changes
+    // Whether /pdf and /txt or /fdx have something to export, kept until the text changes
     var readyMemo = null;
     function exportReadyAll(){
       var v = cm.version();
@@ -2475,11 +2474,11 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (isBlank(s) && ln > preEnd() && !cm.somethingSelected() && scriptEmpty()) return;
       // a recognised @ai command with the cursor at its end: Enter sends it (see aiSend)
       if (!cm.somethingSelected() && cur.ch === s.length){ var ai = aiCmdOn(ln); if (ai){ aiSend(ln, ai); return; } }
-      // /pdf, /scriptin, /fdx or /mp4 alone on a line (its own paragraph) and Enter: the line is emptied again and the file downloads; export
+      // /pdf, /txt, /fdx or /mp4 alone on a line (its own paragraph) and Enter: the line is emptied again and the file downloads; export
       // commands start with a slash, as a dot or a comma at the start of a line always means formatting
       if (!cm.somethingSelected() && ln > preEnd() && isCmdLn(ln)){
         put('', {line:ln, ch:0}, {line:ln, ch:s.length});
-        if (/scriptin/i.test(s)) exportScriptin(cm.getValue()); else if (/fdx/i.test(s)) exportFdx(cm.getValue()); else if (/mp4/i.test(s)) exportMp4(cm.getValue(), ln); else exportPdf(cm.getValue());
+        if (/txt/i.test(s)) exportTxt(cm.getValue()); else if (/fdx/i.test(s)) exportFdx(cm.getValue()); else if (/mp4/i.test(s)) exportMp4(cm.getValue(), ln); else exportPdf(cm.getValue());
         return;
       }
       // /fuel NAME: the first Enter asks, the second publishes (see fuelEnter)
@@ -3551,33 +3550,46 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       return cut;
     }
     cm.smImportFdx = importFdx;
-    // ---- scriptin import: a .scriptin file dropped on the page replaces the script ----
-    // The file is the script as written, so everything comes back: marks, notes, title page and settings.
-    // Returns {ok, reason, cut}; reason 'notscriptin' (nothing in it, or no UTF-8 text) or 'readonly'
-    function importScriptin(raw){
+    // ---- scriptin import: a .txt from /txt dropped on the page replaces the script ----
+    // The file is the script as written, so everything comes back: marks, notes, title page and settings. A .txt can be
+    // anything: it is taken when it has scriptin's title page or a paragraph that begins with one of its marks.
+    // Returns {ok, reason, cut}; reason 'format' (no scriptin script) or 'readonly'
+    var MARKED = /^(?:\.(?:i|e|ie|ei|t|s|act_new|act_end)\s+\S|,[^,\n]*,|\/\/)/i;
+    function isScriptin(text){
+      var ls = text.split('\n'), get = function(k){ return ls[k]; }, te = titleEnd(get, ls.length);
+      for (var k = 1; k < te; k++) if (headOf(ls[k])) return true;
+      for (var j = te + 1; j < ls.length; j++) if ((j === te + 1 || isBlank(ls[j - 1])) && MARKED.test(ls[j])) return true;
+      return false;
+    }
+    function importTxt(raw){
       if (locked || (cm.view && cm.view.state.readOnly)) return {ok:false, reason:'readonly'};
       var text = String(raw).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\s+$/, '');
-      if (!text || /[\u0000\uFFFD]/.test(text)) return {ok:false, reason:'notscriptin'};
+      // no UTF-8 text, or not from scriptin
+      if (/[\u0000\uFFFD]/.test(text) || !isScriptin(text)) return {ok:false, reason:'format'};
       return {ok:true, cut:putScript(text + '\n')};
     }
-    cm.smImportScriptin = importScriptin;
+    cm.smImportTxt = importTxt;
     // for the tests: the Final Draft file /fdx would download
     cm.smFdx = function(){ return writeFdx(fdxDoc(cm.getValue())); };
     cm.smPdfLayout = function(){ return pdfLayout(cm.getValue()); };
     // While a file is dragged over the window the script steps aside: only the frame lines stay, in colorBlue, with
     // the invitation between them (and, when there is a script, that it will be replaced). Browsers only tell what kind
     // of file it is on the drop, so the invitation shows for any single file the browser does not name as something
-    // else; on the drop only an .fdx with Final Draft's XML or a .scriptin is taken, anything else gets the message that only these can be imported (and never opens in the tab)
+    // else; on the drop only an .fdx with Final Draft's XML or a .txt from scriptin is taken, anything else gets the message that it can't be imported (and never opens in the tab)
     var dropBox = document.createElement('div'), dropDepth = 0, dropMsgTimer = null;
     dropBox.className = 'sm-drop';
-    // The invitation, its line below and the language message in the page's language (?lang=), like /fuel and /mp4
+    // Every message is a title with its details below, one per line, in the page's language (?lang=), like /fuel and /mp4:
+    // the invitation (drop), a file that is neither (format) and a Final Draft script in another language (language)
     var DROP_TEXTS = {
-      en:{main:'Drop a .scriptin or .fdx file to import', format:'Only .scriptin and .fdx files<br>can be imported', max:'{n} pages max', replaces:'replaces the current script',
-        language:'Only English, German, and Italian<br>scripts can be imported'},
-      de:{main:'.scriptin- oder .fdx-Datei zum Importieren hier ablegen', format:'Nur .scriptin- und .fdx-Dateien<br>können importiert werden', max:'Max. {n} Seiten', replaces:'ersetzt das aktuelle Skript',
-        language:'Nur englische, deutsche und italienische<br>Skripte können importiert werden'},
-      it:{main:'Rilascia un file .scriptin o .fdx per importarlo', format:'Puoi importare solo<br>file .scriptin e .fdx', max:'Massimo {n} pagine', replaces:'sostituisce il copione attuale',
-        language:'Si possono importare solo copioni<br>in inglese, tedesco e italiano'}
+      en:{drop:'Drop your script here to import', files:'scriptin (.txt) or Final Draft (.fdx)', max:'{n} pages max', replaces:'Replaces the current script',
+        format:'This file can\u2019t be imported', formatSub:'Only scriptin (.txt) or Final Draft (.fdx)',
+        language:'This script can\u2019t be imported', languageSub:'Only English, German, or Italian'},
+      de:{drop:'Skript zum Importieren hier ablegen', files:'scriptin (.txt) oder Final Draft (.fdx)', max:'Max. {n} Seiten', replaces:'Ersetzt das aktuelle Skript',
+        format:'Diese Datei kann nicht importiert werden', formatSub:'Nur scriptin (.txt) oder Final Draft (.fdx)',
+        language:'Dieses Skript kann nicht importiert werden', languageSub:'Nur Englisch, Deutsch oder Italienisch'},
+      it:{drop:'Rilascia qui il tuo copione per importarlo', files:'scriptin (.txt) o Final Draft (.fdx)', max:'Massimo {n} pagine', replaces:'Sostituisce il copione attuale',
+        format:'Impossibile importare questo file', formatSub:'Solo scriptin (.txt) o Final Draft (.fdx)',
+        language:'Impossibile importare questo copione', languageSub:'Solo inglese, tedesco o italiano'}
     };
     function dropSay(key){ var T = DROP_TEXTS[uiLang()] || DROP_TEXTS.en; return T[key].replace('{n}', String(MAX_PAGES)); }
     cm.smDropSay = dropSay;
@@ -3593,27 +3605,26 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (items && items.length){
         if (items.length !== 1 || items[0].kind !== 'file') return false;
         var t = items[0].type || '';
-        if (t && !/xml|fdx|finaldraft|octet-stream|scriptin/i.test(t)) return 'format';
+        if (t && !/xml|fdx|finaldraft|octet-stream|^text\/plain/i.test(t)) return 'format';
       }
       return true;
     }
+    // msg: 'format' or 'language', without it the invitation
     function dropShow(on, msg){
       clearTimeout(dropMsgTimer);
       host.classList.toggle('sm-dropping', !!on);
       // a script below the title page (lines, not characters, after its closing ---)
       var has = false;
       if (on) for (var hl = preEnd() + 1, hn = cm.lineCount(); hl < hn && !has; hl++) has = !isBlank(line(hl));
-      host.classList.toggle('sm-drop-has', has);
-      // the conditions in one smaller line: the page limit, and that a script there will be replaced
-      dropBox.lastChild.textContent = dropSay('max') + (has ? ' \u00b7 ' + dropSay('replaces') : '');
+      // the details, a smaller line each: the files, the page limit, and that a script there will be replaced
+      dropBox.firstChild.textContent = dropSay(msg || 'drop');
+      dropBox.lastChild.innerHTML = (msg ? [dropSay(msg + 'Sub')] : [dropSay('files'), dropSay('max')].concat(has ? [dropSay('replaces')] : [])).map(function(t){ return '<div>' + t + '</div>'; }).join('');
       if (on){
         var r = host.getBoundingClientRect(), vh = window.innerHeight || 800;
         // centred between the frame lines, in the middle of the part of the editor in the window
         var top = Math.max(r.top, 0), bottom = Math.min(r.bottom, vh);
         dropBox.style.top = ((bottom > top ? (top + bottom) / 2 : vh / 2) - r.top) + 'px';
       }
-      dropBox.firstChild.innerHTML = msg || dropSay('main');
-      host.classList.toggle('sm-drop-msg', !!msg);
       if (msg) dropMsgTimer = setTimeout(function(){ dropShow(false); }, 2600);
     }
     window.addEventListener('dragenter', function(e){
@@ -3621,7 +3632,7 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (ok === null) return;
       e.preventDefault();
       dropDepth++;
-      if (ok) dropShow(true, ok === 'format' ? dropSay('format') : '');
+      if (ok) dropShow(true, ok === 'format' ? ok : '');
     }, true);
     window.addEventListener('dragover', function(e){
       var ok = dragFiles(e);
@@ -3641,14 +3652,14 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       e.preventDefault(); e.stopPropagation();
       dropDepth = 0;
       var f = e.dataTransfer.files && e.dataTransfer.files[0];
-      var kind = f && /\.(fdx|scriptin)$/i.exec(f.name || '');
+      var kind = f && /\.(fdx|txt)$/i.exec(f.name || '');
       if (!f || e.dataTransfer.files.length !== 1 || locked || (cm.view && cm.view.state.readOnly)){ dropShow(false); return; }
-      if (!kind){ dropShow(true, dropSay('format')); return; }
+      if (!kind){ dropShow(true, 'format'); return; }
       dropShow(false);
       (f.text ? f.text() : new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(fr.result); }; fr.readAsText(f); })).then(function(text){
-        if (/scriptin/i.test(kind[1])){ importScriptin(text); return; }
+        if (/txt/i.test(kind[1])){ if (importTxt(text).reason === 'format') dropShow(true, 'format'); return; }
         var r = importFdx(text);
-        if (!r.ok && r.reason === 'language') dropShow(true, dropSay('language'));
+        if (!r.ok && r.reason === 'language') dropShow(true, 'language');
       }, function(){});
     }, true);
     // The title page always has an empty line right after the opening --- and right before the closing ---
