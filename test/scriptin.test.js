@@ -33,14 +33,14 @@ let dropCheck = async () => {};
     eq2('dropped files: .txt, .TXT, another .txt, .scriptin, .fountain', [await drop('a.txt', T), await drop('A.TXT', T), await drop('b.txt', 'Milk'), await drop('a.scriptin', T), await drop('a.fountain', T)].join(' '), 'replaced replaced stays stays stays');
     // the messages: a title and its details, a line each
     const msg = () => { const d = w.document.querySelector('.sm-drop'); return !d.parentNode.classList.contains('sm-dropping') ? 'none' : [d.firstChild.textContent].concat([...d.lastChild.children].map(x => x.textContent)).join(' | '); };
-    const only = 'This file can\u2019t be imported | Only scriptin (.txt) or Final Draft (.fdx)', inv = 'Drop your script here to import | scriptin (.txt) or Final Draft (.fdx) | 3 pages max';
+    const only = 'This file can\u2019t be imported | Only scriptin (.txt) or Final Draft (.fdx)', inv = 'Drop your scene here to import | scriptin (.txt) or Final Draft (.fdx) | 3 pages max';
     await drop('b.txt', 'Milk'); eq2('another .txt dropped: the message', msg(), only);
-    await drop('fr.fdx', fs.readFileSync(path.join(__dirname, 'fdx', 'fr.fdx'), 'utf8')); eq2('a French .fdx dropped: the message', msg(), 'This script can\u2019t be imported | Only English, German, or Italian');
+    await drop('fr.fdx', fs.readFileSync(path.join(__dirname, 'fdx', 'fr.fdx'), 'utf8')); eq2('a French .fdx dropped: the message', msg(), 'This scene can\u2019t be imported | Only English, German, or Italian');
     await drop('a.fountain', T); eq2('another kind of file dropped: the message', msg(), only);
     await drop('a.txt', T); eq2('a .txt from scriptin dropped: no message', msg(), 'none');
     const drag = (ev, type, n) => { const e = new w.Event(ev, { bubbles:true, cancelable:true }); e.dataTransfer = { types:['Files'], items:Array(n || 1).fill({ kind:'file', type }), files:[] }; w.document.body.dispatchEvent(e); return e.dataTransfer.dropEffect; };
-    drag('dragenter', ''); eq2('unknown kind dragged: the invitation', msg() + ' ' + drag('dragover', ''), inv + ' | Replaces the current script copy'); drag('dragleave', ''); eq2('dragged out again: gone', msg(), 'none');
-    drag('dragenter', 'text/plain'); eq2('a .txt dragged: the invitation', msg(), inv + ' | Replaces the current script'); drag('dragleave', 'text/plain');
+    drag('dragenter', ''); eq2('unknown kind dragged: the invitation', msg() + ' ' + drag('dragover', ''), inv + ' | Replaces the current scene copy'); drag('dragleave', ''); eq2('dragged out again: gone', msg(), 'none');
+    drag('dragenter', 'text/plain'); eq2('a .txt dragged: the invitation', msg(), inv + ' | Replaces the current scene'); drag('dragleave', 'text/plain');
     cm.setValue(''); drag('dragenter', ''); eq2('nothing in the editor: nothing is replaced', msg(), inv); drag('dragleave', ''); reset();
     drag('dragenter', 'image/png'); eq2('a picture dragged: the message', msg() + ' ' + drag('dragover', 'image/png'), only + ' none'); drag('dragleave', 'image/png'); eq2('let go: the message stays a moment', msg(), only);
     drag('dragenter', '', 2); drag('dragleave', '', 2);

@@ -3581,15 +3581,15 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     // Every message is a title with its details below, one per line, in the page's language (?lang=), like /fuel and /mp4:
     // the invitation (drop), a file that is neither (format) and a Final Draft script in another language (language)
     var DROP_TEXTS = {
-      en:{drop:'Drop your script here to import', files:'scriptin (.txt) or Final Draft (.fdx)', max:'{n} pages max', replaces:'Replaces the current script',
+      en:{drop:'Drop your scene here to import', files:'scriptin (.txt) or Final Draft (.fdx)', max:'{n} pages max', replaces:'Replaces the current scene',
         format:'This file can\u2019t be imported', formatSub:'Only scriptin (.txt) or Final Draft (.fdx)',
-        language:'This script can\u2019t be imported', languageSub:'Only English, German, or Italian'},
-      de:{drop:'Skript zum Importieren hier ablegen', files:'scriptin (.txt) oder Final Draft (.fdx)', max:'Max. {n} Seiten', replaces:'Ersetzt das aktuelle Skript',
+        language:'This scene can\u2019t be imported', languageSub:'Only English, German, or Italian'},
+      de:{drop:'Szene zum Importieren hier ablegen', files:'scriptin (.txt) oder Final Draft (.fdx)', max:'Max. {n} Seiten', replaces:'Ersetzt die aktuelle Szene',
         format:'Diese Datei kann nicht importiert werden', formatSub:'Nur scriptin (.txt) oder Final Draft (.fdx)',
-        language:'Dieses Skript kann nicht importiert werden', languageSub:'Nur Englisch, Deutsch oder Italienisch'},
-      it:{drop:'Rilascia qui il tuo copione per importarlo', files:'scriptin (.txt) o Final Draft (.fdx)', max:'Massimo {n} pagine', replaces:'Sostituisce il copione attuale',
+        language:'Diese Szene kann nicht importiert werden', languageSub:'Nur Englisch, Deutsch oder Italienisch'},
+      it:{drop:'Rilascia qui la tua scena per importarla', files:'scriptin (.txt) o Final Draft (.fdx)', max:'Massimo {n} pagine', replaces:'Sostituisce la scena attuale',
         format:'Impossibile importare questo file', formatSub:'Solo scriptin (.txt) o Final Draft (.fdx)',
-        language:'Impossibile importare questo copione', languageSub:'Solo inglese, tedesco o italiano'}
+        language:'Impossibile importare questa scena', languageSub:'Solo inglese, tedesco o italiano'}
     };
     function dropSay(key){ var T = DROP_TEXTS[uiLang()] || DROP_TEXTS.en; return T[key].replace('{n}', String(MAX_PAGES)); }
     cm.smDropSay = dropSay;
