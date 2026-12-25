@@ -488,16 +488,16 @@ cm.setValue(full + '\n\nOne more.');
   const mid = () => ({line:4, ch:cm.getLine(4).length}); // the middle one of the three empty lines after Line 1.
   cm.setValue(full.replace('Line 1.', 'Line 1.\n\n')); typ('Tom.', mid); same('three full pages: printed text between the lines is refused', full.replace('Line 1.', 'Line 1.\n\n'));
   typ('// check the clock', mid); same('a note between the lines goes in', full.replace('Line 1.', 'Line 1.\n\n// check the clock'));
-  cm.setValue(full.replace('Line 1.', 'Line 1.\n\n')); typ('/txt', mid); same('an export command between the lines goes in', full.replace('Line 1.', 'Line 1.\n\n/txt'));
+  cm.setValue(full.replace('Line 1.', 'Line 1.\n\n')); typ('/scriptin', mid); same('an export command between the lines goes in', full.replace('Line 1.', 'Line 1.\n\n/scriptin'));
   { const ok = cm.smPages().full.length + 1 === 3; if (!ok) fails++; console.log((ok ? 'ok   ' : 'FAIL ') + 'notes and commands take no room: still three pages'); }
   // A note holds 400 characters after its // (line breaks not counted); after a / that begins a paragraph only as many
-  // characters go in as the longest command has (3: pdf, txt, fdx); a / typed in front of a paragraph's text still works
+  // characters go in as the longest command has (8: scriptin); a / typed in front of a paragraph's text still works
   const N400 = 'n'.repeat(200) + ' ' + 'o'.repeat(199);
   cm.setValue('.i HOUSE - DAY\n\n'); typ('//' + N400 + 'xy'); same('a note takes 400 characters after its //, no more', '.i HOUSE - DAY\n\n//' + N400);
   cm.setValue('.i HOUSE - DAY\n\n//' + 'a'.repeat(200) + '\n'); typ('b'.repeat(205)); same('line breaks in a note are not counted', '.i HOUSE - DAY\n\n//' + 'a'.repeat(200) + '\n' + 'b'.repeat(200));
   cm.setValue('.i HOUSE - DAY\n\n'); cm.replaceRange('//' + N400 + '!', endPos(), endPos(), 'paste'); same('a pasted note over 400 characters is refused', '.i HOUSE - DAY\n\n');
-  cm.setValue('.i HOUSE - DAY\n\n'); typ('/pdfxy'); same('after the /: four characters (the longest command, fuel), no more', '.i HOUSE - DAY\n\n/pdfx');
-  cm.setValue('.i HOUSE - DAY\n\n'); typ('/abcde'); same('the same for something that is no command', '.i HOUSE - DAY\n\n/abcd');
+  cm.setValue('.i HOUSE - DAY\n\n'); typ('/pdfxyzabcd'); same('after the /: eight characters (the longest command, scriptin), no more', '.i HOUSE - DAY\n\n/pdfxyzab');
+  cm.setValue('.i HOUSE - DAY\n\n'); typ('/abcdefghi'); same('the same for something that is no command', '.i HOUSE - DAY\n\n/abcdefgh');
   cm.setValue('.i HOUSE - DAY\n\n'); typ('/fuel ' + 'M'.repeat(39)); same('after /fuel and its space: 38 characters for the name, no more', '.i HOUSE - DAY\n\n/fuel ' + 'M'.repeat(38));
   cm.setValue('.i HOUSE - DAY\n\nAnna waits at the window.'); typ('//', () => ({line:2, ch:cm.getLine(2).indexOf('A')}));
   same('// typed in front of a paragraph turns it into a note', '.i HOUSE - DAY\n\n//Anna waits at the window.');
@@ -639,16 +639,16 @@ eq2('/pd: no ↵', w.document.querySelectorAll('.sm-cmdmark').length, 0);
 cm.setValue('Action.\n/pdf'); eq2('/pdf inside a paragraph: not a command', /sm-t-cmd/.test(cm.getLineHandle(1).textClass || ''), false);
 
 // Nothing below the title page: no export command lights up, Enter exports nothing. /pdf needs a printed element,
-// /txt and /fdx count notes as content
+// /scriptin and /fdx count notes as content
 {
   const cmd = i => /sm-t-cmd/.test(cm.getLineHandle(i).textClass || ''), marks = () => w.document.querySelectorAll('.sm-cmdmark').length;
   const tp = '---\n\n→ TITLE PAGE\nTitle: A\nAuthor: B\n\n---\n\n';
   cm.setValue('/pdf'); eq2('empty script: /pdf not a command', cmd(0), false); eq2('empty script: no ↵', marks(), 0);
-  cm.setValue('/txt\n\n/fdx'); eq2('empty script: /txt and /fdx not commands', cmd(0) + ' ' + cmd(2), 'false false');
+  cm.setValue('/scriptin\n\n/fdx'); eq2('empty script: /scriptin and /fdx not commands', cmd(0) + ' ' + cmd(2), 'false false');
   cm.setValue(tp + '/pdf'); eq2('title page only: /pdf not a command', cmd(8), false); eq2('title page only: no ↵', marks(), 0);
-  cm.setValue(tp + '// a note\n\n/pdf\n\n/txt\n\n/fdx'); eq2('only a note: /pdf no, /txt and /fdx yes', [10, 12, 14].map(cmd).join(' '), 'false true true');
-  eq2('only a note: ↵ for /txt and /fdx', marks(), 2);
-  cm.setValue(tp + '===\n\n/txt'); eq2('only a page break: /txt not a command', cmd(10), false);
+  cm.setValue(tp + '// a note\n\n/pdf\n\n/scriptin\n\n/fdx'); eq2('only a note: /pdf no, /scriptin and /fdx yes', [10, 12, 14].map(cmd).join(' '), 'false true true');
+  eq2('only a note: ↵ for /scriptin and /fdx', marks(), 2);
+  cm.setValue(tp + '===\n\n/scriptin'); eq2('only a page break: /scriptin not a command', cmd(10), false);
   cm.setValue(tp + 'Action.\n\n/pdf'); eq2('with action: /pdf is a command', cmd(10), true);
   // the first text lights up a command further down, removing it turns the command off again
   cm.setValue(tp + '\n\n/pdf'); eq2('before typing: off', cmd(10), false);
@@ -656,10 +656,10 @@ cm.setValue('Action.\n/pdf'); eq2('/pdf inside a paragraph: not a command', /sm-
   cm.replaceRange('', {line:8, ch:0}, {line:8, ch:7}, '+delete'); cm.smView(); eq2('deleted again: off', cmd(10), false); eq2('deleted again: no ↵', marks(), 0);
   // Enter on an inactive command downloads nothing and keeps the line
   const made = []; const orig = w.URL.createObjectURL; w.URL.createObjectURL = b => { made.push(b); return 'blob:x'; };
-  cm.setValue('/txt'); cm.setCursor({line:0, ch:4}); enter();
-  eq2('empty script: Enter on /txt exports nothing', made.length + ' ' + JSON.stringify(cm.getLine(0)), '0 "/txt"');
-  cm.setValue('// a note\n\n/txt'); cm.setCursor({line:2, ch:4}); enter();
-  eq2('only a note: Enter on /txt exports', made.length + ' ' + JSON.stringify(cm.getLine(2)), '1 ""');
+  cm.setValue('/scriptin'); cm.setCursor({line:0, ch:9}); enter();
+  eq2('empty script: Enter on /scriptin exports nothing', made.length + ' ' + JSON.stringify(cm.getLine(0)), '0 "/scriptin"');
+  cm.setValue('// a note\n\n/scriptin'); cm.setCursor({line:2, ch:9}); enter();
+  eq2('only a note: Enter on /scriptin exports', made.length + ' ' + JSON.stringify(cm.getLine(2)), '1 ""');
   w.URL.createObjectURL = orig;
 }
 
@@ -930,7 +930,7 @@ eq2('Enter after the / of /Test makes a new line', JSON.stringify(cm.getValue())
   cm.setValue('.act_new ACT ONE\n\n/fuel MARA'); eq2('only an act line: nothing to share', cmd(2), false);
   cm.setValue(',ANNA,\n(quietly)\n\n/fuel MARA'); eq2('only a cue without dialogue: nothing to share', cmd(3), false);
   cm.setValue(',ANNA,\nHi.\n\n/fuel MARA'); eq2('a cue with dialogue: something to share', cmd(3), true);
-  cm.setValue('/fuel MARA\n\n/txt'); eq2('a /fuel line is no content for /txt', cmd(2), false);
+  cm.setValue('/fuel MARA\n\n/scriptin'); eq2('a /fuel line is no content for /scriptin', cmd(2), false);
   cm.setValue('.i HOUSE - DAY\n\nShe waits.\n\n/fuel MARA'); cm.setCursor({line:4, ch:10}); enter();
   eq2('Enter on /fuel MARA does nothing yet', JSON.stringify(cm.getValue()) + ' ' + cm.getCursor().line + ':' + cm.getCursor().ch, JSON.stringify('.i HOUSE - DAY\n\nShe waits.\n\n/fuel MARA') + ' 4:10');
   cm.setValue('.i A - DAY\n\nOne.\n\n/fuel MARA');
@@ -1035,9 +1035,9 @@ let mp4Check = () => {};// /mp4: the scene typed out as a video. What it types (
   eq2('mp4: progress EN', cm.smMp4Say('busy', 0.42), 'Creating video … 42 %');
   // File names of all exports: never a space
   eq2('file name: The Ask -> The_Ask.mp4', cm.smFileName('The Ask', 'mp4'), 'The_Ask.mp4');
-  eq2('file name: the same for /pdf, /txt and /fdx', ['pdf', 'txt', 'fdx'].map(x => cm.smFileName('The Ask', x)).join(' '), 'The_Ask.pdf The_Ask.txt The_Ask.fdx');
+  eq2('file name: the same for /pdf, /scriptin and /fdx', ['pdf', 'scriptin', 'fdx'].map(x => cm.smFileName('The Ask', x)).join(' '), 'The_Ask.pdf The_Ask.scriptin The_Ask.fdx');
   eq2('file name: forbidden characters and several spaces become one underscore', cm.smFileName('  Act 1:  The / Ask?  ', 'pdf'), 'Act_1_The_Ask.pdf');
-  eq2('file name: without a title', cm.smFileName('', 'txt') + ' ' + cm.smFileName(' ? ', 'txt'), 'script.txt script.txt');
+  eq2('file name: without a title', cm.smFileName('', 'scriptin') + ' ' + cm.smFileName(' ? ', 'scriptin'), 'script.scriptin script.scriptin');
   eq2('file name: accents and dashes stay', cm.smFileName('Die Frage – Café', 'mp4'), 'Die_Frage_–_Café.mp4');
   const got = [];
   w.SM_MP4 = { supported: () => Promise.resolve(true), render: (s, o) => { got.push([s, o]); o.progress(0.5); return Promise.resolve(new w.Blob(['x'], {type:'video/mp4'})); } };
@@ -1107,7 +1107,7 @@ let mp4Check = () => {};// /mp4: the scene typed out as a video. What it types (
   cm.replaceRange('x', {line:2, ch:0}, null, '+input'); eq2('locked: typing is refused', cm.getValue(), '.i HOUSE - DAY\n\nShe waits.\n\n');
   cm.replaceRange('', {line:2, ch:0}, {line:2, ch:4}, '+delete'); eq2('locked: deleting is refused', cm.getValue(), '.i HOUSE - DAY\n\nShe waits.\n\n');
   w.smFueled('yes'); eq2('a second yes changes nothing', cm.smLocked(), true);
-  // Locked: a new paragraph takes only what is on the way to /pdf, /txt or /fdx; the export runs, the line is emptied
+  // Locked: a new paragraph takes only what is on the way to /pdf, /scriptin or /fdx; the export runs, the line is emptied
   const L0 = '.i HOUSE - DAY\n\nShe waits.\n\n';
   const typ = (t, ln, ch) => cm.replaceRange(t, {line:ln, ch:ch}, null, '+input');
   typ('/', 4, 0); typ('p', 4, 1); typ('d', 4, 2); typ('f', 4, 3);
@@ -1120,11 +1120,11 @@ let mp4Check = () => {};// /mp4: the scene typed out as a video. What it types (
   typ('/', 1, 0); eq2('locked: no / on the empty line between two paragraphs', cm.getValue(), '.i HOUSE - DAY\n\nShe waits.\n\n');
   cm.replaceRange('', {line:2, ch:10}, {line:3, ch:0}, '+delete'); eq2('locked: an empty line of the script cannot go', cm.getValue(), L0);
   reformatAll(); eq2('locked: Reformat changes nothing', cm.getValue(), L0);
-  cm.setCursor({line:2, ch:10}); enter(); typ('/', 4, 0); typ('t', 4, 1); typ('x', 4, 2); typ('t', 4, 3);
-  eq2('locked: Enter after the last line, then /txt', cm.getLine(4) + ' ' + cm.getLine(3) + '|', '/txt |');
+  cm.setCursor({line:2, ch:10}); enter(); [...'/scriptin'].forEach((c, k) => typ(c, 4, k));
+  eq2('locked: Enter after the last line, then /scriptin', cm.getLine(4) + ' ' + cm.getLine(3) + '|', '/scriptin |');
   const made = []; const orig = w.URL.createObjectURL; w.URL.createObjectURL = b => { made.push(b); return 'blob:x'; };
-  cm.setCursor({line:4, ch:4}); enter();
-  eq2('locked: Enter on /txt exports and empties the line', made.length + ' ' + JSON.stringify(cm.getLine(4)), '1 ""');
+  cm.setCursor({line:4, ch:9}); enter();
+  eq2('locked: Enter on /scriptin exports and empties the line', made.length + ' ' + JSON.stringify(cm.getLine(4)), '1 ""');
   w.URL.createObjectURL = orig;
   eq2('locked: still locked, nothing saved locally', cm.smLocked() + ' ' + w.localStorage.getItem('scriptin.capacitor.text'), 'true null');
   eq2('locked: no Final Draft import', cm.smImportFdx('<FinalDraft/>').reason, 'readonly');
