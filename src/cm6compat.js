@@ -454,7 +454,8 @@ export function createEditor(host, opts){
   // rule: from the row's top plus opts.bandBox().gap, opts.bandBox().h high, corners on whole device pixels.
   // opts.bands(n, text) gives the areas of line n: [{from, to, cls, z, l, r, spaces}] (from/to in the line; l and r
   // pixels beyond the text, or 'start' / 'end' for the edges of the line; edge: only a
-  // bar this many pixels wide just left of the line, where the frame is; spaces: a space ending a row counts).
+  // bar this many pixels wide just left of the line, where the frame is; spaces: a space ending a row counts; blank: an
+  // empty line, which has no characters to measure: one row, only with edge).
   // The selection is added here (z 2). Higher z is drawn later, on top
   var bandsOf = opts.bands || null;
   function bandMarkers(v){
@@ -497,18 +498,24 @@ export function createEditor(host, opts){
         pos = rowEnd;
       }
     }
+    // the bar beside an empty line, by the same rule as a row of text
+    function blankRow(l, spec, edges){
+      if (!edges) return;
+      var rowTop = v.lineBlockAt(l.from).top + docTop, y0 = snap(rowTop + box.gap), y1 = snap(rowTop + box.gap + box.h), x0 = snap(edges.left - spec.edge), x1 = snap(edges.left);
+      if (x1 > x0) list.push({z: spec.z || 0, n: list.length, m: new RectangleMarker(spec.cls, x0 - base.left, y0 - base.top, x1 - x0, y1 - y0)});
+    }
     v.visibleRanges.forEach(function(rg){
       for (var p = rg.from; p <= rg.to;){
         var l = d.lineAt(p), n = l.number - 1;
         p = l.to + 1;
-        if (seen[n] || !l.length) { seen[n] = 1; continue; }
+        if (seen[n]) continue;
         seen[n] = 1;
         if (v.lineBlockAt(l.from).height < 1) continue;
         var specs = bandsOf ? (bandsOf(n, l.text) || []) : [];
         if (!sel.empty && sel.from < l.to && sel.to > l.from) specs = specs.concat([{from: Math.max(0, sel.from - l.from), to: Math.min(l.length, sel.to - l.from), cls: 'sm-band-sel', z: 2, spaces: true}]);
         if (!specs.length) continue;
         var edges = specs.some(function(sp){ return sp.l === 'start' || sp.r === 'end' || sp.edge; }) ? lineEdges(l) : null;
-        specs.forEach(function(sp){ if (sp.to > sp.from) rows(l, sp.from, sp.to, sp, edges); });
+        specs.forEach(function(sp){ if (sp.blank) blankRow(l, sp, edges); else if (sp.to > sp.from) rows(l, sp.from, sp.to, sp, edges); });
       }
     });
     list.sort(function(x, y){ return x.z - y.z || x.n - y.n; });

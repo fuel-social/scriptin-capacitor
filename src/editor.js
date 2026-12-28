@@ -1412,6 +1412,8 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
         if (/\bsm-l-slug\b/.test(w)) out.push({from:0, to:s.length, cls:'sm-band-slug', z:0, l:'start', r:'end', spaces:true});
         // action: the frame line beside it, in every row as high as the cursor
         else if (/\bsm-l-act\b/.test(w)) out.push({from:0, to:s.length, cls:'sm-band-act', z:0, edge:2, spaces:true});
+        // the empty lines between two action paragraphs too, so the line runs on from one to the next
+        else if (isBlank(s) && besideAction(n, -1) && besideAction(n, 1)) out.push({cls:'sm-band-act', z:0, edge:2, blank:true});
         // act line: only the command stands on a slugline bar, from the frame line
         if (/\bsm-t-acth\b/.test(x)) out.push({from:0, to:Math.min(ACT_CMD, s.length), cls:'sm-band-slug', z:0, l:'start', r:ACT_PAD});
         if (/\bsm-t-shot\b/.test(x)) out.push({from:0, to:s.length, cls:'sm-band-shot', z:1, l:16, r:16});
@@ -1424,6 +1426,11 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       },
       // measured again right here when font, size or line height changed since (no redraw needed: this is the drawing)
       bandBox:function(){ if (BAND.k !== bandKeyNow()) measureBand(true); return BAND; }});
+    // Is the nearest paragraph above (d -1) or below (d 1) the empty line n action? What is hidden does not count
+    function besideAction(n, d){
+      for (var j = n + d, c = cm.lineCount(); j >= 0 && j < c; j += d) if (!hid[j] && !isBlank(line(j))) return /\bsm-l-act\b/.test(cm.lineClass(j, 'wrap'));
+      return false;
+    }
     // Marks inside line n (text s): see emphRuns; the title page, cues and shots as CodeMirror 5's mode had them
     function lineTokens(n, s){
       var out = [], te = preEnd();

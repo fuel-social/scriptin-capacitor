@@ -43,7 +43,8 @@
 #sm-editor .sm-bands{pointer-events:none}
 #sm-editor .sm-bands > div{position:absolute}
 #sm-editor .sm-band-slug{background:var(--sm-fg)}
-/* Action: the frame line on its left (2px) in colorForeground, reaching as far up and down as the cursor in its first and last row */
+/* Action: the frame line on its left (2px) in colorForeground, reaching as far up and down as the cursor in its first and last row;
+   it runs on through the empty lines between action paragraphs that follow each other */
 #sm-editor .sm-band-act{background:var(--sm-fg)}
 #sm-editor .sm-band-cue{background:var(--sm-frame)}
 #sm-editor .sm-band-trans{background:var(--sm-frame)}

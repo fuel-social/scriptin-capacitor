@@ -127,6 +127,27 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
       ok(sb.length > 0, label + ': selection drawn');
     }
   }
+  // the frame line beside action runs on through the empty lines between action paragraphs, and only there
+  {
+    const edge = text => page.evaluate(async t => {
+      const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); cm.focus(); cm.setCursor({ line: cm.lineCount() - 1, ch: 0 });
+      await new Promise(r => setTimeout(r, 200));
+      const b = [...document.querySelectorAll('.sm-band-act')].map(e => e.getBoundingClientRect()).sort((x, y) => x.top - y.top), runs = [];
+      b.forEach(r => { const l = runs[runs.length - 1]; if (l && r.top <= l.bottom + 0.01) l.bottom = Math.max(l.bottom, r.bottom); else runs.push({ top: r.top, bottom: r.bottom }); });
+      return { runs: runs.length, rows: b.length };
+    }, text);
+    const T = '.i HOUSE - DAY\n\n';
+    const is = async (label, text, runs, rows) => { const e = await edge(text); ok(e.runs === runs && e.rows === rows, 'action line: ' + label, JSON.stringify(e)); };
+    await is('two paragraphs', T + 'One.\n\nTwo.', 1, 3);
+    await is('three paragraphs, more empty lines', T + 'One.\n\n\n\nTwo.\n\nThree.', 1, 7);
+    await is('an empty line of spaces', T + 'One.\n  \nTwo.', 1, 3);
+    await is('nothing after the last', T + 'One.\n\n', 1, 1);
+    await is('a shot between', T + 'One.\n\n.s MONTAGE\n\nTwo.', 2, 2);
+    await is('dialogue between', T + 'One.\n\n,ANNA,\nHello.\n\nTwo.', 2, 2);
+    await is('a note between', T + 'One.\n\n// Note\n\nTwo.', 2, 2);
+    await page.evaluate(t => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); }, SCRIPT);
+    await page.waitForTimeout(300);
+  }
   // shot blocks reach 16px beyond the text, transition blocks reach the frame
   await page.evaluate(() => { const cm = document.getElementById('sm-editor').smCM; cm.setCursor({ line: 0, ch: 0 }); });
   await page.waitForTimeout(150);
