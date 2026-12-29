@@ -36,6 +36,9 @@
 #sm-editor[data-mode=night] .sm-on-slug .sm-caret{background:var(--sm-blue-day)}
 #sm-editor[data-mode=night] .sm-on-trans .sm-caret{background:var(--sm-blue-night)}
 #sm-editor .cm-smcue{color:var(--sm-inactive)}
+/* Parentheticals, wherever they stand in the dialogue: the cues' grey, brackets included; the dialogue around them, brackets
+   in action and notes keep their colour */
+#sm-editor .cm-line.sm-t-par:not(.sm-t-note) .cm-smpar,#sm-editor .cm-line.sm-t-dlg:not(.sm-t-note) .cm-smpar{color:var(--sm-inactive)}
 #sm-editor .sm-l-slug{color:var(--sm-bg)}
 /* Colour bands (slugline bars, cue boxes, shot and transition blocks, the selection): drawn by the editor in one layer
    behind the text, one rectangle per row, all the same height; the text itself never has a background */

@@ -1456,6 +1456,9 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
       if (para && /^\.s(?=\s|$)/i.test(s)){ out.push([0, 2, 'cm-smshotcmd']); emphRuns(s, 2, out); return out; }
       // the command's underscore is drawn inside its bar (see capacitor.css): the glyph reaches lower than the bar in most fonts
       if (para && ACT.test(s)){ out.push([0, 4, 'cm-smactcmd'], [4, 5, 'cm-smactcmd cm-smactus'], [5, ACT_CMD, 'cm-smactcmd']); emphRuns(s, ACT_CMD, out); return out; }
+      // parentheticals: the brackets and what is between them (to the end of the line while the bracket is open); coloured
+      // in dialogue lines only (see capacitor.css)
+      for (var pr = /\([^()]*\)?/g, pm; (pm = pr.exec(s));) out.push([pm.index, pr.lastIndex, 'cm-smpar']);
       emphRuns(s, 0, out);
       // a recognised @ai command is blue like the export commands, so Enter is known to send it
       var ai = /@ai /i.test(s) ? aiCheck(n, s) : null;

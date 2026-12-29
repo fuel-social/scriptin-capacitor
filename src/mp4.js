@@ -182,7 +182,7 @@ function drawFrame(ctx, st, rows, row, n, scroll, cursorOn){
     }
     if (top + w.h >= 0 && top <= L.H){
       if ((w.k === 'C' || w.k === 'T') && cs.length){ ctx.fillStyle = C.frame; ctx.fillRect(x0 - 8, top + pad, cs.length * cw + 16, band); }
-      var ink = w.k === 'S' ? C.bg : (w.k === 'C' || w.k === 'T') ? C.inactive : C.fg;
+      var ink = w.k === 'S' ? C.bg : (w.k === 'C' || w.k === 'T' || w.k === 'P') ? C.inactive : C.fg;
       ctx.fillStyle = ink; ctx.textBaseline = 'alphabetic';
       for (var k = 0; k < cs.length;){
         var j = k, s = '';

@@ -249,6 +249,26 @@ function ok(cond, label, extra){ checks++; if (!cond){ fails++; console.log('FAI
     await page.evaluate(t => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); }, keep);
     await page.waitForTimeout(300);
   }
+  // Parentheticals are grey (--sm-inactive) with their brackets, wherever they stand in the dialogue; nothing else is
+  {
+    const keep = await page.evaluate(() => document.getElementById('sm-editor').smCM.getValue());
+    const grey = async (t, sel) => page.evaluate(([t, sel]) => new Promise(res => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); if (sel) cm.setSelection(sel[0], sel[1]); setTimeout(() => {
+      const host = document.getElementById('sm-editor'), p = document.createElement('span'); p.style.color = 'var(--sm-inactive)'; host.appendChild(p); const want = getComputedStyle(p).color; p.remove();
+      res([...document.querySelectorAll('.cm-line')].filter(l => !/sm-t-cue/.test(l.className)).map(l => { const w = document.createTreeWalker(l, NodeFilter.SHOW_TEXT); let n, o = ''; while ((n = w.nextNode())) if (getComputedStyle(n.parentNode).color === want) o += n.data; return o; }).filter(Boolean).join('|'));
+    }, 250); }), [t, sel]);
+    for (const [t, want, sel] of [
+      [',RAMI,\n(poco convinto)\nOkay.', '(poco convinto)'],
+      [',RAMI,\n(quietly) Okay.', '(quietly)'],
+      [',RAMI,\nOkay. (beat) Fine. (smiles)', '(beat)(smiles)'],
+      [',RAMI,\nOkay. (a *very* long _beat_) Fine.', '(a *very* long _beat_)'],
+      [',RAMI,\nOkay. (bea', '(bea'],
+      ['Nicola (40) sits down.', ''],
+      ['// a note (with brackets)', ''],
+      [',RAMI,\n(quietly) Okay.', '', [{ line: 1, ch: 0 }, { line: 1, ch: 9 }]]
+    ]){ const g = await grey('Text.\n\n' + t + '\n\nMore.', sel && sel.map(c => ({ line: c.line + 2, ch: c.ch }))); ok(g === want, 'grey parentheticals in ' + JSON.stringify(t) + (sel ? ' (selected)' : ''), JSON.stringify(g)); }
+    await page.evaluate(t => { const cm = document.getElementById('sm-editor').smCM; cm.setValue(t); }, keep);
+    await page.waitForTimeout(300);
+  }
   // a shot block always reaches beyond the cursor at the end of its line, also after a space (".s |", ".s TEST |")
   {
     const keep = await page.evaluate(() => document.getElementById('sm-editor').smCM.getValue());
