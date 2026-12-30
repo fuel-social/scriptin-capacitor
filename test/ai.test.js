@@ -72,6 +72,27 @@ const smai = (e, ln) => e.cm.getLineTokens(ln).filter(t => /smai/.test(t.type)).
   eq('anything else after @ai is plain text', smai(e, 0) + smai(e, 2), '');
 }
 
+// ---- an empty script: no command, nothing is sent (the same rule as /txt and /fdx) ----
+{
+  const PRE = '---\nTitle: Foo\n---\n\n';
+  for (const [name, text] of [['an empty script', ''], ['only a title page', PRE], ['only a section mark', PRE + '===\n\n']]){
+    const e = open(true), calls = relay(e.w, { left:19, events:sse(['ok']) });
+    e.cm.setValue(text); const n = e.cm.lineCount() - 1;
+    e.cm.setCursor({ line:n, ch:0 }); e.cm.type('@');
+    eq(name + ': @ stays an @', e.cm.getLine(n), '@');
+    for (const c of ['@AI NOTES', '@AI PROOF']){
+      e.cm.setValue(text + c); e.cm.setCursor({ line:n, ch:9 });
+      eq(name + ': ' + c + ' is not blue', smai(e, n), '');
+      e.enter(); await idle(e);
+      eq(name + ': Enter on ' + c + ' sends nothing', calls.length, 0);
+    }
+  }
+  const e = open(true);
+  e.cm.setValue('\n\n@AI NOTES'); e.cm.setCursor({ line:0, ch:0 }); e.cm.type('Hi');
+  eq('the first text makes the command one', smai(e, 2), '@AI NOTES');
+  e.cm.setValue('// a note\n\n@AI NOTES'); eq('a note is text, as for /txt', smai(e, 2), '@AI NOTES');
+}
+
 // ---- without credits (no code, a refused code, none left) @ is a plain character ----
 {
   const e = open(false);

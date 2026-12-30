@@ -1836,11 +1836,15 @@ var CodeMirror = {Pass: Pass, cmpPos: cmpPos, changeEnd: changeEnd};
     };
     function aiSay(key){ return (AI_TEXT[uiLang()] || AI_TEXT.en)[key]; }
     // A recognised command on line ln if its text were s (the line itself, or the line about to be): {cmd, end}, or null.
-    // Alone in a paragraph of its own below the title page, not in a locked script
+    // Alone in a paragraph of its own below the title page, not in a locked script, and only with something to read: any
+    // text below the title page, as for /txt and /fdx (see exportContent)
+    function aiReady(ln, s){
+      return (s === line(ln) ? exportReadyAll() : exportContent(function(k){ return k === ln ? s : line(k); }, cm.lineCount(), preEnd())).txt;
+    }
     function aiCheck(ln, s){
       if (!aiOn() || locked || ln <= preEnd() || ln >= cm.lineCount() || !paraStart(ln)) return null;
       var m = AI_CMD.exec(s);
-      return m && (ln + 1 >= cm.lineCount() || isBlank(line(ln + 1))) ? {cmd:m[1].toLowerCase(), end:4 + m[1].length} : null;
+      return m && (ln + 1 >= cm.lineCount() || isBlank(line(ln + 1))) && aiReady(ln, s) ? {cmd:m[1].toLowerCase(), end:4 + m[1].length} : null;
     }
     function aiCmdOn(ln){ return aiCheck(ln, line(ln)); }
     // the commands line ln can hold, in the order Up/Down step through them
